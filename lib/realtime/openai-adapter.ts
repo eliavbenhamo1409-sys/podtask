@@ -15,6 +15,8 @@
  * upstream in the FSM.
  */
 
+import type { VoiceAdapter, VoiceTurnInfo } from "./voice-adapter";
+
 const OPENAI_REALTIME_URL = "https://api.openai.com/v1/realtime/calls";
 
 export interface RealtimeToolCall {
@@ -32,7 +34,7 @@ export interface OpenAIRealtimeCallbacks {
   onAssistantAudioStart?: () => void;
   onAssistantAudioEnd?: () => void;
   /** Final assistant text item (after audio finishes). */
-  onAssistantMessageDone?: (text: string) => void;
+  onAssistantMessageDone?: (text: string, info?: VoiceTurnInfo) => void;
   /** Final user input transcript item (after server VAD commit). */
   onUserMessageDone?: (text: string) => void;
   /**
@@ -43,7 +45,7 @@ export interface OpenAIRealtimeCallbacks {
   /** Streaming chunk of the user's transcribed speech. */
   onUserTranscriptDelta?: (text: string) => void;
   /** Final committed user transcript (per item). */
-  onUserTranscriptDone?: (text: string) => void;
+  onUserTranscriptDone?: (text: string, info?: VoiceTurnInfo) => void;
   /**
    * Server VAD opened a turn but the transcription model found no words in
    * it (breath, a cough, room noise). The model still heard the audio and
@@ -62,6 +64,8 @@ export interface OpenAIRealtimeCallbacks {
   onAssistantPlaybackStop?: (
     responseId: string | undefined,
     reason: "stopped" | "cleared",
+    /** When the voice really ended, if the engine knows it better than "now". */
+    at?: number,
   ) => void;
   /** Tool/function call dispatched by the model (call once arguments are complete). */
   onToolCall?: (call: RealtimeToolCall) => void;
@@ -134,7 +138,9 @@ function parseToolArgs(candidates: string[]): Record<string, unknown> {
   return {};
 }
 
-export class OpenAIRealtimeAdapter {
+export class OpenAIRealtimeAdapter implements VoiceAdapter {
+  readonly engine = "realtime" as const;
+
   private pc: RTCPeerConnection | null = null;
   private dc: RTCDataChannel | null = null;
   private localStream: MediaStream | null = null;
@@ -322,6 +328,21 @@ export class OpenAIRealtimeAdapter {
     });
     this.sendEvent({ type: "response.create" });
   }
+
+  /**
+   * Ask for the spoken goodbye. Speech only: left to "auto", the model
+   * sometimes answers the farewell request with a bare finish_interview call
+   * and the student hears nothing (observed live, 2026-10-14).
+   */
+  requestFarewell(instructions: string): void {
+    this.sendEvent({
+      type: "response.create",
+      response: { instructions, tool_choice: "none" },
+    });
+  }
+
+  /** Turns are final when the server says so; nothing is buffered here. */
+  flush(): void {}
 
   /** Toggle the local mic track. Returns the new enabled state. */
   setMicEnabled(enabled: boolean): boolean {

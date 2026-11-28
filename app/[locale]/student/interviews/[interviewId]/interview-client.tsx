@@ -39,6 +39,17 @@
  * the host is told (system note) not to build on them.
  *
  * PAUSE only pauses the on-screen timer; the live session keeps running.
+ *
+ * TWO VOICE ENGINES. A real session runs on OpenAI Realtime
+ * (`OpenAIRealtimeAdapter`) or on GPT-Live (`LiveAdapter`); see
+ * `lib/realtime/voice-adapter.ts` for how one is chosen. Both feed the same
+ * callbacks, so everything above holds for both. What only Live has: the
+ * greeting and the resume are part of the session itself (no kick), there
+ * are no spoken ordinals (the reasoning engine's status tag says which
+ * planned question is on the table, `directorPendingRef`), room directives
+ * are trusted instructions, and turns are grouped from the real audio. If
+ * Live refuses before the conversation starts, the room continues on
+ * Realtime.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -119,8 +130,23 @@ import {
 } from "@/lib/realtime/interview-session";
 import {
   OpenAIRealtimeAdapter,
+  type OpenAIRealtimeCallbacks,
   type RealtimeToolCall,
 } from "@/lib/realtime/openai-adapter";
+import { LiveAdapter } from "@/lib/realtime/live-adapter";
+import { createLiveSession, reportLiveMetrics } from "@/lib/realtime/live-client";
+import {
+  buildDirectorDelayedDirective,
+  buildDirectorUnavailableDirective,
+  buildLiveFarewellDirective,
+  buildLiveSkipDirective,
+} from "@/lib/realtime/live-directives";
+import {
+  resolveVoiceEngine,
+  type VoiceAdapter,
+  type VoiceEngine,
+  type VoiceTurnInfo,
+} from "@/lib/realtime/voice-adapter";
 import {
   CaptionPacer,
   defaultCharsPerSecond,
@@ -178,6 +204,41 @@ const MAX_OWN_WORDS_PROMPTS = 2;
 // Latencies longer than this are a reload / a pause, not thinking time.
 const MAX_LATENCY_MS = 10 * 60 * 1000;
 const NO_PINS: QuestionPin[] = [];
+// Live: the director said "wrap" and the host never started the goodbye.
+const DIRECTOR_WRAP_WATCHDOG_MS = 12_000;
+// Live: a director note belongs to the host turn that starts after it, or to
+// one that was still going this long after it arrived.
+const DIRECTOR_NOTE_CARRY_MS = 2500;
+// Errors that the other engine would hit as well: no point in falling back.
+const NO_ENGINE_FALLBACK = new Set([
+  "at_capacity",
+  "too_many_sessions",
+  "interview_not_started",
+  "interview_completed",
+  "interview_not_found",
+  "forbidden",
+  "not_authenticated",
+]);
+
+/**
+ * Live has no ordinal announcement to cut at: the big text starts at the
+ * sentence that holds the first question mark (the reaction before it goes
+ * to the list). 0 when the turn has no question.
+ */
+function liveQuestionOffset(text: string): number {
+  const q = text.search(/[?؟]/);
+  if (q < 0) return 0;
+  let start = 0;
+  for (let i = q - 1; i >= 0; i--) {
+    const ch = text[i];
+    if ((ch === "." || ch === "!" || ch === "…" || ch === "\n") && /\s/.test(text[i + 1] ?? " ")) {
+      start = i + 1;
+      break;
+    }
+  }
+  while (start < text.length && /\s/.test(text[start])) start += 1;
+  return start;
+}
 
 interface TurnEntry {
   id: string;
@@ -313,7 +374,23 @@ export function InterviewRoomClient({
     sessionRef.current = session;
   });
 
-  const adapterRef = useRef<OpenAIRealtimeAdapter | null>(null);
+  const adapterRef = useRef<VoiceAdapter | null>(null);
+  // The engine this session runs on; decided by the live driver.
+  const engineRef = useRef<VoiceEngine>("realtime");
+  const [liveEngine, setLiveEngine] = useState(false);
+  // Live: the reasoning engine is working on the next move.
+  const [directorBusy, setDirectorBusy] = useState(false);
+  // Live: the director's latest move, applied to the host turn that speaks it.
+  const directorPendingRef = useRef<{
+    index: number | null;
+    wrap: boolean;
+    at: number;
+  } | null>(null);
+  const directorWrapTimerRef = useRef<number | null>(null);
+  // When each planned question came onto the table (wall-clock ms). A
+  // student transcript that arrives late is bound to the question that was
+  // on the table when the speech began.
+  const questionTimelineRef = useRef<{ at: number; index: number }[]>([]);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   // The language the host actually speaks (he / en / ar). Starts from the
   // interview row and is confirmed by the minted session; every heuristic,
@@ -483,9 +560,16 @@ export function InterviewRoomClient({
     nudgeQuestionRef.current = -1;
     ownWordsCountRef.current = 0;
     ownWordsQuestionsRef.current = new Set();
+    directorPendingRef.current = null;
+    if (directorWrapTimerRef.current !== null) {
+      window.clearTimeout(directorWrapTimerRef.current);
+      directorWrapTimerRef.current = null;
+    }
+    questionTimelineRef.current = [];
     // Reopening mid-interview: the host continues from the last question.
     const r = resumeRef.current;
     if (r.lastQuestionIndex >= 0) {
+      questionTimelineRef.current = [{ at: 0, index: r.lastQuestionIndex }];
       lastDetectedQuestionIndexRef.current = r.lastQuestionIndex;
       for (let i = 0; i <= r.lastQuestionIndex; i++) askedQuestionIndexesRef.current.add(i);
       studentAnswerCountRef.current = r.answeredQuestionIds.length;
@@ -683,12 +767,23 @@ export function InterviewRoomClient({
     }
     for (const id of farewellRef.current.timers) window.clearTimeout(id);
     farewellRef.current.timers = [];
+    if (directorWrapTimerRef.current !== null) {
+      window.clearTimeout(directorWrapTimerRef.current);
+      directorWrapTimerRef.current = null;
+    }
   }, []);
 
   // The single exit: idempotent, clears every timer, moves the FSM to
   // `closing` (which redirects to /complete and triggers scoring).
   const closeNow = useCallback(() => {
     if (finalAnswerHandledRef.current) return;
+    // Turns an engine still holds in a buffer are stored before the room
+    // closes, so the last answer is always graded.
+    try {
+      adapterRef.current?.flush();
+    } catch {
+      /* nothing buffered */
+    }
     finalAnswerHandledRef.current = true;
     clearClosingTimers();
     sessionRef.current.close();
@@ -724,10 +819,14 @@ export function InterviewRoomClient({
       // Grounded goodbye: the host may only recall what was really said, and
       // when nothing usable was captured (dead mic) it says so instead of
       // inventing a recap.
-      const instructions = buildFarewellInstructions(hostLangRef.current, reason, {
+      const farewellContext = {
         assignmentTitle,
         studentSpoke: studentAnswerCountRef.current > 0,
-      });
+      };
+      const instructions =
+        engineRef.current === "live"
+          ? buildLiveFarewellDirective(hostLangRef.current, reason, farewellContext)
+          : buildFarewellInstructions(hostLangRef.current, reason, farewellContext);
       const startedAt = Date.now();
       const trySend = () => {
         if (finalAnswerHandledRef.current || adapterRef.current !== adapter) return;
@@ -736,13 +835,7 @@ export function InterviewRoomClient({
           return;
         }
         try {
-          // Speech only: left to "auto", the model sometimes answers the
-          // farewell request with a bare finish_interview call and the
-          // student hears nothing (observed live, 2026-10-14).
-          adapter.sendEvent({
-            type: "response.create",
-            response: { instructions, tool_choice: "none" },
-          });
+          adapter.requestFarewell(instructions);
         } catch {
           closeNow();
           return;
@@ -951,19 +1044,37 @@ export function InterviewRoomClient({
 
     let cancelled = false;
     let micStream: MediaStream | null = null;
+    let realtimeToken: Awaited<ReturnType<typeof createRealtimeSession>> | null = null;
 
     sessionRef.current.connect();
 
     (async () => {
       try {
-        const token = await createRealtimeSession(interviewId);
-        if (cancelled) return;
-        // The session was minted for this language; follow it even if the
-        // page rendered with a stale row.
-        hostLangRef.current = token.language;
-        transcriptionHintRef.current = token.transcriptionHint;
+        // Which engine this session starts on (see voice-adapter.ts). Live
+        // may still hand over to Realtime below if it refuses.
+        let engine: VoiceEngine = resolveVoiceEngine(hostLangRef.current);
+        engineRef.current = engine;
+        setLiveEngine(engine === "live");
 
-        micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        // Full duplex needs the browser's echo canceller: without it the
+        // host's own voice comes back through the microphone as "student"
+        // speech.
+        const micConstraints: MediaStreamConstraints =
+          engine === "live"
+            ? { audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }
+            : { audio: true };
+
+        if (engine === "realtime") {
+          const token = await createRealtimeSession(interviewId);
+          if (cancelled) return;
+          // The session was minted for this language; follow it even if the
+          // page rendered with a stale row.
+          hostLangRef.current = token.language;
+          transcriptionHintRef.current = token.transcriptionHint;
+          realtimeToken = token;
+        }
+
+        micStream = await navigator.mediaDevices.getUserMedia(micConstraints);
         if (cancelled) {
           micStream.getTracks().forEach((tk) => tk.stop());
           return;
@@ -980,6 +1091,8 @@ export function InterviewRoomClient({
         // responds with "Conversation already has an active response in
         // progress" — surfaced to the user as a network error.
         let kickedOff = false;
+        // Realtime only: the first `response.create` (set when that adapter exists).
+        let kickRealtime: (() => void) | null = null;
 
         // Shared handler for both "final student text" events the adapter
         // emits (conversation item done + input transcription completed).
@@ -989,6 +1102,21 @@ export function InterviewRoomClient({
         const currentPlanQuestionId = (): string | null => {
           const i = lastDetectedQuestionIndexRef.current;
           return i >= 0 ? (cappedQuestions[i]?.id ?? null) : null;
+        };
+        // The planned question that was on the table at a given moment. Live
+        // transcripts arrive after the speech they belong to, sometimes after
+        // the host has already moved on.
+        const planQuestionIdAt = (at: number): string | null => {
+          let idx = -1;
+          for (const entry of questionTimelineRef.current) {
+            if (entry.at <= at + 250) idx = entry.index;
+            else break;
+          }
+          return idx >= 0 ? (cappedQuestions[idx]?.id ?? null) : null;
+        };
+        const advanceQuestion = (index: number, at: number) => {
+          lastDetectedQuestionIndexRef.current = index;
+          questionTimelineRef.current.push({ at, index });
         };
 
         // A turn the guard rejected (noise / another language): record it
@@ -1078,8 +1206,12 @@ export function InterviewRoomClient({
           });
         };
 
-        const handleStudentUtterance = (text: string) => {
+        const handleStudentUtterance = (text: string, info?: VoiceTurnInfo) => {
           if (!text) return;
+          const questionId =
+            info?.startedAt !== undefined
+              ? planQuestionIdAt(info.startedAt)
+              : currentPlanQuestionId();
           // Our own skip / swap / guard notes come back as user items: keep
           // them in the transcript (the report hides them), never judge or
           // count them.
@@ -1097,7 +1229,7 @@ export function InterviewRoomClient({
             rejectStudentTurn(verdict);
             return;
           }
-          sessionRef.current.persistStudentMessage(text, currentPlanQuestionId(), turnMetadata());
+          sessionRef.current.persistStudentMessage(text, questionId, turnMetadata());
           resetTurnCounters();
           if (text.trim().length <= 2) return;
           studentAnswerCountRef.current += 1;
@@ -1120,7 +1252,10 @@ export function InterviewRoomClient({
           void recordDisconnect(interviewId, reason, currentPlanQuestionId());
         };
 
-        const adapter = new OpenAIRealtimeAdapter({
+        // Both engines feed these callbacks. `adapter` is assigned right
+        // after the engine's adapter is built, before any callback can run.
+        let adapter: VoiceAdapter;
+        const callbacks: OpenAIRealtimeCallbacks = {
           onOpen: () => {
             sessionRef.current.confirmConnected();
             if (kickedOff) return;
@@ -1132,26 +1267,31 @@ export function InterviewRoomClient({
             // somehow exists it clears the way first. After a drop the
             // kick is a resume note instead, so the host continues from
             // the question the conversation was on.
+            // Live needs no kick: its greeting (or its resume line, with the
+            // earlier conversation as history) is part of the session.
             try {
-              adapter.cancelActiveResponse();
+              const live = engineRef.current === "live";
+              if (!live) adapter.cancelActiveResponse();
               const r = resumeRef.current;
               if (r.lastQuestionIndex >= 0) {
                 sessionRef.current.setQuestionIndex(r.lastQuestionIndex);
-                adapter.sendUserText(
-                  buildResumeDirective(
-                    hostLangRef.current,
-                    r.lastQuestionIndex + 1,
-                    r.answeredQuestionIds.length,
-                  ),
-                );
+                if (!live) {
+                  adapter.sendUserText(
+                    buildResumeDirective(
+                      hostLangRef.current,
+                      r.lastQuestionIndex + 1,
+                      r.answeredQuestionIds.length,
+                    ),
+                  );
+                }
                 pushIntegrityEvent({
                   kind: "reconnect",
                   startedAt: new Date().toISOString(),
                   planQuestionId: cappedQuestions[r.lastQuestionIndex]?.id ?? null,
                   payload: { attempt },
                 });
-              } else {
-                adapter.sendEvent({ type: "response.create" });
+              } else if (!live) {
+                kickRealtime?.();
               }
             } catch {
               /* data channel may be racing; the next user audio will trigger anyway */
@@ -1173,6 +1313,11 @@ export function InterviewRoomClient({
             hostSpeakingRef.current = true;
             if (farewellRef.current.sent) farewellRef.current.audioStarted = true;
             sessionRef.current.aiStartedSpeaking();
+            // She resumed the goodbye after a pause: keep the room open
+            // until she is silent again.
+            if (pendingCloseRef.current && !finalAnswerHandledRef.current) {
+              closeAfterHostSilent(FAREWELL_GRACE_MS);
+            }
           },
           onAssistantAudioEnd: () => {
             hostSpeakingRef.current = false;
@@ -1208,10 +1353,27 @@ export function InterviewRoomClient({
             speechStoppedAtRef.current = Date.now();
             sessionRef.current.finishRecording(undefined, { persist: false });
           },
-          onAssistantMessageDone: (text) => {
+          onAssistantMessageDone: (text, info) => {
             if (!text) return;
             const loc = hostLangRef.current;
+            const live = engineRef.current === "live";
             lastAssistantTextRef.current = text;
+            // Live: is this the turn that speaks the director's latest move?
+            let directorIdx = -1;
+            let directorWrap = false;
+            const pendingNote = directorPendingRef.current;
+            if (live && pendingNote) {
+              const startedAt = info?.startedAt ?? Date.now();
+              const endedAt = info?.endedAt ?? Date.now();
+              if (
+                startedAt >= pendingNote.at - 300 ||
+                endedAt - pendingNote.at >= DIRECTOR_NOTE_CARRY_MS
+              ) {
+                directorPendingRef.current = null;
+                directorIdx = pendingNote.index ?? -1;
+                directorWrap = pendingNote.wrap;
+              }
+            }
             // Defensive: if `response.audio_transcript.done` didn't fire
             // (older models / partial event coverage), the host text still
             // lands here via `conversation.item.done`. The dedupe inside
@@ -1228,8 +1390,14 @@ export function InterviewRoomClient({
             //  3. "Next question" linguistic cue + monotonic increment.
             const explicitIdx = detectExplicitQuestionNumber(text, loc);
             let resolvedIdx = explicitIdx;
+            if (resolvedIdx < 0 && directorIdx >= 0) resolvedIdx = directorIdx;
             if (resolvedIdx < 0) {
               resolvedIdx = detectPlannedQuestionIndex(text, cappedQuestions);
+              // Live asks in her own words, so a fuzzy match may only step
+              // to the next planned question, never jump over one.
+              if (live && resolvedIdx > lastDetectedQuestionIndexRef.current + 1) {
+                resolvedIdx = -1;
+              }
             }
             // The pinned question only follows the first two: a bare "let's
             // continue" also reads as a transition and is not a question.
@@ -1248,7 +1416,7 @@ export function InterviewRoomClient({
               const clampedIdx = Math.max(0, Math.min(total - 1, resolvedIdx));
               askedQuestionIndexesRef.current.add(clampedIdx);
               if (clampedIdx > lastDetectedQuestionIndexRef.current) {
-                lastDetectedQuestionIndexRef.current = clampedIdx;
+                advanceQuestion(clampedIdx, info?.startedAt ?? Date.now());
                 // Keep the FSM in step so the on-screen counter and the
                 // skip / swap controls follow the host.
                 sessionRef.current.setQuestionIndex(clampedIdx);
@@ -1285,7 +1453,7 @@ export function InterviewRoomClient({
                   cutTurnIdsRef.current.has(current.captionId);
                 const candidate = {
                   index: isSwapTurn && swap ? swap.index : resolvedPin,
-                  firm: isSwapTurn || explicitIdx >= 0,
+                  firm: isSwapTurn || explicitIdx >= 0 || directorIdx >= 0,
                   forced: isSwapTurn,
                 };
                 if (shouldRepinQuestion(current, candidate, currentWasCut)) {
@@ -1296,7 +1464,7 @@ export function InterviewRoomClient({
                       index: candidate.index,
                       captionId: turn?.id ?? null,
                       text: full,
-                      start: questionBodyOffset(full, loc),
+                      start: live ? liveQuestionOffset(full) : questionBodyOffset(full, loc),
                       firm: candidate.firm,
                     },
                   ];
@@ -1324,7 +1492,9 @@ export function InterviewRoomClient({
               const strength = closingStrength(text, loc);
               const strong = strength === "strong" && studentAnswerCountRef.current >= 1;
               const likely = strength === "likely" && finalAnswerGivenRef.current;
-              if (strong || likely) {
+              // Live: the director ended the interview and this turn is the
+              // goodbye it wrote, whatever words she chose for it.
+              if (strong || likely || directorWrap) {
                 farewellRef.current.started = true;
                 setWrappingUp(true);
                 setBanner(null);
@@ -1345,7 +1515,7 @@ export function InterviewRoomClient({
             getPacer().playbackStarted(performance.now(), responseId);
             syncCaptions();
           },
-          onAssistantPlaybackStop: (responseId, reason) => {
+          onAssistantPlaybackStop: (responseId, reason, at) => {
             const pacer = getPacer();
             pacer.playbackStopped(performance.now(), responseId);
             syncCaptions();
@@ -1353,7 +1523,7 @@ export function InterviewRoomClient({
             // The floor is the student's from here: start the latency clock
             // and the (gentle) silence clock. A cleared buffer means the
             // student spoke over the host.
-            lastHostPlaybackStopAtRef.current = Date.now();
+            lastHostPlaybackStopAtRef.current = at ?? Date.now();
             if (reason === "cleared") {
               bargeInPendingRef.current = true;
               const snapshot = pacer.snapshot();
@@ -1442,16 +1612,95 @@ export function InterviewRoomClient({
               }
             }
           },
-        });
+        };
 
-        adapterRef.current = adapter;
+        if (engine === "live") {
+          const liveAdapter = new LiveAdapter(callbacks, {
+            // The reasoning engine's next move. The planned question it names
+            // comes onto the table when the host speaks it (see
+            // onAssistantMessageDone); "wrap" means her next turn is the goodbye.
+            onDirectorNote: (note) => {
+              if (farewellRef.current.started || finalAnswerHandledRef.current) return;
+              const total = cappedQuestions.length;
+              const index =
+                note.question !== null && total > 0
+                  ? Math.max(0, Math.min(total - 1, note.question - 1))
+                  : null;
+              directorPendingRef.current = {
+                index: note.move === "next" ? index : null,
+                wrap: note.move === "wrap",
+                at: Date.now(),
+              };
+              if (note.move === "wrap") {
+                waitingForFinalAnswerRef.current = true;
+                finalAnswerGivenRef.current = true;
+                if (directorWrapTimerRef.current === null) {
+                  directorWrapTimerRef.current = window.setTimeout(() => {
+                    directorWrapTimerRef.current = null;
+                    beginFarewell("watchdog");
+                  }, DIRECTOR_WRAP_WATCHDOG_MS);
+                }
+              }
+            },
+            onDirectorBusy: setDirectorBusy,
+            onDirectorStalled: () => {
+              injectUserText(buildDirectorDelayedDirective(hostLangRef.current));
+            },
+            onDirectorUnavailable: () => {
+              injectUserText(buildDirectorUnavailableDirective(hostLangRef.current));
+            },
+          });
+          adapter = liveAdapter;
+          adapterRef.current = liveAdapter;
+          try {
+            await liveAdapter.connect({
+              audioElement: audioEl,
+              microphoneStream: micStream,
+              exchange: async (offerSdp) => {
+                const answer = await createLiveSession(interviewId, offerSdp);
+                hostLangRef.current = answer.language;
+                return { sdp: answer.sdp, sessionId: answer.sessionId };
+              },
+              report: (metrics) => reportLiveMetrics(interviewId, metrics),
+            });
+          } catch (liveErr) {
+            if (cancelled) return;
+            const code = liveErr instanceof Error ? liveErr.message : "live_connect_failed";
+            if (NO_ENGINE_FALLBACK.has(code)) throw liveErr;
+            // Live refused before the conversation began: carry on with the
+            // original engine instead of failing the interview.
+            console.warn("[live] falling back to the Realtime engine:", code);
+            liveAdapter.disconnect();
+            adapterRef.current = null;
+            engine = "realtime";
+            engineRef.current = "realtime";
+            setLiveEngine(false);
+            setDirectorBusy(false);
+            micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            if (cancelled) {
+              micStream.getTracks().forEach((tk) => tk.stop());
+              return;
+            }
+            realtimeToken = await createRealtimeSession(interviewId);
+            if (cancelled) return;
+            hostLangRef.current = realtimeToken.language;
+            transcriptionHintRef.current = realtimeToken.transcriptionHint;
+          }
+        }
 
-        await adapter.connect({
-          clientSecret: token.clientSecret,
-          model: token.model,
-          audioElement: audioEl,
-          microphoneStream: micStream,
-        });
+        if (engine === "realtime") {
+          if (!realtimeToken) throw new Error("realtime_token_missing");
+          const realtimeAdapter = new OpenAIRealtimeAdapter(callbacks);
+          adapter = realtimeAdapter;
+          adapterRef.current = realtimeAdapter;
+          kickRealtime = () => realtimeAdapter.sendEvent({ type: "response.create" });
+          await realtimeAdapter.connect({
+            clientSecret: realtimeToken.clientSecret,
+            model: realtimeToken.model,
+            audioElement: audioEl,
+            microphoneStream: micStream,
+          });
+        }
       } catch (err) {
         if (cancelled) return;
         const message =
@@ -1474,6 +1723,7 @@ export function InterviewRoomClient({
       adapterRef.current = null;
       micStream?.getTracks().forEach((tk) => tk.stop());
       clearClosingTimers();
+      setDirectorBusy(false);
     };
   }, [
     adapterMode,
@@ -1648,7 +1898,13 @@ export function InterviewRoomClient({
     );
     askedQuestionIndexesRef.current.add(idx);
     if (adapterMode === "openai") {
-      injectUserText(buildSkipDirective(hostLangRef.current, idx + 1, total, isLast));
+      // A director note written for the skipped question no longer applies.
+      directorPendingRef.current = null;
+      injectUserText(
+        engineRef.current === "live"
+          ? buildLiveSkipDirective(hostLangRef.current, idx + 1, total, isLast)
+          : buildSkipDirective(hostLangRef.current, idx + 1, total, isLast),
+      );
       if (isLast) {
         waitingForFinalAnswerRef.current = true;
         finalAnswerGivenRef.current = true;
@@ -1657,6 +1913,7 @@ export function InterviewRoomClient({
         // Pre-advance; the host's own ordinal announcement (if any) only
         // ever moves the index forward, never back.
         lastDetectedQuestionIndexRef.current = idx + 1;
+        questionTimelineRef.current.push({ at: Date.now(), index: idx + 1 });
         session.setQuestionIndex(idx + 1);
       }
       return;
@@ -1731,9 +1988,12 @@ export function InterviewRoomClient({
   const studentSpeaking = useHeldTrue(userActive, 400);
   const mockStudentTurn =
     session.state === "student_turn" || session.state === "student_recording";
+  // Live: "thinking" is exactly the time the reasoning engine is working
+  // while nobody speaks; a pause in the student's answer is still listening.
+  const thinkingNow = liveEngine ? directorBusy && !studentSpeaking : processing;
   const hostOrbState: OrbState = hostSpeaking
     ? "speaking"
-    : connecting || processing
+    : connecting || thinkingNow
       ? "thinking"
       : wrappingUp || closingOrDone
         ? "idle"
