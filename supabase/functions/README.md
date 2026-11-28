@@ -44,13 +44,18 @@ its own copy of the shared files). Never redeploy for comment-only changes.
 | --- | --- | --- |
 | prepare-submission | v6 (2026-10-14) | yes — question pool + seeded selection, raw document text |
 | interview-control | v5 (2026-10-15) | yes — event engine (event_id dedupe, open/close with one select for still-open intervals), camera_exemption, camera default `required`, guest accounts get the lecturer integrity defaults (`isGuestIdentity`), `integrity_warning` event kind (the live warning sign on the self-view) |
-| create-realtime-session | v16 (2026-10-15) | yes — `realtime` admission slot per interview, `503 at_capacity` + `retryAfterSeconds` |
+| create-realtime-session | v17 (2026-11-28) | yes — model `gpt-realtime-2.1`; a failed mint retries once on the previous `gpt-realtime` with the same config (`realtime.client_secret.model_fallback` event); `realtime` admission slot per interview, `503 at_capacity` + `retryAfterSeconds` |
 | save-interview-message | v5 (2026-10-14) | yes — status guard, timing metadata, clientId dedupe |
 | evaluate-answer | v5 (2026-10-15) | yes — re-queue wrapper (v2 engine) |
 | complete-interview | v6 (2026-10-15) | yes — integrity analysis, releases the `realtime` slot, kicks `grading-worker` |
 | generate-report | v8 (2026-10-15) | yes — re-queue wrapper (v2 engine) |
 | grading-worker | v3 (2026-10-15) | yes — lanes keep claiming for 120 s; `verify_jwt = false` (auth in the function) |
 | create-guest-session | v2 (2026-10-14) | yes — rate limit |
+
+**Realtime model rollback (no redeploy):** set the function secret
+`realtime_model=gpt-realtime` (Supabase dashboard → Edge Functions →
+Secrets); new sessions then mint on the old model. Delete the secret to
+return to `gpt-realtime-2.1`. Only those two ids are accepted.
 
 ### Grading engine v2 deploy record (2026-10-15, owner approved)
 
