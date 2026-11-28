@@ -1,19 +1,24 @@
 /**
  * Live warnings on the student's camera self-view: a small sign that shows
- * only when the camera gives reasonable grounds for suspicion, never for a
- * single glance.
+ * only when the camera gives reasonable grounds for suspicion. Looking away
+ * to think is normal: a few seconds down or to the side, or any time spent
+ * looking up, never shows a sign. Reading something off the screen for about
+ * half a minute does.
  *
- *   look_away       head or eyes off the screen for `sustainedMs` in a row
- *   glances         off the screen for `windowAwayMs` of the last `windowMs`,
- *                   over at least `windowEpisodes` separate looks (the
- *                   "reading notes beside the screen" pattern)
+ *   look_away       one look off the screen lasting `sustainedMs`. A look is
+ *                   not broken by a short return to the screen (under
+ *                   `returnGraceMs`, a reader glancing back up) or a short
+ *                   tracking drop (under `trackingGraceMs`)
+ *   glances         looks of at least `minEpisodeMs` adding up to
+ *                   `windowAwayMs` of the last `windowMs`, over at least
+ *                   `windowEpisodes` looks (reading in chunks)
  *   another_person  a multiple_faces interval is open (PresenceTracker)
  *   face_missing    a face_missing interval is open (PresenceTracker)
  *
  * "Off the screen" is measured against the student's own baseline (a running
  * median), so a camera mounted to the side or above a second monitor does not
- * count as looking away. Looking up is ignored for the eyes: that is how
- * people think, not how they read. Eye direction comes from MediaPipe face
+ * count as looking away. Looking up is ignored, for the head and the eyes:
+ * that is how people think, not how they read. Eye direction comes from MediaPipe face
  * blendshapes and is only read while the head is close to its baseline: with
  * the head turned, the eyes often counter-rotate to stay on the screen and
  * the two signals cannot be told apart.
@@ -135,15 +140,26 @@ export interface LiveWarningThresholds {
    * nearly closed eye is treated as unreadable.
    */
   blinkMax: number;
-  /** Exponential smoothing factor, 0..1 (1 = none). */
+  /**
+   * Exponential smoothing factor per `smoothingRefMs` of time, 0..1
+   * (1 = none). Slower sampling smooths less per sample, so a look never
+   * lingers for a whole extra (long) sample on a weak device.
+   */
   smoothing: number;
-  /** One continuous look away this long. */
+  smoothingRefMs: number;
+  /** One look away this long (first to last off-screen sample). */
   sustainedMs: number;
-  /** The repeated-glances window. */
+  /** A look ends only once the eyes have been back on the screen this long. */
+  returnGraceMs: number;
+  /** A look survives a tracking drop (no single face) this short. */
+  trackingGraceMs: number;
+  /** Off-screen time credited per sample at most (sampling slows on weak devices). */
+  maxStepMs: number;
+  /** The repeated-looks window. */
   windowMs: number;
   windowAwayMs: number;
   windowEpisodes: number;
-  /** Shorter looks are noise and are not counted as glances. */
+  /** Shorter looks are thinking, not reading, and are not counted. */
   minEpisodeMs: number;
   /** No look-away warnings until the baseline has this many samples. */
   baselineMinSamples: number;
@@ -178,11 +194,15 @@ export const LIVE_WARNING_DEFAULTS: LiveWarningThresholds = {
   gazeExit: 0.65,
   blinkMax: 0.8,
   smoothing: 0.6,
-  sustainedMs: 5000,
-  windowMs: 30_000,
-  windowAwayMs: 12_000,
-  windowEpisodes: 3,
-  minEpisodeMs: 1000,
+  smoothingRefMs: 500,
+  sustainedMs: 25_000,
+  returnGraceMs: 2500,
+  trackingGraceMs: 3000,
+  maxStepMs: 2500,
+  windowMs: 90_000,
+  windowAwayMs: 54_000,
+  windowEpisodes: 2,
+  minEpisodeMs: 2000,
   baselineMinSamples: 15,
   baselineSize: 120,
   baselineMaxYawDeg: 20,
@@ -191,7 +211,7 @@ export const LIVE_WARNING_DEFAULTS: LiveWarningThresholds = {
   baselineMaxEyeDown: 0.35,
   minVisibleMs: 5000,
   holdMs: 3000,
-  eventCooldownMs: 20_000,
+  eventCooldownMs: 60_000,
 };
 
 export interface LiveWarningEvent {
@@ -220,6 +240,7 @@ export interface LiveWarningDebug {
   /** Combined head+eye scores (1 = enter); null before the baselines settle. */
   downScore: number | null;
   sideScore: number | null;
+  /** The look in progress (null = none) and its length so far. */
   off: LookCue | null;
   offMs: number;
   windowAwayMs: number;
@@ -233,9 +254,27 @@ export interface LiveWarningOutput {
   event: LiveWarningEvent | null;
 }
 
-interface Episode {
+/** Off-screen time credited at one sample. */
+interface Slice {
+  at: number;
+  ms: number;
+}
+
+/** One look away, possibly bridging short returns and tracking drops. */
+interface Look {
+  /** First off-screen sample. */
   start: number;
+  /** Latest off-screen sample. */
+  lastOff: number;
+  slices: Slice[];
+  /** A sign already used this look: it no longer counts toward glances. */
+  consumed: boolean;
+}
+
+/** A finished look that counts toward the glances window. */
+interface PastLook {
   end: number;
+  slices: Slice[];
 }
 
 const PRIORITY: Record<LiveWarningReason, number> = {
@@ -290,9 +329,10 @@ export class LiveWarningMonitor {
   private gazeOff = false;
   private downScore: number | null = null;
   private sideScore: number | null = null;
-  private offSince: number | null = null;
+  private prevAt: number | null = null;
+  private look: Look | null = null;
   private offCue: LookCue | null = null;
-  private episodes: Episode[] = [];
+  private past: PastLook[] = [];
   // The sign.
   private active: LiveWarning | null = null;
   private clearSince: number | null = null;
@@ -317,16 +357,19 @@ export class LiveWarningMonitor {
 
   observe(sample: LiveWarningSample): LiveWarningOutput {
     const now = sample.at;
-    this.trackLook(sample);
-    this.episodes = this.episodes.filter((e) => e.end > now - this.th.windowMs);
+    const step = this.prevAt === null ? 0 : Math.min(Math.max(0, now - this.prevAt), this.th.maxStepMs);
+    this.prevAt = now;
+    this.trackLook(sample, step);
+    this.past = this.past.filter((p) => p.end > now - this.th.windowMs);
     const window = this.windowStats(now);
-    const offMs = this.offSince === null ? 0 : now - this.offSince;
-    this.last = { ...this.readings(sample.faces), off: this.offSince === null ? null : this.offCue, offMs, ...window };
+    const look = this.look;
+    const offMs = look ? look.lastOff - look.start : 0;
+    this.last = { ...this.readings(sample.faces), off: look ? this.offCue : null, offMs, ...window };
 
     let cause: { reason: LiveWarningReason; cue: LookCue | null } | null = null;
     if (sample.multipleFaces) cause = { reason: "another_person", cue: null };
     else if (sample.faceMissing) cause = { reason: "face_missing", cue: null };
-    else if (this.offSince !== null && offMs >= this.th.sustainedMs) cause = { reason: "look_away", cue: this.offCue };
+    else if (look && offMs >= this.th.sustainedMs) cause = { reason: "look_away", cue: this.offCue };
     else if (window.windowEpisodes >= this.th.windowEpisodes && window.windowAwayMs >= this.th.windowAwayMs) {
       cause = { reason: "glances", cue: this.offCue ?? "eyes" };
     }
@@ -341,8 +384,12 @@ export class LiveWarningMonitor {
       if (a && PRIORITY[a.reason] > PRIORITY[cause.reason]) return { changed: false, event: null };
       this.active = { reason: cause.reason, cue: cause.cue, since: now };
       const event = this.maybeEvent(now, cause.reason, cause.cue, cause.reason === "glances" ? window : { offMs });
-      // A glances sign starts the pattern over: it needs fresh evidence to return.
-      if (cause.reason === "glances") this.episodes = [];
+      // A look sign starts the pattern over: the looks behind it never feed
+      // a second sign, which needs fresh evidence.
+      if (cause.reason === "glances" || cause.reason === "look_away") {
+        this.past = [];
+        if (this.look) this.look.consumed = true;
+      }
       return { changed: true, event };
     }
 
@@ -365,9 +412,10 @@ export class LiveWarningMonitor {
     this.eyesOff = false;
     this.gazeOff = false;
     this.downScore = this.sideScore = null;
-    this.offSince = null;
+    this.prevAt = null;
+    this.look = null;
     this.offCue = null;
-    this.episodes = [];
+    this.past = [];
     this.yaw = this.pitch = this.eyeSide = this.eyeDown = this.blink = null;
     this.clearSince = null;
     const had = this.active !== null;
@@ -377,11 +425,13 @@ export class LiveWarningMonitor {
 
   // ---- internals ----
 
-  private trackLook(sample: LiveWarningSample): void {
+  private trackLook(sample: LiveWarningSample, step: number): void {
     const now = sample.at;
     if (sample.faces !== 1 || !sample.pose) {
-      // No single tracked face: whatever look was running ends here.
-      this.endLook(now);
+      // No single tracked face: a look in progress is frozen (one dropped
+      // frame must not split a long look in two) and ends only when the
+      // drop outlasts the grace. Readings start fresh on the next face.
+      if (this.look && now - this.look.lastOff >= this.th.trackingGraceMs) this.endLook();
       this.headOff = false;
       this.eyesOff = false;
       this.gazeOff = false;
@@ -389,7 +439,7 @@ export class LiveWarningMonitor {
       this.yaw = this.pitch = this.eyeSide = this.eyeDown = this.blink = null;
       return;
     }
-    const a = this.th.smoothing;
+    const a = step > 0 ? 1 - Math.pow(1 - this.th.smoothing, step / this.th.smoothingRefMs) : this.th.smoothing;
     const ease = (prev: number | null, next: number) => (prev === null ? next : prev + a * (next - prev));
     this.yaw = ease(this.yaw, sample.pose.yawDeg);
     this.pitch = ease(this.pitch, sample.pose.pitchDeg);
@@ -419,9 +469,11 @@ export class LiveWarningMonitor {
     const dPitch = this.pitch - clamp(this.basePitch.median(), this.th.baselineMaxPitchDeg);
     const aYaw = Math.abs(dYaw);
     const aPitch = Math.abs(dPitch);
+    // Only a nod DOWN counts for the head: looking up is thinking.
+    const aDown = Math.max(0, dPitch * PITCH_DOWN_SIGN);
     this.headOff = this.headOff
-      ? aYaw >= this.th.headYawExitDeg || aPitch >= this.th.headPitchExitDeg
-      : aYaw >= this.th.headYawEnterDeg || aPitch >= this.th.headPitchEnterDeg;
+      ? aYaw >= this.th.headYawExitDeg || aDown >= this.th.headPitchExitDeg
+      : aYaw >= this.th.headYawEnterDeg || aDown >= this.th.headPitchEnterDeg;
     const headNear = aYaw < this.th.eyeIgnoreYawDeg && aPitch < this.th.eyeIgnorePitchDeg;
 
     const eyesReady = eyesKnown && this.baseEyeSide.length >= this.th.baselineMinSamples;
@@ -480,32 +532,47 @@ export class LiveWarningMonitor {
     }
 
     if (this.headOff || this.eyesOff || this.gazeOff) {
-      if (this.offSince === null) this.offSince = now;
       this.offCue = this.headOff ? "head" : this.eyesOff ? "eyes" : "both";
-    } else {
-      this.endLook(now);
+      if (!this.look) {
+        // The look began somewhere since the previous sample: credit half of it.
+        this.look = { start: now, lastOff: now, slices: step > 0 ? [{ at: now, ms: step / 2 }] : [], consumed: false };
+      } else {
+        this.look.lastOff = now;
+        if (step > 0) this.look.slices.push({ at: now, ms: step });
+      }
+    } else if (this.look) {
+      // Back on the screen. A reader glancing up for a moment is still
+      // reading: the look ends only after a real return. On a slow device
+      // one sample past the grace is enough (when unsure, end the look).
+      if (now - this.look.lastOff >= this.th.returnGraceMs) this.endLook();
     }
   }
 
-  private endLook(now: number): void {
-    if (this.offSince === null) return;
-    if (now - this.offSince >= this.th.minEpisodeMs) this.episodes.push({ start: this.offSince, end: now });
-    this.offSince = null;
+  private endLook(): void {
+    const l = this.look;
+    if (!l) return;
+    this.look = null;
+    if (!l.consumed && l.lastOff - l.start >= this.th.minEpisodeMs) this.past.push({ end: l.lastOff, slices: l.slices });
   }
 
   private windowStats(now: number): { windowAwayMs: number; windowEpisodes: number } {
     const from = now - this.th.windowMs;
     let away = 0;
     let count = 0;
-    for (const e of this.episodes) {
-      away += e.end - Math.max(e.start, from);
+    const add = (slices: Slice[]) => {
+      for (const s of slices) if (s.at > from) away += s.ms;
+    };
+    for (const p of this.past) {
+      if (p.end <= from) continue;
+      add(p.slices);
       count += 1;
     }
-    if (this.offSince !== null) {
-      away += now - Math.max(this.offSince, from);
-      if (now - this.offSince >= this.th.minEpisodeMs) count += 1;
+    const l = this.look;
+    if (l && !l.consumed && l.lastOff - l.start >= this.th.minEpisodeMs) {
+      add(l.slices);
+      count += 1;
     }
-    return { windowAwayMs: Math.max(0, away), windowEpisodes: count };
+    return { windowAwayMs: away, windowEpisodes: count };
   }
 
   private readings(faces: number): Omit<LiveWarningDebug, "off" | "offMs" | "windowAwayMs" | "windowEpisodes"> {
@@ -559,6 +626,6 @@ export function formatLiveWarningDebug(d: LiveWarningDebug): string {
     `yaw ${deg(d.yaw)} Δ${deg(d.dYaw)} · pitch ${deg(d.pitch)} Δ${deg(d.dPitch)}`,
     `eyes side ${num(d.eyeSide)} Δ${num(d.dEyeSide)} · down ${num(d.eyeDown)} Δ${num(d.dEyeDown)} · blink ${num(d.blink)}`,
     `gaze down ${num(d.downScore)} · side ${num(d.sideScore)} (1 = off)`,
-    `off ${d.off ?? "–"} ${(d.offMs / 1000).toFixed(1)}s · 30s window ${(d.windowAwayMs / 1000).toFixed(1)}s / ${d.windowEpisodes}`,
+    `look ${d.off ?? "–"} ${(d.offMs / 1000).toFixed(1)}s · window away ${(d.windowAwayMs / 1000).toFixed(1)}s / ${d.windowEpisodes} looks`,
   ].join("\n");
 }

@@ -28,6 +28,8 @@ test("classification: technical vs monitoring vs review", () => {
   assert.equal(classifyEvent(ev("face_missing", 0, 25_000)), "review");
   assert.equal(classifyEvent(ev("multiple_faces", 0, 2500)), "review");
   assert.equal(classifyEvent(ev("head_away", 0, 5000)), "monitoring");
+  assert.equal(classifyEvent(ev("head_away", 0, 12_000)), "monitoring");
+  assert.equal(classifyEvent(ev("head_away", 0, 32_000)), "review");
   assert.equal(classifyEvent(ev("window_blur", 0, 9000)), "monitoring");
   assert.equal(classifyEvent(ev("integrity_warning", 0, null, { payload: { reason: "look_away", cue: "eyes" } })), "review");
 });
@@ -41,7 +43,7 @@ test("the model aggregates counts, durations, camera state and the exemption", (
     ev("window_blur", 90_000, 4000),
     ev("face_missing", 120_000, 30_000),
     ev("multiple_faces", 150_000, 3000),
-    ev("head_away", 160_000, 12_000, { payload: { axis: "yaw" } }),
+    ev("head_away", 160_000, 32_000, { payload: { axis: "yaw" } }),
     ev("camera_off", 180_000),
     ev("tracking_unavailable", 180_000, 10_000),
   ];

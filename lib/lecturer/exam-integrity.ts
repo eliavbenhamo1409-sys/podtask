@@ -17,7 +17,9 @@ export type TimelineLane = "tabs" | "camera" | "technical";
 export const REVIEW_THRESHOLDS_MS = {
   visibility_hidden: 10_000,
   face_missing: 20_000,
-  head_away: 10_000,
+  // A head turned away to think is normal; half a minute away is worth a look
+  // (the same bar as the live warning sign, `lib/integrity/live-warning.ts`).
+  head_away: 30_000,
 } as const;
 
 const TECHNICAL_KINDS = new Set([

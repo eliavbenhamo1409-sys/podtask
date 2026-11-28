@@ -278,17 +278,21 @@ Built on the telemetry above; nothing here changes the knowledge score.
 - **Live warning sign** (`lib/integrity/live-warning.ts`,
   `LiveWarningMonitor`, fed by `CameraMonitor`): an amber frame + short
   text on the self-view, with a soft two-note chime
-  (`warning-chime.ts`), only on reasonable suspicion: head or eyes off the
-  screen for 5 s in a row (`look_away`), 12 s off the screen across ≥ 3
-  looks within 30 s (`glances`), a `multiple_faces` or `face_missing`
-  interval open. "Off the screen" is measured against the student's own
+  (`warning-chime.ts`), only on reasonable suspicion: one look off the
+  screen lasting 25 s (`look_away`; a return under 2.5 s or a tracking drop
+  under 3 s does not break the look, so reading with quick glances up is
+  one look), looks of ≥ 2 s adding up to 54 s of the last 90 s over ≥ 2
+  looks (`glances`, reading in chunks), a `multiple_faces` or
+  `face_missing` interval open. A few seconds down or to the side and any
+  look up (head or eyes) never show a sign. Smoothing is time-aware, so a
+  slow device (2 s samples) does not stretch looks. "Off the screen" is measured against the student's own
   running-median baseline (learned only from on-screen samples after a
   15-sample warm-up); eyes alone count only while the head is near its
   baseline, a moderately turned head plus eyes further the SAME way counts
   (`PITCH_DOWN_SIGN`, `YAW_EYE_SAME_SIGN` encode the sign conventions),
-  eyes counter-rotating against the head never do, looking up is ignored,
+  eyes counter-rotating against the head never do,
   and a nearly closed eye (blink ≥ 0.8) is skipped rather than read. Each
-  appearance is stored once per reason per 20 s as `integrity_warning`
+  appearance is stored once per reason per 60 s as `integrity_warning`
   (payload `reason`, `cue` head/eyes/both, `away_ms`, `episodes`) and the
   lecturer sees it as "needs a check". `?proctorDebug=1` prints the raw
   readings under the self-view.
@@ -296,7 +300,7 @@ Built on the telemetry above; nothing here changes the knowledge score.
   `lib/lecturer/exam-integrity.ts`): "Exam Integrity" panel with counts,
   away time, camera state / exemption, a three-lane timeline with question
   marks, and every event classified technical / monitoring / needs a check
-  (hidden ≥ 10 s, no face ≥ 20 s, head away ≥ 10 s, any multiple faces, or
+  (hidden ≥ 10 s, no face ≥ 20 s, head away ≥ 30 s, any multiple faces, or
   an interval that never closed). Copy insists on a human check.
 - **Privacy**: no frames, landmarks or embeddings leave the worker; no
   video is recorded; students cannot read any events (no select policy);
