@@ -569,8 +569,10 @@ Measured with a headless Chrome room driver (WebAudio microphone fed with
 | Check | Result |
 | --- | --- |
 | Both models on the account | `gpt-live-1.1` sessions created; `gpt-6.2-sol` answers delegations (reasoning effort medium, `service_tier` priority reported back as `fast`). |
-| Full Hebrew interview through the room | Greeting, 5 planned questions in order, follow-ups, a contradiction raised against the first answer, goodbye written by the director, room closed by itself, report generated (status `ready`, grading job done in one attempt). 13 student turns stored, each bound to a planned question. |
-| English | Greeting, delegation, `flag_answer`, "End interview" button -> spoken goodbye -> close. |
+| Full Hebrew interview through the room | Run 4 times. Greeting, 5 planned questions in order, follow-ups, a contradiction raised against the first answer, goodbye written by the director, room closed by itself, report generated (status `ready`, grading job done in one attempt). 13 to 16 student turns per run, none without a planned question. |
+| Full English interview | Same flow to the report (14 student turns, report `ready`); "End interview" button -> spoken goodbye -> close also checked. |
+| Silent host | In one run she stayed silent after a complete answer; the room now asks her to continue after 8 s (`LIVE_REPLY_WATCH_MS`). Seen firing and working in the last run. |
+| Long goodbye | A goodbye longer than the 12 s backup timer no longer triggers a second one (fixed after the English run, checked in the next Hebrew run). |
 | Barge-in | She stops within about a second and answers the interruption. |
 | Pause mid-answer (4.5 s) | One listening word ("okay"), no takeover; the two halves are one answer. |
 | Self-correction | Stored and treated in its corrected form. |
@@ -581,7 +583,7 @@ Measured with a headless Chrome room driver (WebAudio microphone fed with
 | Concurrent sessions | 5 opened at the same moment: all accepted and connected. The real limit was not reached and is not reported in response headers. |
 | Resources | After close: peer connection closed, microphone track ended, one AudioContext closed. |
 | Timing | Connect to first word about 1.3 s; delegation to note 0.9-2.6 s (median about 1.4 s); note to her speaking it about 1 s; student stops -> her first sound 1.5-5.4 s (median about 2.8 s, mostly the listening word). |
-| Cost (estimate) | About $0.40 for a 4.5-minute interview: voice about $0.22, director about $0.18. |
+| Cost (estimate) | $0.40-0.57 per 5-8 minute interview: voice $0.05/min plus director tokens. |
 
 Not verified: a real microphone and speakers (echo cancellation, room noise,
 a real voice), how natural her Hebrew sounds to a human ear, Arabic on Live
