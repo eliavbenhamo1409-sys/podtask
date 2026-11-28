@@ -4,12 +4,18 @@
  *   - "live":     OpenAI GPT-Live (`LiveAdapter`), full duplex with a
  *                 reasoning engine behind the voice
  *
- * ENGINE CHOICE. `NEXT_PUBLIC_REALTIME_ADAPTER=live` makes Live the default
- * for real sessions; `openai` keeps Realtime. A per-browser override wins
- * over both, so a session can be moved to the other engine without a
- * rebuild: open any room URL with `?voice=live` or `?voice=realtime` once
- * (stored in localStorage; `?voice=default` clears it). Arabic interviews
- * always use Realtime: the Live engine speaks Hebrew and English.
+ * ENGINE CHOICE, first match wins:
+ *   1. Arabic interviews always use Realtime (Live speaks Hebrew and English).
+ *   2. A per-browser override: open ANY page of the site once with
+ *      `?voice=live` or `?voice=realtime` (stored in localStorage;
+ *      `?voice=default` clears it). This moves a browser to the other engine
+ *      without a rebuild, also in the middle of a demo.
+ *   3. The experiment's own addresses run Live: a host that starts with
+ *      `test.` (test.podtask.org) or a Vercel preview of the `test` branch.
+ *      The main product's addresses never match, so merging this code does
+ *      not change what podtask.org runs.
+ *   4. `NEXT_PUBLIC_REALTIME_ADAPTER=live` makes Live the default; `openai`
+ *      keeps Realtime.
  */
 import { VOICE_ENGINE_DEFAULT } from "@/lib/env";
 
@@ -47,18 +53,28 @@ export interface VoiceAdapter {
 
 const OVERRIDE_KEY = "podtask.voiceEngine";
 
-function readOverride(): VoiceEngine | null {
-  if (typeof window === "undefined") return null;
+/** Stores a `?voice=` parameter of the current page, if there is one. */
+export function captureVoiceEngineParam(): void {
+  if (typeof window === "undefined") return;
   try {
     const param = new URLSearchParams(window.location.search).get("voice");
     if (param === "live" || param === "realtime") {
       window.localStorage.setItem(OVERRIDE_KEY, param);
-      return param;
-    }
-    if (param === "default") {
+    } else if (param === "default") {
       window.localStorage.removeItem(OVERRIDE_KEY);
-      return null;
     }
+  } catch {
+    /* private mode: the parameter only applies to this page load */
+  }
+}
+
+function readOverride(): VoiceEngine | null {
+  if (typeof window === "undefined") return null;
+  captureVoiceEngineParam();
+  try {
+    const param = new URLSearchParams(window.location.search).get("voice");
+    if (param === "live" || param === "realtime") return param;
+    if (param === "default") return null;
     const stored = window.localStorage.getItem(OVERRIDE_KEY);
     return stored === "live" || stored === "realtime" ? stored : null;
   } catch {
@@ -66,8 +82,17 @@ function readOverride(): VoiceEngine | null {
   }
 }
 
+/** True on the experiment's own addresses (see ENGINE CHOICE, rule 3). */
+export function isExperimentHost(hostname: string): boolean {
+  const host = hostname.toLowerCase();
+  return host.startsWith("test.") || host.includes("-git-test-");
+}
+
 /** The engine a real (non-mock) session should start on. */
 export function resolveVoiceEngine(interviewLanguage: string): VoiceEngine {
   if (interviewLanguage === "ar") return "realtime";
-  return readOverride() ?? VOICE_ENGINE_DEFAULT;
+  const override = readOverride();
+  if (override) return override;
+  if (typeof window !== "undefined" && isExperimentHost(window.location.hostname)) return "live";
+  return VOICE_ENGINE_DEFAULT;
 }

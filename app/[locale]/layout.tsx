@@ -17,6 +17,7 @@ import { routing } from "@/lib/i18n/routing";
 import { localeMeta, type Locale } from "@/lib/i18n/config";
 import { MotionProvider } from "@/components/providers/motion-provider";
 import { ThemeProvider } from "@/components/providers/theme-provider";
+import { VoiceEngineParam } from "@/components/providers/voice-engine-param";
 import { getTheme } from "@/lib/theme/server";
 import { THEME_COLOR } from "@/lib/theme/config";
 import type { Metadata, Viewport } from "next";
@@ -102,6 +103,7 @@ export default async function LocaleLayout({
       <body>
         <NextIntlClientProvider locale={locale} messages={messages}>
           <ThemeProvider initial={theme}>
+            <VoiceEngineParam />
             <MotionProvider>{children}</MotionProvider>
           </ThemeProvider>
         </NextIntlClientProvider>

@@ -3,7 +3,8 @@
 /**
  * Live interview room — one component, two drivers.
  *
- * MODE. `adapterMode` is "openai" only when NEXT_PUBLIC_REALTIME_ADAPTER=openai
+ * MODE. `adapterMode` is "openai" (a real voice session) only when
+ * NEXT_PUBLIC_REALTIME_ADAPTER is "openai" or "live"
  * AND the interview id is a real UUID; demo ids always run the "mock" driver
  * (timer-driven FSM in `useInterviewSession`). The two driver effects, and the
  * spacebar mute shortcut, are mutually exclusive on `adapterMode`.

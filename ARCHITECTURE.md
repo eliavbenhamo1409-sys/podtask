@@ -467,18 +467,26 @@ unchanged and is what the room falls back to.
 | Part | Model / place | Job |
 | --- | --- | --- |
 | Voice | `gpt-live-1.1`, voice `marin`, WebRTC | Aria herself: listens and speaks at the same time (full duplex), reacts, asks, yields when interrupted. Short prompt: persona, speaking and listening style, boundaries, the five topics, when to delegate. |
-| Director | `gpt-6.2-sol` through Responses delegation (`reasoning.effort` low) | The reasoning engine behind her. Holds the plan with anchors and key points, the analysis, and the interviewing protocol; follows the whole conversation; writes her next move (follow-up, concrete example, a tension between two statements, next topic, goodbye); calls `flag_answer`. |
+| Director | `gpt-6.2-sol` through Responses delegation (`reasoning.effort` medium, priority tier) | The reasoning engine behind her. Holds the plan with anchors and key points, the analysis, and the interviewing protocol; follows the whole conversation; writes her next move (follow-up, concrete example, a tension between two statements, next topic, goodbye); calls `flag_answer`. |
 | Server | `supabase/functions/live-session` | Builds both prompts and the greeting, exchanges the browser's SDP offer with `POST /v1/live/sessions`. The key stays on the server and the browser never gets a client secret. `report` action stores the room's measurements. |
 | Browser | `lib/realtime/live-core.ts` (pure), `live-adapter.ts` (WebRTC) | Speech edges from the real audio, turns from transcript fragments, director notes and tool calls, measurements, graceful close. |
 
 ### Engine choice (`lib/realtime/voice-adapter.ts`)
 
-`NEXT_PUBLIC_REALTIME_ADAPTER=live` starts real sessions on Live; `openai`
-keeps Realtime. A browser can override it without a rebuild: open a room URL
-once with `?voice=live` or `?voice=realtime` (`?voice=default` clears it).
-Arabic interviews always run on Realtime (Live speaks he / en here). If Live
-refuses before the conversation starts (model access, OpenAI error, an
-unsupported language), the room continues on Realtime by itself.
+First match wins:
+
+1. Arabic interviews always run on Realtime (Live speaks he / en here).
+2. A per-browser override: open any page once with `?voice=live` or
+   `?voice=realtime` (`?voice=default` clears it). It is stored in
+   localStorage, so it also works in the middle of a demo, without a rebuild.
+3. The experiment's own addresses run Live: a host starting with `test.`
+   (test.podtask.org) or a Vercel preview of the `test` branch
+   (`…-git-test-…`). The main product's addresses never match.
+4. `NEXT_PUBLIC_REALTIME_ADAPTER=live` starts real sessions on Live;
+   `openai` keeps Realtime.
+
+If Live refuses before the conversation starts (model access, an OpenAI
+error, an unsupported language), the room continues on Realtime by itself.
 
 ### How Live differs from Realtime, and what the room does about it
 
