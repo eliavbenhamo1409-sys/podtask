@@ -206,6 +206,15 @@ export function LoginClient({
         body: { locale },
       });
 
+      // 429 = this network used up its guest logins for the hour. Say so,
+      // and do not fall back to anonymous sign-in: that would sidestep the
+      // limit (and is disabled on the project, so it only hid the real cause).
+      const invokeContext = (invokeError as { context?: unknown } | null)?.context;
+      if (invokeContext instanceof Response && invokeContext.status === 429) {
+        setError(t("auth.errorGuestRateLimited"));
+        return;
+      }
+
       if (invokeError || !data?.ok || !data.email || !data.password) {
         // Fall back to native anonymous sign-in if the function path failed
         // (e.g. function not deployed yet on a fresh environment). If both

@@ -438,6 +438,7 @@
     "errorInvalid": "Invalid credentials. Try again.",
     "errorGeneric": "Something went wrong. Try again.",
     "errorAnonymousDisabled": "Guest access is not available right now. Sign in with your username and password.",
+    "errorGuestRateLimited": "There have been many guest logins from this network in the last hour. Try again in a few minutes, or sign in with your username and password.",
     "logout": "Sign out",
     "or": "or",
     "continueAsGuest": "Continue as guest",
