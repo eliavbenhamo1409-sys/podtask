@@ -224,11 +224,14 @@ const NO_ENGINE_FALLBACK = new Set([
 /**
  * Live has no ordinal announcement to cut at: the big text starts at the
  * sentence that holds the first question mark (the reaction before it goes
- * to the list). 0 when the turn has no question.
+ * to the list), or at the last sentence when nothing is phrased as a
+ * question.
  */
 function liveQuestionOffset(text: string): number {
-  const q = text.search(/[?؟]/);
-  if (q < 0) return 0;
+  let q = text.search(/[?؟]/);
+  // No question mark ("tell me about..."): the last sentence is the ask.
+  if (q < 0) q = text.trimEnd().length - 1;
+  if (q <= 0) return 0;
   let start = 0;
   for (let i = q - 1; i >= 0; i--) {
     const ch = text[i];
@@ -1391,16 +1394,25 @@ export function InterviewRoomClient({
               }
             }
             // Live: the session's greeting ends with the first planned
-            // question (the server wrote it that way), so the first host
-            // turn that asks something opens question 1. Without this the
-            // first answers would be stored with no question.
-            if (
-              live &&
-              directorIdx < 0 &&
-              lastDetectedQuestionIndexRef.current < 0 &&
-              /[?\u061f]/.test(text)
-            ) {
-              directorIdx = 0;
+            // question (the server wrote it that way), so her first turn
+            // opens question 1, however she words it ("tell me about..."
+            // has no question mark). Without this the first answer would be
+            // stored with no question. If she paused inside the greeting,
+            // the part that holds the question itself takes over the pin.
+            let greetingPin: "opening" | "question" | null = null;
+            if (live && directorIdx < 0) {
+              const asks = /[?\u061f]/.test(text);
+              if (lastDetectedQuestionIndexRef.current < 0) {
+                directorIdx = 0;
+                greetingPin = asks ? "question" : "opening";
+              } else if (
+                lastDetectedQuestionIndexRef.current === 0 &&
+                studentAnswerCountRef.current === 0 &&
+                asks
+              ) {
+                directorIdx = 0;
+                greetingPin = "question";
+              }
             }
             // Defensive: if `response.audio_transcript.done` didn't fire
             // (older models / partial event coverage), the host text still
@@ -1481,7 +1493,10 @@ export function InterviewRoomClient({
                   cutTurnIdsRef.current.has(current.captionId);
                 const candidate = {
                   index: isSwapTurn && swap ? swap.index : resolvedPin,
-                  firm: isSwapTurn || explicitIdx >= 0 || directorIdx >= 0,
+                  firm:
+                    isSwapTurn ||
+                    explicitIdx >= 0 ||
+                    (directorIdx >= 0 && greetingPin !== "opening"),
                   forced: isSwapTurn,
                 };
                 if (shouldRepinQuestion(current, candidate, currentWasCut)) {

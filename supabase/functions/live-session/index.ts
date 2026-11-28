@@ -47,7 +47,7 @@ function inBackground(work: PromiseLike<unknown>): void {
 }
 
 // Bumped on every deploy so the selfcheck shows which build is serving.
-const BUILD = "live-2";
+const BUILD = "live-4";
 const LIVE_URL = "https://api.openai.com/v1/live/sessions";
 const LIVE_MODEL = "gpt-live-1.1";
 // The reasoning engine behind the voice (Responses delegation). The function
@@ -327,9 +327,15 @@ Deno.serve(async (req) => {
   const backendOverride = (settings?.live_backend_model ?? Deno.env.get("live_backend_model") ?? "").trim();
   const backendModel = BACKEND_MODELS.includes(backendOverride) ? backendOverride : BACKEND_MODEL_DEFAULT;
   const effortOverride = (settings?.live_backend_effort ?? Deno.env.get("live_backend_effort") ?? "").trim();
-  const backendEffort = BACKEND_EFFORTS.includes(effortOverride) ? effortOverride : "low";
+  // Medium: at "low" the model skipped reasoning altogether and left the
+  // status tag out of some replies (measured 2026-11-28: 1 of 10 tagged at
+  // low on the first prompt, 3 of 3 at medium).
+  const backendEffort = BACKEND_EFFORTS.includes(effortOverride) ? effortOverride : "medium";
   const tierOverride = (settings?.live_service_tier ?? Deno.env.get("live_service_tier") ?? "").trim();
-  const serviceTier = ["auto", "default", "priority"].includes(tierOverride) ? tierOverride : null;
+  // Priority (fast mode) by default: the student is waiting on this reply.
+  // Measured: about 2.3 s to the note with a tool call, against about 4 s on
+  // the standard tier. "default" or "auto" as an override turns it off.
+  const serviceTier = ["auto", "default", "priority"].includes(tierOverride) ? tierOverride : "priority";
 
   const courseRaw = (assignment as { course?: { code: string } | { code: string }[] | null } | null)?.course;
   const course = Array.isArray(courseRaw) ? courseRaw[0] : courseRaw;
@@ -362,7 +368,12 @@ Deno.serve(async (req) => {
   // the new session starts with the earlier conversation in its history.
   const metadata = (interview.metadata ?? {}) as { attempts?: number };
   const attempt = typeof metadata.attempts === "number" ? metadata.attempts : 1;
-  let resume: { questionNumber: number; answeredCount: number } | null = null;
+  let resume: {
+    questionNumber: number;
+    answeredCount: number;
+    lastHostLine: string | null;
+    nextQuestionNumber: number;
+  } | null = null;
   const history: { type: "message"; role: "user" | "assistant"; content: { type: string; text: string }[] }[] = [];
   if (attempt > 1) {
     const { data: rows } = await sb
@@ -389,7 +400,24 @@ Deno.serve(async (req) => {
       }
     }
     if (lastIdx >= 0 || answered.size > 0) {
-      resume = { questionNumber: Math.max(1, lastIdx + 1), answeredCount: answered.size };
+      const onQuestion = Math.max(1, lastIdx + 1);
+      const onAnswered = lastIdx >= 0 && answered.has(ids[lastIdx]);
+      // Her last real line after the student's last word (a bare "okay" is
+      // not a question to repeat).
+      let lastHostLine: string | null = null;
+      for (let i = spoken.length - 1; i >= 0 && spoken[i].role === "assistant"; i--) {
+        if (spoken[i].text.length >= 15) {
+          lastHostLine = spoken[i].text.slice(0, 400);
+          break;
+        }
+      }
+      resume = {
+        questionNumber: onQuestion,
+        answeredCount: answered.size,
+        // Her question was left hanging: she asks it again after the drop.
+        lastHostLine,
+        nextQuestionNumber: onAnswered ? Math.min(plannedQuestions.length, onQuestion + 1) : onQuestion,
+      };
     }
     // session.input: at most 128 messages and 8,192 tokens. Keep the most
     // recent exchange within a conservative character budget.
@@ -474,7 +502,7 @@ Deno.serve(async (req) => {
     responses.tools = tools;
     responses.tool_choice = "auto";
   }
-  if (serviceTier) responses.service_tier = serviceTier;
+  responses.service_tier = serviceTier;
 
   const session = {
     model: LIVE_MODEL,

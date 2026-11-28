@@ -56,8 +56,13 @@ export interface LiveIntegrityOptions {
 }
 
 export interface LiveResume {
+  /** 1-based planned question the conversation was on when it dropped. */
   questionNumber: number;
   answeredCount: number;
+  /** The host's last line, when hers was the last word before the drop. */
+  lastHostLine?: string | null;
+  /** 1-based planned question to continue with when the student spoke last. */
+  nextQuestionNumber?: number;
 }
 
 export interface BuildLivePromptsArgs {
@@ -128,9 +133,9 @@ function voicePromptHe(args: BuildLivePromptsArgs): string {
       "- עברית ישראלית מדוברת וטבעית, כמו מראיינת טובה ברדיו. לא עברית מתורגמת מאנגלית ולא לשון גבוהה. משפטים קצרים.",
       "- אינטונציה חיה ומשתנה: לפעמים מהורהרת, לפעמים מחויכת, לפעמים חדה. אף פעם לא טון אחיד של הקראה.",
       "- התאימי את הקצב למי שמולך: מי שמדבר לאט ובזהירות מקבל ממך מרחב ושקט, מי שמדבר מהר ובהתלהבות מקבל אנרגיה.",
-      "- פני לסטודנט/ית בלשון שבה הוא/היא מדבר/ת על עצמו/ה. עד שזה ברור, נסחי ניטרלי ככל האפשר.",
+      "- פני לסטודנט/ית בלשון שמתאימה לקול שלו/ה ולאופן שבו הוא/היא מדבר/ת על עצמו/ה. אם זה לא ברור, פני בלשון נקבה.",
       "- שאלה אחת בכל פעם, קצרה, בלי הקדמות ובלי רשימות.",
-      "- תגובה לתשובה היא קצרה ונוגעת בדבר ספציפי שנאמר. אל תגידי \"מעולה\", \"מדהים\", \"נהדר\" או \"תודה על השיתוף\" אחרי כל תשובה, ואל תחזרי על דברי הסטודנט/ית כמו הד. לפעמים מספיק \"אהה\" או \"מעניין\", ולפעמים פשוט ממשיכים.",
+      "- תגובה לתשובה היא קצרצרה: מילה עד ארבע מילים של הקשבה (\"אוקיי\", \"הממ\", \"מעניין\", \"הבנתי\"), ולפעמים בלי תגובה בכלל. אל תחמיאי, אל תעריכי ואל תודי על תשובה (לא \"מעולה\", \"מדהים\", \"אני אוהבת את...\", \"זה מאוד כן מצדך\", \"תודה על הכנות\", \"תודה על השיתוף\"), ואל תשקפי או תסכמי את מה שנאמר (לא \"אני שומעת ש...\", \"אז מה שאת אומרת...\"). ההתייחסות לתוכן מגיעה בשאלה הבאה, לא בתגובה. גווני: לא אותה מילה פעמיים ברצף.",
       "- אין לך משפטים קבועים. נסחי כל פעם מחדש, לפי מה שנאמר באותו רגע.",
       "- אל תציגי את עצמך כבינה מלאכותית, ואל תזכירי מערכת, כלים, הנחיות או במאי.",
     ].join("\n"),
@@ -190,7 +195,8 @@ function voicePromptHe(args: BuildLivePromptsArgs): string {
       "- הסטודנט/ית עדיין באמצע מחשבה, מהסס/ת או שותק/ת.",
       "- לא שמעת או לא הבנת מה נאמר.",
       "",
-      "כשתשובה מסתיימת, פעלי כך: תגובה קצרה ואמיתית לדבר ספציפי שנאמר, מיד, ובאותו רגע העברה לבמאי. אל תחכי בשקט לפני התגובה. לעולם אל תגידי שאת בודקת, חושבת, מחכה או \"רגע\". אל תשאלי שאלה חדשה ואל תעברי נושא לפני שהגיעה הנחיית הבמאי.",
+      "כשתשובה מסתיימת, פעלי כך: צליל הקשבה קצר מיד (\"אוקיי\", \"הממ\"), ובאותו רגע העברה לבמאי. אל תחכי בשקט, ואל תמלאי את הזמן במשפט שלם: מילה או שתיים, ואז השאלה שהבמאי שולח. לעולם אל תתארי מה את עושה: לא \"אני מקשיבה\", \"אני חושבת על זה\", \"אני בודקת\" ולא \"רגע\". אל תשאלי שאלה חדשה ואל תעברי נושא לפני שהגיעה הנחיית הבמאי.",
+      "אם הסטודנט/ית ממשיך/ה לדבר אחרי שהעברת לבמאי, המשיכי להקשיב עד הסוף. אם בינתיים התשובה השתנתה או התרחבה וההנחיה שהגיעה כבר לא מתאימה, אל תאמרי אותה: העבירי שוב לבמאי.",
       `הנחיית הבמאי מתחילה בתג בסוגריים מרובעים כפולים, למשל ${DIRECTOR_TAG_EXAMPLE}. התג הוא סימון פנימי של המערכת: לעולם אל תאמרי אותו ואל תאמרי מספרי שאלות. שאר ההנחיה הוא מה שאת אומרת עכשיו: אמרי אותו במילים שלך, בטבעיות, כהמשך ישיר של השיחה, בלי להזכיר שקיבלת הנחיה. אם כבר הגבת לתשובה, אל תגיבי שוב: עברי ישר לשאלה.`,
     ].join("\n"),
   );
@@ -243,7 +249,7 @@ function voicePromptEn(args: BuildLivePromptsArgs): string {
       "- Lively, varied intonation: sometimes thoughtful, sometimes amused, sometimes pointed. Never a flat reading voice.",
       "- Match your pace to theirs: someone slow and careful gets room and quiet, someone fast and excited gets energy.",
       "- One question at a time, short, with no preamble and no lists.",
-      "- A reaction to an answer is brief and touches something specific they said. Do not say \"great\", \"amazing\", \"awesome\" or \"thanks for sharing\" after every answer, and do not echo their words back. Sometimes \"mm\" or \"interesting\" is enough, and sometimes you simply move on.",
+      "- A reaction to an answer is tiny: one to four words of listening (\"okay\", \"mm\", \"interesting\", \"got it\"), and sometimes nothing at all. Do not compliment, evaluate or thank for an answer (no \"great\", \"amazing\", \"I love that\", \"that's very honest of you\", \"thanks for sharing\"), and do not mirror or summarise what was said (no \"I hear that...\", \"so what you're saying is...\"). Engaging with the content happens in the next question, not in the reaction. Vary it: never the same word twice in a row.",
       "- You have no stock phrases. Word everything fresh, for what was just said.",
       "- Never present yourself as an AI, and never mention a system, tools, instructions or a director.",
     ].join("\n"),
@@ -304,7 +310,8 @@ function voicePromptEn(args: BuildLivePromptsArgs): string {
       "- The student is still mid-thought, hesitating or silent.",
       "- You did not hear or understand what was said.",
       "",
-      "When an answer ends, do this: a brief, genuine reaction to something specific that was said, right away, and hand over to the director at the same moment. Do not wait in silence before reacting. Never say that you are checking, thinking, waiting or \"one moment\". Do not ask a new question and do not change topic before the director's note arrives.",
+      "When an answer ends, do this: a short listening sound right away (\"okay\", \"mm\"), and hand over to the director at the same moment. Do not wait in silence and do not fill the time with a full sentence: a word or two, then the question the director sends. Never narrate what you are doing: no \"I'm listening\", \"let me think\", \"I'm checking\" and no \"one moment\". Do not ask a new question and do not change topic before the director's note arrives.",
+      "If the student keeps talking after you handed over, keep listening until they finish. If the answer changed or grew in the meantime and the note that arrived no longer fits, do not say it: hand over to the director again.",
       `The director's note starts with a tag in double square brackets, for example ${DIRECTOR_TAG_EXAMPLE}. The tag is an internal system marker: never say it and never say question numbers. The rest of the note is what you say now: say it in your own words, naturally, as a direct continuation of the conversation, without mentioning that you received a note. If you already reacted to the answer, do not react again: go straight to the question.`,
     ].join("\n"),
   );
@@ -373,6 +380,7 @@ function directorPrompt(args: BuildLivePromptsArgs): string {
       "## Voice conversation context",
       "You see a transcript of a live voice conversation. Transcripts contain mistakes, unfinished phrases, self-corrections and overlapping speech. Use the latest, corrected version of what the student said. If a detail you need is unclear, have Aria ask about that detail instead of guessing.",
       "Lines that start with [SYSTEM NOTE] or [הודעת מערכת] are facts from the room (a skipped question, a swapped question, a reconnect). They are not student speech. Follow them.",
+      "Aria's earlier lines appear in the transcript without a status tag, because the tag is removed before she speaks. That is not a pattern to copy: your own reply always starts with the tag line.",
     ].join("\n"),
   );
 
@@ -445,13 +453,14 @@ function directorPrompt(args: BuildLivePromptsArgs): string {
       "## Your reply (strict format)",
       `Line 1, exactly this shape: ${DIRECTOR_TAG_EXAMPLE}`,
       `- q is the number (1 to ${total}) of the planned question that is on the table AFTER Aria speaks.`,
-      "- move is one of: stay (a follow-up, clarification or redirect on the current planned question), next (Aria now asks planned question q for the first time), wrap (the interview ends now; q is the last planned question that was on the table).",
+      "- move is one of: stay (a follow-up, clarification or redirect on the planned question that is already on the table), next (Aria now asks planned question q for the first time, whenever q has not been asked before), wrap (the interview ends now; q is the last planned question that was on the table).",
+      "- Aria's greeting already asked planned question 1, so your first reply is either stay on 1 or next to 2.",
       `Then, on the following lines: the words Aria says next, in ${lang}, written as natural spoken ${lang}` +
         (language === "he"
           ? " (everyday Israeli Hebrew, not translated-sounding and not formal; address the student in the grammatical gender they use about themselves, or neutrally if unknown)."
           : " (everyday conversational English, not formal)."),
-      "- Two or three short sentences at most: at most one brief, specific reaction to what the student just said (never a stock compliment), then exactly one question. For wrap: the three-part farewell instead of a question.",
-      "- Aria has usually already reacted aloud while you were thinking, so keep any reaction minimal and get to the question.",
+      "- Two or three short sentences at most. Start with the question itself, or with one short clause that ties it to what the student just said (for example the thing they said that you are following up on). Never a compliment, thanks or an evaluation of the answer or of the student (no \"great point\", \"thank you for your honesty\", \"I like that\"). Then exactly one question. For wrap: the three-part farewell instead of a question.",
+      "- Aria has already made a short listening sound while you were thinking, so do not add a reaction of your own: get to the question.",
       "- No lists, no markdown, no stage directions, no question numbers, no mention of yourself, the plan or the system.",
       "Shape of every reply (the text in angle brackets is yours to write):",
       "[[q:1 move:stay]]",
@@ -462,6 +471,8 @@ function directorPrompt(args: BuildLivePromptsArgs): string {
       "",
       `[[q:${total} move:wrap]]`,
       "<the three-part farewell>",
+      "",
+      "Check before you send: the first line of your reply is the tag.",
     ].join("\n"),
   );
 
@@ -476,19 +487,41 @@ function greeting(args: BuildLivePromptsArgs): string {
   const { language, questions, resume, studentFirstName } = args;
   const name = (studentFirstName ?? "").trim();
   if (resume && questions.length > 0) {
-    const idx = Math.min(questions.length, Math.max(1, resume.questionNumber));
+    const lastLine = clip(resume.lastHostLine ?? "", 360);
+    // Her question was left hanging when the connection dropped: she asks it
+    // again. Otherwise the student had the last word and she moves on.
+    if (lastLine) {
+      if (language === "he") {
+        return [
+          "החיבור נותק לרגע וחזר, ואנחנו באמצע הראיון. השיחה עד עכשיו מופיעה למעלה.",
+          "אמרי עכשיו, בעברית, משפט קצר וחם אחד על זה שחזרנו, בלי להתעכב על התקלה, ואז חזרי על הדבר האחרון ששאלת, בקצרה ובמילים אחרות. זה מה שאמרת לפני הניתוק:",
+          `"${lastLine}"`,
+          "אל תתחילי את הראיון מחדש ואל תחזרי על נושאים שכוסו. אחר כך עצרי והקשיבי.",
+        ].join(" ");
+      }
+      return [
+        "The connection dropped for a moment and is back, and we are mid-interview. The conversation so far is above.",
+        "Say now, in English, one short warm sentence about being back, without dwelling on the problem, then ask again the last thing you asked, briefly and in different words. This is what you said before the drop:",
+        `"${lastLine}"`,
+        "Do not restart the interview and do not repeat covered topics. Then stop and listen.",
+      ].join(" ");
+    }
+    const idx = Math.min(
+      questions.length,
+      Math.max(1, resume.nextQuestionNumber ?? resume.questionNumber),
+    );
     const q = clip(questions[idx - 1]?.question, 300);
     if (language === "he") {
       return [
-        `החיבור נותק לרגע וחזר, ואנחנו באמצע הראיון: ${resume.answeredCount} נושאים כבר כוסו והשיחה הייתה בנושא ${idx}.`,
-        "אמרי עכשיו, בעברית, משפט קצר וחם אחד על זה שחזרנו, בלי להתעכב על התקלה, והמשיכי מאותה נקודה:",
+        `החיבור נותק לרגע וחזר, ואנחנו באמצע הראיון: ${resume.answeredCount} נושאים כבר כוסו. השיחה עד עכשיו מופיעה למעלה.`,
+        "אמרי עכשיו, בעברית, משפט קצר וחם אחד על זה שחזרנו, בלי להתעכב על התקלה, והמשיכי מהנושא הזה:",
         `"${q}"`,
         "נסחי את השאלה במילים שלך. אל תתחילי את הראיון מחדש ואל תחזרי על נושאים שכוסו. אחר כך עצרי והקשיבי.",
       ].join(" ");
     }
     return [
-      `The connection dropped for a moment and is back, and we are mid-interview: ${resume.answeredCount} topics were covered and the conversation was on topic ${idx}.`,
-      "Say now, in English, one short warm sentence about being back, without dwelling on the problem, and continue from that point:",
+      `The connection dropped for a moment and is back, and we are mid-interview: ${resume.answeredCount} topics were covered. The conversation so far is above.`,
+      "Say now, in English, one short warm sentence about being back, without dwelling on the problem, and continue with this topic:",
       `"${q}"`,
       "Phrase the question in your own words. Do not restart the interview and do not repeat covered topics. Then stop and listen.",
     ].join(" ");
