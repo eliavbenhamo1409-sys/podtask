@@ -339,9 +339,9 @@ function textSize(text: string): "l" | "m" | "s" | "xs" {
 }
 
 /**
- * The question column: Aria's state, the question number, what she is
- * saying now (or the question on the table) in large type, the student's
- * mic line and, in live sessions, her earlier lines.
+ * The question column: Aria's state, the question number, the question on
+ * the table in large type (her latest words before the first question), the
+ * student's mic line and, in live sessions, the list of her lines.
  */
 export function ForestStage({
   status,
@@ -349,6 +349,7 @@ export function ForestStage({
   extraChip,
   questionLabel,
   text,
+  textIsQuestion,
   textDir,
   textMuted,
   hint,
@@ -363,6 +364,8 @@ export function ForestStage({
   extraChip?: ReactNode;
   questionLabel: string;
   text: string;
+  /** The text is the question on the table (drawn in the accent green). */
+  textIsQuestion?: boolean;
   textDir?: "rtl" | "ltr" | "auto";
   /** Placeholder copy (nothing said yet) is drawn smaller and muted. */
   textMuted?: boolean;
@@ -399,6 +402,7 @@ export function ForestStage({
           className="fr-question"
           data-size={textSize(text)}
           data-muted={textMuted ? "true" : undefined}
+          data-question={textIsQuestion ? "true" : undefined}
           dir={textDir}
         >
           {text}

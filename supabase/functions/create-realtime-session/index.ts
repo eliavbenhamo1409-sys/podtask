@@ -11,7 +11,21 @@ declare const Deno: {
   env: { get(key: string): string | undefined };
 };
 
-const REALTIME_MODEL = "gpt-realtime";
+// gpt-realtime-2.1: same GA session schema as gpt-realtime; it is a
+// reasoning model whose `reasoning.effort` defaults to "low" when omitted
+// (left unset on purpose). The previous model stays as the fallback: a
+// failed mint on the primary is retried once on it with the identical
+// config, and the function secret `realtime_model` (one of the two ids)
+// switches the primary without a redeploy.
+const REALTIME_MODEL_PRIMARY = "gpt-realtime-2.1";
+const REALTIME_MODEL_FALLBACK = "gpt-realtime";
+const REALTIME_MODELS: readonly string[] = [REALTIME_MODEL_PRIMARY, REALTIME_MODEL_FALLBACK];
+
+function resolvePrimaryModel(): string {
+  const override = Deno.env.get("realtime_model")?.trim();
+  return override && REALTIME_MODELS.includes(override) ? override : REALTIME_MODEL_PRIMARY;
+}
+
 const REALTIME_VOICE_DEFAULT = "marin";
 const EXPECTED_QUESTION_COUNT = 5;
 // Input transcription is pinned to the interview language (ISO 639-1) so a
@@ -412,10 +426,11 @@ Deno.serve(async (req) => {
     });
   }
 
+  const primaryModel = resolvePrimaryModel();
   const sessionConfig = {
     session: {
       type: "realtime",
-      model: REALTIME_MODEL,
+      model: primaryModel,
       // Enabling input.transcription is what makes the user audio buffer
       // emit `conversation.item.input_audio_transcription.delta/.completed`
       // events. Without this the user item arrives with empty content so
@@ -480,14 +495,38 @@ Deno.serve(async (req) => {
     },
   };
 
-  const r = await fetch("https://api.openai.com/v1/realtime/client_secrets", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(sessionConfig),
-  });
+  const mint = (model: string) =>
+    fetch("https://api.openai.com/v1/realtime/client_secrets", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ session: { ...sessionConfig.session, model } }),
+    });
+
+  // The browser opens the WebRTC call with the model returned below, so it
+  // must always be the model the secret was actually minted for.
+  let model = primaryModel;
+  let r = await mint(model);
+  if (!r.ok && model !== REALTIME_MODEL_FALLBACK) {
+    const primaryError = await r.text();
+    await sb.from("system_events").insert({
+      event_type: "realtime.client_secret.model_fallback",
+      actor_id: auth.userId,
+      entity_type: "interview",
+      entity_id: interview.id,
+      payload: {
+        severity: "warn",
+        from_model: model,
+        to_model: REALTIME_MODEL_FALLBACK,
+        status: r.status,
+        body: primaryError.slice(0, 500),
+      },
+    });
+    model = REALTIME_MODEL_FALLBACK;
+    r = await mint(model);
+  }
 
   if (!r.ok) {
     const errText = await r.text();
@@ -518,7 +557,8 @@ Deno.serve(async (req) => {
     entity_id: interview.id,
     payload: {
       severity: "info",
-      model: REALTIME_MODEL,
+      model,
+      model_fallback: model !== primaryModel,
       voice,
       language,
       plan_language: planLanguage,
@@ -538,7 +578,7 @@ Deno.serve(async (req) => {
     ok: true,
     clientSecret,
     expiresAt,
-    model: REALTIME_MODEL,
+    model,
     voice,
     language,
     transcriptionHint,

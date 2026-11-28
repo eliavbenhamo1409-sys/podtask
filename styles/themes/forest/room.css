@@ -213,6 +213,10 @@
   font-weight: 600;
   color: rgb(var(--muted));
 }
+/* The pinned question (her other lines stay in the list below). */
+[data-theme="forest"] .fr-room .fr-question[data-question="true"] {
+  color: rgb(var(--cyan));
+}
 [data-theme="forest"] .fr-room .fr-hint {
   margin: 16px 0 0;
   font-size: 19px;

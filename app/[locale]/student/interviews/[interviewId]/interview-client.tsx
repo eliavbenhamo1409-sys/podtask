@@ -131,7 +131,13 @@ import {
   detectExplicitQuestionNumber,
   detectPlannedQuestionIndex,
   looksLikePlannedQuestionTransition,
+  questionBodyOffset,
 } from "@/lib/realtime/host-text-heuristics";
+import {
+  shouldRepinQuestion,
+  visibleQuestionPin,
+  type QuestionPin,
+} from "@/lib/realtime/question-pin";
 import type { StudentInterviewQuestion } from "@/lib/student/types";
 import {
   ForestIntegrity,
@@ -171,6 +177,7 @@ const MAX_NUDGES_PER_QUESTION = 2;
 const MAX_OWN_WORDS_PROMPTS = 2;
 // Latencies longer than this are a reload / a pause, not thinking time.
 const MAX_LATENCY_MS = 10 * 60 * 1000;
+const NO_PINS: QuestionPin[] = [];
 
 interface TurnEntry {
   id: string;
@@ -341,6 +348,21 @@ export function InterviewRoomClient({
   // skip / swap controls know which question is on the table.
   const askedQuestionIndexesRef = useRef<Set<number>>(new Set());
   const lastDetectedQuestionIndexRef = useRef(-1);
+  // The question the forest room keeps in large type (question-pin.ts).
+  // Only a host turn that opens a new planned question adds a pin; her
+  // other turns (replies, follow-ups, nudges) never replace it. A swap
+  // marks the first host turn after it as the new pin for that slot.
+  // Keyed by interview so another interview never shows these pins.
+  const [questionPinState, setQuestionPinState] = useState<{
+    interviewId: string;
+    pins: QuestionPin[];
+  }>({ interviewId, pins: [] });
+  const questionPins =
+    questionPinState.interviewId === interviewId ? questionPinState.pins : NO_PINS;
+  const questionPinsRef = useRef<QuestionPin[]>([]);
+  const swapPinRef = useRef<{ fromTurn: number; index: number } | null>(null);
+  // Caption turns the student spoke over (playback cleared).
+  const cutTurnIdsRef = useRef<Set<string>>(new Set());
   const waitingForFinalAnswerRef = useRef(false);
   // Set once the student answered (or skipped) the last planned question.
   // From here a likely farewell from the host is enough to end, and the
@@ -444,6 +466,9 @@ export function InterviewRoomClient({
     // A fresh caption pacer is created lazily for the new interview.
     pacerRef.current = null;
     captionRevisionRef.current = -1;
+    questionPinsRef.current = [];
+    swapPinRef.current = null;
+    cutTurnIdsRef.current = new Set();
     // Integrity bookkeeping starts clean too.
     turnSeqRef.current = 0;
     currentTurnIdRef.current = null;
@@ -1206,6 +1231,9 @@ export function InterviewRoomClient({
             if (resolvedIdx < 0) {
               resolvedIdx = detectPlannedQuestionIndex(text, cappedQuestions);
             }
+            // The pinned question only follows the first two: a bare "let's
+            // continue" also reads as a transition and is not a question.
+            const pinnableIdx = resolvedIdx;
             if (
               resolvedIdx < 0 &&
               total > 0 &&
@@ -1230,6 +1258,51 @@ export function InterviewRoomClient({
                 askedQuestionIndexesRef.current.size >= total
               ) {
                 waitingForFinalAnswerRef.current = true;
+              }
+            }
+            // The forest room's big text (question-pin.ts): this turn
+            // becomes the pinned question when it opens a new planned
+            // question, firms up a fuzzy pin, or is the first turn after a
+            // swap. Anything else she says leaves the pin alone.
+            {
+              const pacer = getPacer();
+              const turn = pacer.findTurnByText(text);
+              const swap = swapPinRef.current;
+              const turnPosition = turn
+                ? pacer.snapshot().findIndex((c) => c.id === turn.id)
+                : -1;
+              const isSwapTurn =
+                swap !== null && (turnPosition < 0 || turnPosition >= swap.fromTurn);
+              const resolvedPin =
+                pinnableIdx >= 0 && total > 0
+                  ? Math.max(0, Math.min(total - 1, pinnableIdx))
+                  : -1;
+              if (isSwapTurn || resolvedPin >= 0) {
+                const pins = questionPinsRef.current;
+                const current = pins[pins.length - 1] ?? null;
+                const currentWasCut =
+                  current?.captionId != null &&
+                  cutTurnIdsRef.current.has(current.captionId);
+                const candidate = {
+                  index: isSwapTurn && swap ? swap.index : resolvedPin,
+                  firm: isSwapTurn || explicitIdx >= 0,
+                  forced: isSwapTurn,
+                };
+                if (shouldRepinQuestion(current, candidate, currentWasCut)) {
+                  const full = turn?.text ?? text;
+                  questionPinsRef.current = [
+                    ...pins,
+                    {
+                      index: candidate.index,
+                      captionId: turn?.id ?? null,
+                      text: full,
+                      start: questionBodyOffset(full, loc),
+                      firm: candidate.firm,
+                    },
+                  ];
+                  setQuestionPinState({ interviewId, pins: questionPinsRef.current });
+                }
+                if (isSwapTurn) swapPinRef.current = null;
               }
             }
             // Persist AFTER resolving the index so the announcement of
@@ -1281,7 +1354,14 @@ export function InterviewRoomClient({
             // and the (gentle) silence clock. A cleared buffer means the
             // student spoke over the host.
             lastHostPlaybackStopAtRef.current = Date.now();
-            if (reason === "cleared") bargeInPendingRef.current = true;
+            if (reason === "cleared") {
+              bargeInPendingRef.current = true;
+              const snapshot = pacer.snapshot();
+              const cutId = responseId
+                ? pacer.turnIdForResponse(responseId)
+                : (snapshot[snapshot.length - 1]?.id ?? null);
+              if (cutId) cutTurnIdsRef.current.add(cutId);
+            }
             armNudge();
           },
           onUserTranscriptDone: handleStudentUtterance,
@@ -1598,6 +1678,11 @@ export function InterviewRoomClient({
       cappedQuestions[idx]?.id ?? null,
     );
     if (adapterMode === "openai") {
+      // Her next turn is the new question for this slot (no new ordinal).
+      swapPinRef.current = {
+        fromTurn: pacerRef.current?.snapshot().length ?? 0,
+        index: idx,
+      };
       injectUserText(buildReplaceDirective(hostLangRef.current, idx + 1));
       return;
     }
@@ -1696,14 +1781,26 @@ export function InterviewRoomClient({
                   : t("forestRoom.statusWaiting"),
               tone: "off",
             };
-  // The big text: the host's latest words in live sessions, the question on
-  // the table in the mock driver. Earlier host lines go to the list below.
+  // The big text is the question on the table. Live: the pinned question,
+  // as she asked it (question-pin.ts); everything else she says goes to
+  // the list below. Before her first question and during the goodbye
+  // there is no pin, so the big text is her latest line. Mock driver: the
+  // planned question.
   const spokenLines = isLive ? transcript.filter((entry) => entry.text) : [];
   const latestLine = spokenLines[spokenLines.length - 1];
+  const pinnedQuestion =
+    isLive && !wrappingUp && !closingOrDone
+      ? visibleQuestionPin(questionPins, transcript)
+      : null;
   const forestText = isLive
-    ? (latestLine?.text ?? t("forestRoom.emptyCaption"))
+    ? (pinnedQuestion?.text ?? latestLine?.text ?? t("forestRoom.emptyCaption"))
     : (currentQuestion?.question ?? "");
-  const forestTextMuted = isLive && !latestLine;
+  const forestTextMuted = isLive && !pinnedQuestion && !latestLine;
+  const forestTextIsQuestion = isLive ? pinnedQuestion !== null : Boolean(forestText);
+  // The number above the big text belongs to the question shown in it.
+  const forestQuestionNumber = pinnedQuestion
+    ? Math.min(totalQuestions, pinnedQuestion.index + 1)
+    : currentQuestionNumber;
   const forestListen: { label: string; tone: ForestTone } = isLive
     ? muted
       ? { label: t("forestRoom.listenMuted"), tone: "off" }
@@ -1886,10 +1983,11 @@ export function InterviewRoomClient({
                 ) : null
               }
               questionLabel={t("forestRoom.questionOf", {
-                current: currentQuestionNumber,
+                current: forestQuestionNumber,
                 total: totalQuestions,
               })}
               text={forestText}
+              textIsQuestion={forestTextIsQuestion}
               textDir={
                 isLive
                   ? isRtlInterviewLanguage(interviewLanguage)
@@ -1914,7 +2012,9 @@ export function InterviewRoomClient({
                       title: t("forestRoom.transcriptTitle"),
                       open: transcriptOpen,
                       onToggle: toggleTranscript,
-                      lines: spokenLines.slice(0, -1),
+                      // With a pinned question every line belongs here,
+                      // the one she is saying now included.
+                      lines: pinnedQuestion ? spokenLines : spokenLines.slice(0, -1),
                       empty: t("forestRoom.transcriptEmpty"),
                       hostName,
                       hostInitial: hostName.slice(0, 1),

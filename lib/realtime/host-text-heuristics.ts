@@ -99,52 +99,126 @@ export function detectExplicitQuestionNumber(
   text: string,
   locale: string,
 ): number {
-  if (!text) return -1;
+  return findQuestionAnnouncement(text, locale)?.index ?? -1;
+}
+
+/** An explicit ordinal announcement inside a host turn. */
+export interface QuestionAnnouncement {
+  /** 0-based planned-question index. */
+  index: number;
+  /** Where the announcement phrase starts / ends in the ORIGINAL text. */
+  start: number;
+  end: number;
+}
+
+/**
+ * The announcement `detectExplicitQuestionNumber` reacts to, with its
+ * position. Same search order, so both always agree on the index.
+ */
+export function findQuestionAnnouncement(
+  text: string,
+  locale: string,
+): QuestionAnnouncement | null {
+  if (!text) return null;
   const language = toHeuristicLanguage(locale);
   if (language === "ar") {
-    const normalized = normalizeArabic(text);
+    // Matched on the normalized text; `map` turns positions back into the
+    // original text (normalizing drops diacritics, so lengths differ).
+    const { text: normalized, map } = normalizeArabicWithMap(text);
+    const span = (at: number, length: number, index: number) => ({
+      index,
+      start: map[at],
+      end: map[at + length - 1] + 1,
+    });
     for (const [word, ordinal] of AR_ORDINALS) {
-      if (
-        normalized.includes(`السؤال ${word}`) ||
-        normalized.includes(`سؤال ${word}`)
-      ) {
-        return ordinal;
+      for (const phrase of [`السؤال ${word}`, `سؤال ${word}`]) {
+        const at = normalized.indexOf(phrase);
+        if (at >= 0) return span(at, phrase.length, ordinal);
       }
     }
-    const numMatch = normalized.match(/سؤال\s+(?:رقم\s+)?(\d{1,2})\b/);
+    const numMatch = /سؤال\s+(?:رقم\s+)?(\d{1,2})\b/.exec(normalized);
     if (numMatch) {
       const n = Number.parseInt(numMatch[1], 10);
-      if (Number.isFinite(n) && n >= 1) return n - 1;
+      if (Number.isFinite(n) && n >= 1) {
+        return span(numMatch.index, numMatch[0].length, n - 1);
+      }
     }
-    return -1;
+    return null;
   }
   if (language === "he") {
     for (const [word, ordinal] of HE_ORDINALS) {
-      if (
-        text.includes(`שאלה ה${word}`) ||
-        text.includes(`שאלה ${word}`) ||
-        text.includes(`השאלה ה${word}`)
-      ) {
-        return ordinal;
+      for (const phrase of [`שאלה ה${word}`, `שאלה ${word}`]) {
+        const at = text.indexOf(phrase);
+        if (at >= 0) return { index: ordinal, start: at, end: at + phrase.length };
       }
     }
-    const numMatch = text.match(/שאלה\s+(?:מספר\s+)?(\d{1,2})\b/);
+    const numMatch = /שאלה\s+(?:מספר\s+)?(\d{1,2})\b/.exec(text);
     if (numMatch) {
       const n = Number.parseInt(numMatch[1], 10);
-      if (Number.isFinite(n) && n >= 1) return n - 1;
+      if (Number.isFinite(n) && n >= 1) {
+        return {
+          index: n - 1,
+          start: numMatch.index,
+          end: numMatch.index + numMatch[0].length,
+        };
+      }
     }
-    return -1;
+    return null;
   }
+  // Lower-casing keeps positions for everything the host says in English.
   const lower = text.toLowerCase();
   for (const [before, after, ordinal] of EN_ORDINAL_PATTERNS) {
-    if (before.test(lower) || after.test(lower)) return ordinal;
+    const m = before.exec(lower) ?? after.exec(lower);
+    if (m) return { index: ordinal, start: m.index, end: m.index + m[0].length };
   }
-  const numMatch = lower.match(/\bquestion\s+(?:number\s+)?(\d{1,2})\b/);
+  const numMatch = /\bquestion\s+(?:number\s+)?(\d{1,2})\b/.exec(lower);
   if (numMatch) {
     const n = Number.parseInt(numMatch[1], 10);
-    if (Number.isFinite(n) && n >= 1) return n - 1;
+    if (Number.isFinite(n) && n >= 1) {
+      return {
+        index: n - 1,
+        start: numMatch.index,
+        end: numMatch.index + numMatch[0].length,
+      };
+    }
   }
-  return -1;
+  return null;
+}
+
+// "…and final" right after the ordinal (the prompt asks for it on the last
+// question). Compared after normalizeForMatch.
+const FINAL_SUFFIX_WORDS = new Set(["והאחרונה", "ואחרונה", "والاخير", "والاخيرة"]);
+// Separators between the announcement and the question itself. Arabic
+// diacritics are not separators: they belong to the word they follow.
+const ANNOUNCEMENT_SEPARATOR = /[\s—–\-:,.;،؛…]/;
+
+/**
+ * Where the question itself starts in a host turn that announces a planned
+ * question: "תודה! אנחנו בשאלה השנייה — איך בחרת…" gives the offset of
+ * "איך". The reaction before the announcement and the announcement itself
+ * are dropped. Returns 0 (the whole turn) when there is no announcement or
+ * nothing follows it.
+ */
+export function questionBodyOffset(text: string, locale: string): number {
+  const found = findQuestionAnnouncement(text, locale);
+  if (!found) return 0;
+  const n = text.length;
+  const isWordChar = (i: number) => i < n && !ANNOUNCEMENT_SEPARATOR.test(text[i]);
+  // The rest of the ordinal word ("الاول" matched inside "الاولى").
+  let i = found.end;
+  while (isWordChar(i)) i += 1;
+  const skipSeparators = () => {
+    while (i < n && ANNOUNCEMENT_SEPARATOR.test(text[i])) i += 1;
+  };
+  skipSeparators();
+  // "והאחרונה" / "والأخير" after the ordinal.
+  let wordEnd = i;
+  while (isWordChar(wordEnd)) wordEnd += 1;
+  if (FINAL_SUFFIX_WORDS.has(normalizeForMatch(text.slice(i, wordEnd)))) {
+    i = wordEnd;
+    skipSeparators();
+  }
+  return i < n ? i : 0;
 }
 
 /**
@@ -199,6 +273,22 @@ function normalizeArabic(s: string): string {
   return s
     .replace(/[\u064B-\u0652\u0670\u0640]/g, "")
     .replace(/[\u0622\u0623\u0625]/g, "\u0627");
+}
+
+/**
+ * `normalizeArabic` plus, for every character of the result, its position
+ * in the input. Same output string, character by character.
+ */
+function normalizeArabicWithMap(s: string): { text: string; map: number[] } {
+  let out = "";
+  const map: number[] = [];
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    if ((c >= 0x064b && c <= 0x0652) || c === 0x0670 || c === 0x0640) continue;
+    out += c === 0x0622 || c === 0x0623 || c === 0x0625 ? "\u0627" : s[i];
+    map.push(i);
+  }
+  return { text: out, map };
 }
 
 function tokenOverlap(a: string, b: string): number {
