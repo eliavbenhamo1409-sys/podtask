@@ -1329,6 +1329,13 @@ export function InterviewRoomClient({
           onAssistantAudioStart: () => {
             hostSpeakingRef.current = true;
             setHostVoiceOn(true);
+            // Live: she started speaking after the director said "wrap", so
+            // this is the goodbye. The backup timer must not ask for a second
+            // one while she is still saying it (a long goodbye outlasts it).
+            if (directorWrapTimerRef.current !== null && directorPendingRef.current?.wrap) {
+              window.clearTimeout(directorWrapTimerRef.current);
+              directorWrapTimerRef.current = null;
+            }
             if (farewellRef.current.sent) farewellRef.current.audioStarted = true;
             sessionRef.current.aiStartedSpeaking();
             // She resumed the goodbye after a pause: keep the room open

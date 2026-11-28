@@ -560,3 +560,31 @@ prompts the deployed function builds with the ones this checkout builds.
 Overrides without a redeploy (function secrets, or
 `assignments.settings`): `live_backend_model`, `live_backend_effort`,
 `live_service_tier`.
+
+### Verification status (2026-11-28, against the live API)
+
+Measured with a headless Chrome room driver (WebAudio microphone fed with
+`say -v Carmit / Samantha` clips) on the real app and the real functions.
+
+| Check | Result |
+| --- | --- |
+| Both models on the account | `gpt-live-1.1` sessions created; `gpt-6.2-sol` answers delegations (reasoning effort medium, `service_tier` priority reported back as `fast`). |
+| Full Hebrew interview through the room | Greeting, 5 planned questions in order, follow-ups, a contradiction raised against the first answer, goodbye written by the director, room closed by itself, report generated (status `ready`, grading job done in one attempt). 13 student turns stored, each bound to a planned question. |
+| English | Greeting, delegation, `flag_answer`, "End interview" button -> spoken goodbye -> close. |
+| Barge-in | She stops within about a second and answers the interruption. |
+| Pause mid-answer (4.5 s) | One listening word ("okay"), no takeover; the two halves are one answer. |
+| Self-correction | Stored and treated in its corrected form. |
+| Clarification request | Rephrased by the voice alone, no delegation. |
+| Memory / contradiction | "At first you said drip irrigation helped, now you say it changed nothing: how do the two fit?" |
+| Reconnect (page reload mid-interview) | New session with the earlier conversation as history; continues instead of restarting. |
+| Fallback | With `live-session` blocked, the room continued on Realtime by itself. |
+| Concurrent sessions | 5 opened at the same moment: all accepted and connected. The real limit was not reached and is not reported in response headers. |
+| Resources | After close: peer connection closed, microphone track ended, one AudioContext closed. |
+| Timing | Connect to first word about 1.3 s; delegation to note 0.9-2.6 s (median about 1.4 s); note to her speaking it about 1 s; student stops -> her first sound 1.5-5.4 s (median about 2.8 s, mostly the listening word). |
+| Cost (estimate) | About $0.40 for a 4.5-minute interview: voice about $0.22, director about $0.18. |
+
+Not verified: a real microphone and speakers (echo cancellation, room noise,
+a real voice), how natural her Hebrew sounds to a human ear, Arabic on Live
+(by design it stays on Realtime), the concurrency limit beyond 5, sessions
+longer than about 6 minutes, and the Vercel preview in a browser (it is
+behind Vercel login).
