@@ -140,6 +140,7 @@ import {
   buildDirectorDelayedDirective,
   buildDirectorUnavailableDirective,
   buildLiveFarewellDirective,
+  buildLiveReplyNudgeDirective,
   buildLiveSkipDirective,
 } from "@/lib/realtime/live-directives";
 import {
@@ -207,6 +208,10 @@ const MAX_LATENCY_MS = 10 * 60 * 1000;
 const NO_PINS: QuestionPin[] = [];
 // Live: the director said "wrap" and the host never started the goodbye.
 const DIRECTOR_WRAP_WATCHDOG_MS = 12_000;
+// Live: the student finished speaking and she neither answered nor handed
+// over to the director for this long (longer than a thinking pause inside
+// an answer, which the voice is told to wait through).
+const LIVE_REPLY_WATCH_MS = 8000;
 // Live: a director note belongs to the host turn that starts after it, or to
 // one that was still going this long after it arrived.
 const DIRECTOR_NOTE_CARRY_MS = 2500;
@@ -384,6 +389,8 @@ export function InterviewRoomClient({
   const [liveEngine, setLiveEngine] = useState(false);
   // Live: the reasoning engine is working on the next move.
   const [directorBusy, setDirectorBusy] = useState(false);
+  const directorBusyRef = useRef(false);
+  const replyWatchRef = useRef<number | null>(null);
   // Live: the host's voice is on right now, as the engine hears it (it
   // bridges the breaths inside a sentence and ignores listening sounds).
   const [hostVoiceOn, setHostVoiceOn] = useState(false);
@@ -787,6 +794,10 @@ export function InterviewRoomClient({
     if (directorWrapTimerRef.current !== null) {
       window.clearTimeout(directorWrapTimerRef.current);
       directorWrapTimerRef.current = null;
+    }
+    if (replyWatchRef.current !== null) {
+      window.clearTimeout(replyWatchRef.current);
+      replyWatchRef.current = null;
     }
   }, []);
 
@@ -1269,6 +1280,39 @@ export function InterviewRoomClient({
           void recordDisconnect(interviewId, reason, currentPlanQuestionId());
         };
 
+        // Live: the room's safety net for a reply that never comes (see
+        // LIVE_REPLY_WATCH_MS). Armed when the student stops, cleared when
+        // anyone speaks or the director starts working.
+        const clearReplyWatch = () => {
+          if (replyWatchRef.current !== null) {
+            window.clearTimeout(replyWatchRef.current);
+            replyWatchRef.current = null;
+          }
+        };
+        const armReplyWatch = () => {
+          clearReplyWatch();
+          if (engineRef.current !== "live") return;
+          replyWatchRef.current = window.setTimeout(() => {
+            replyWatchRef.current = null;
+            if (farewellRef.current.started || finalAnswerHandledRef.current) return;
+            if (
+              hostSpeakingRef.current ||
+              studentSpeakingRef.current ||
+              directorBusyRef.current ||
+              !adapterRef.current?.isMicEnabled()
+            ) {
+              return;
+            }
+            injectUserText(buildLiveReplyNudgeDirective(hostLangRef.current));
+            pushIntegrityEvent({
+              kind: "silence_nudge",
+              startedAt: new Date().toISOString(),
+              planQuestionId: currentPlanQuestionId(),
+              payload: { stage: 0, reason: "host_reply_missing", after_seconds: LIVE_REPLY_WATCH_MS / 1000 },
+            });
+          }, LIVE_REPLY_WATCH_MS);
+        };
+
         // Both engines feed these callbacks. `adapter` is assigned right
         // after the engine's adapter is built, before any callback can run.
         let adapter: VoiceAdapter;
@@ -1329,6 +1373,7 @@ export function InterviewRoomClient({
           onAssistantAudioStart: () => {
             hostSpeakingRef.current = true;
             setHostVoiceOn(true);
+            clearReplyWatch();
             // Live: she started speaking after the director said "wrap", so
             // this is the goodbye. The backup timer must not ask for a second
             // one while she is still saying it (a long goodbye outlasts it).
@@ -1368,6 +1413,7 @@ export function InterviewRoomClient({
           onUserSpeechStart: () => {
             studentSpeakingRef.current = true;
             clearNudgeTimer();
+            clearReplyWatch();
             turnSeqRef.current += 1;
             currentTurnIdRef.current = `s-${turnSeqRef.current}-${makeTurnId()}`;
             speechStartedAtRef.current = Date.now();
@@ -1376,6 +1422,7 @@ export function InterviewRoomClient({
           },
           onUserSpeechStop: () => {
             studentSpeakingRef.current = false;
+            armReplyWatch();
             speechStoppedAtRef.current = Date.now();
             sessionRef.current.finishRecording(undefined, { persist: false });
           },
@@ -1700,7 +1747,11 @@ export function InterviewRoomClient({
                 }
               }
             },
-            onDirectorBusy: setDirectorBusy,
+            onDirectorBusy: (busy) => {
+              directorBusyRef.current = busy;
+              setDirectorBusy(busy);
+              if (busy) clearReplyWatch();
+            },
             onDirectorStalled: () => {
               injectUserText(buildDirectorDelayedDirective(hostLangRef.current));
             },
@@ -1781,6 +1832,7 @@ export function InterviewRoomClient({
       adapterRef.current = null;
       micStream?.getTracks().forEach((tk) => tk.stop());
       clearClosingTimers();
+      directorBusyRef.current = false;
       setDirectorBusy(false);
       setHostVoiceOn(false);
     };

@@ -59,6 +59,26 @@ export function buildDirectorDelayedDirective(language: string): string {
   ].join(" ");
 }
 
+/**
+ * The student finished speaking a while ago and she has neither answered nor
+ * handed over to the director. Live never answers by rule, so the room asks
+ * her to pick the conversation up.
+ */
+export function buildLiveReplyNudgeDirective(language: string): string {
+  if (language === "he") {
+    return [
+      "[הודעת מערכת] הסטודנט/ית סיים/ה לדבר לפני כמה שניות ומחכה לך.",
+      "הגיבי עכשיו בקצרה: אם התשובה נשמעת שלמה, העבירי לבמאי וקבלי ממנו את השאלה הבאה; אם היא נשמעה קטועה, הזמיני בעדינות להמשיך.",
+      "אל תזכירי את ההמתנה ואל תקריאי את ההודעה הזו.",
+    ].join(" ");
+  }
+  return [
+    "[SYSTEM NOTE] The student finished speaking a few seconds ago and is waiting for you.",
+    "Respond now, briefly: if the answer sounds complete, hand over to the director and take the next question from it; if it sounded cut off, gently invite them to go on.",
+    "Do not mention the wait and do not read this note aloud.",
+  ].join(" ");
+}
+
 /** The reasoning engine is not available in this session at all. */
 export function buildDirectorUnavailableDirective(language: string): string {
   if (language === "he") {
