@@ -305,6 +305,9 @@ export class LiveAdapter implements VoiceAdapter {
     if (!offerSdp) throw new Error("live_missing_local_sdp");
     this.timings.offerMs = Date.now() - this.connectStartedAt;
 
+    // The room already left (a remount, a cancelled start): do not create a
+    // session nobody will use.
+    if (this.detached || this.pc !== pc) return;
     const exchangeStartedAt = Date.now();
     const answer = await exchange(offerSdp);
     this.timings.exchangeMs = Date.now() - exchangeStartedAt;

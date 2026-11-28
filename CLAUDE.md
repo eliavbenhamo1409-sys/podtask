@@ -88,12 +88,24 @@ interview room, data layer, known issues). Edge functions: `supabase/functions/R
   `ARCHITECTURE.md` §9), `generate-report` / `evaluate-answer` (thin
   re-queue wrappers), `create-guest-session` (service-role, unauthenticated
   by design, rate limited). `_shared/providers.ts` is dormant mock code.
+- **GPT-Live voice engine (this experiment, `ARCHITECTURE.md` §10):** a second
+  engine next to Realtime. `live-session` (new edge function; nothing else was
+  redeployed) creates a `gpt-live-1.1` session over WebRTC with `gpt-6.2-sol`
+  behind it through Responses delegation (the "interview director":
+  follow-ups, contradictions, memory, `flag_answer`, ending). Prompts:
+  `_shared/live-instructions.ts`. Browser: `lib/realtime/live-core.ts` (pure,
+  tested in `tests/realtime/live-core.test.ts`), `live-adapter.ts`,
+  `live-directives.ts`, `voice-adapter.ts` (engine choice:
+  `NEXT_PUBLIC_REALTIME_ADAPTER=live`, or `?voice=live|realtime|default` per
+  browser; Arabic and any Live refusal fall back to Realtime). After deploying
+  `live-session` run `node scripts/live-selfcheck.mjs`.
 - OpenAI via `_shared/openai.ts`: gpt-4.1-mini for parse/analyze/plan, gpt-4.1
   for scoring. Two secrets: `openai_realtime` (create-realtime-session) and
   `openai_realtime2` (everything else).
 - Flags live in `lib/env.ts`: `MOCK_MODE` (**mock is the default**; only
   `NEXT_PUBLIC_MOCK_MODE=false` enables Supabase) and `REALTIME_ADAPTER`
-  (`NEXT_PUBLIC_REALTIME_ADAPTER=openai` for real voice). Non-UUID demo ids
+  (`NEXT_PUBLIC_REALTIME_ADAPTER=openai` for real voice on Realtime, `live`
+  for real voice on GPT-Live). Non-UUID demo ids
   always stay on mock (`isUuidLike` in `lib/utils.ts`).
 
 ## Student flow (routes under `/[locale]/student`)
