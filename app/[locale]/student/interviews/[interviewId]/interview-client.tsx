@@ -380,6 +380,9 @@ export function InterviewRoomClient({
   const [liveEngine, setLiveEngine] = useState(false);
   // Live: the reasoning engine is working on the next move.
   const [directorBusy, setDirectorBusy] = useState(false);
+  // Live: the host's voice is on right now, as the engine hears it (it
+  // bridges the breaths inside a sentence and ignores listening sounds).
+  const [hostVoiceOn, setHostVoiceOn] = useState(false);
   // Live: the director's latest move, applied to the host turn that speaks it.
   const directorPendingRef = useRef<{
     index: number | null;
@@ -710,11 +713,21 @@ export function InterviewRoomClient({
   const getPacer = useCallback(() => {
     if (!pacerRef.current) {
       const language = hostLangRef.current;
-      pacerRef.current = new CaptionPacer({
-        charsPerSecond:
-          loadCaptionRate(language) ?? defaultCharsPerSecond(language),
-        makeId: makeTurnId,
-      });
+      pacerRef.current =
+        engineRef.current === "live"
+          ? // Live sends each fragment in step with the voice (a moment
+            // ahead of it), so there is nothing to pace: show what arrived.
+            new CaptionPacer({
+              charsPerSecond: 400,
+              minCharsPerSecond: 400,
+              maxCharsPerSecond: 400,
+              makeId: makeTurnId,
+            })
+          : new CaptionPacer({
+              charsPerSecond:
+                loadCaptionRate(language) ?? defaultCharsPerSecond(language),
+              makeId: makeTurnId,
+            });
     }
     return pacerRef.current;
   }, []);
@@ -1311,6 +1324,7 @@ export function InterviewRoomClient({
           },
           onAssistantAudioStart: () => {
             hostSpeakingRef.current = true;
+            setHostVoiceOn(true);
             if (farewellRef.current.sent) farewellRef.current.audioStarted = true;
             sessionRef.current.aiStartedSpeaking();
             // She resumed the goodbye after a pause: keep the room open
@@ -1321,6 +1335,7 @@ export function InterviewRoomClient({
           },
           onAssistantAudioEnd: () => {
             hostSpeakingRef.current = false;
+            setHostVoiceOn(false);
             sessionRef.current.aiFinishedSpeaking();
             const fw = farewellRef.current;
             // The host finished what it was saying; now ask for the goodbye.
@@ -1531,7 +1546,9 @@ export function InterviewRoomClient({
             const pacer = getPacer();
             pacer.playbackStopped(performance.now(), responseId);
             syncCaptions();
-            saveCaptionRate(hostLangRef.current, pacer.charsPerSecond);
+            if (engineRef.current !== "live") {
+              saveCaptionRate(hostLangRef.current, pacer.charsPerSecond);
+            }
             // The floor is the student's from here: start the latency clock
             // and the (gentle) silence clock. A cleared buffer means the
             // student spoke over the host.
@@ -1742,6 +1759,7 @@ export function InterviewRoomClient({
       micStream?.getTracks().forEach((tk) => tk.stop());
       clearClosingTimers();
       setDirectorBusy(false);
+      setHostVoiceOn(false);
     };
   }, [
     adapterMode,
@@ -1872,7 +1890,9 @@ export function InterviewRoomClient({
 
   const hostActive =
     adapterMode === "openai"
-      ? hostLevel > SPEECH_LEVEL_THRESHOLD
+      ? liveEngine
+        ? hostVoiceOn
+        : hostLevel > SPEECH_LEVEL_THRESHOLD
       : aiSpeaking;
   const userActive =
     adapterMode === "openai"
