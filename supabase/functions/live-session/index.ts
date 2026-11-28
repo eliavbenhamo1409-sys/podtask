@@ -34,9 +34,20 @@ declare const Deno: {
   serve: (h: (req: Request) => Response | Promise<Response>) => void;
   env: { get(key: string): string | undefined };
 };
+declare const EdgeRuntime: { waitUntil?: (p: Promise<unknown>) => void } | undefined;
+
+/** Finish a write after the response went out (falls back to fire-and-forget). */
+function inBackground(work: PromiseLike<unknown>): void {
+  const p = Promise.resolve(work).catch(() => {});
+  try {
+    if (typeof EdgeRuntime !== "undefined" && EdgeRuntime?.waitUntil) EdgeRuntime.waitUntil(p);
+  } catch {
+    /* the promise keeps running on its own */
+  }
+}
 
 // Bumped on every deploy so the selfcheck shows which build is serving.
-const BUILD = "live-1";
+const BUILD = "live-2";
 const LIVE_URL = "https://api.openai.com/v1/live/sessions";
 const LIVE_MODEL = "gpt-live-1.1";
 // The reasoning engine behind the voice (Responses delegation). The function
@@ -52,6 +63,9 @@ const MINT_WINDOW_MS = 10 * 60 * 1000;
 const MAX_MINTS_PER_WINDOW = 8;
 const MAX_MINTS_TOTAL = 40;
 const MAX_REPORTS_PER_INTERVIEW = 30;
+// Admission slot lifetime: a long interview plus a margin. It is renewed on
+// every reconnect and released when the interview completes.
+const SLOT_TTL_SECONDS = 25 * 60;
 
 // What the room's data channel may send. `session.update` is left out on
 // purpose: the browser can steer the conversation but cannot replace the
@@ -65,6 +79,25 @@ const ALLOWED_CLIENT_EVENTS = [
   "session.close",
   "response.item.create",
   "response.create",
+];
+
+// What the room's data channel may receive. `session.started`,
+// `session.updated` and `session.closed` are left out on purpose: they carry
+// the whole session configuration, including the director's prompt with the
+// anchors and key points of every planned question. The forwarded Responses
+// lifecycle events carry no instructions and no tools.
+const ALLOWED_SERVER_EVENTS: Record<string, string>[] = [
+  { type: "session.output_transcript.delta" },
+  { type: "session.input_transcript.delta" },
+  { type: "session.delegation.created" },
+  { type: "session.usage.updated" },
+  { type: "error" },
+  { type: "response.event", response_event: "response.created" },
+  { type: "response.event", response_event: "response.output_text.done" },
+  { type: "response.event", response_event: "response.output_item.done" },
+  { type: "response.event", response_event: "response.completed" },
+  { type: "response.event", response_event: "response.failed" },
+  { type: "response.event", response_event: "response.incomplete" },
 ];
 
 function toLanguage(value: unknown): "he" | "en" | "ar" | null {
@@ -153,9 +186,6 @@ Deno.serve(async (req) => {
     return jsonResponse({ ok: true, promptsSha256: await sha256Hex(text), chars: text.length, build: BUILD });
   }
 
-  const auth = await userClient(req);
-  if (!auth) return errorResponse("not_authenticated", 401);
-
   const interviewId = body?.interviewId;
   if (typeof interviewId !== "string" || !/^[0-9a-f-]{36}$/i.test(interviewId)) {
     return errorResponse("invalid_interview_id", 400);
@@ -163,11 +193,17 @@ Deno.serve(async (req) => {
 
   const sb = serviceClient();
 
-  const { data: interview, error: interviewError } = await sb
-    .from("interviews")
-    .select("id, student_id, submission_id, assignment_id, language, status, metadata")
-    .eq("id", interviewId)
-    .maybeSingle();
+  // The caller's identity and the interview row are fetched together; the
+  // row is only used after the ownership check below.
+  const [auth, { data: interview, error: interviewError }] = await Promise.all([
+    userClient(req),
+    sb
+      .from("interviews")
+      .select("id, student_id, submission_id, assignment_id, language, status, metadata")
+      .eq("id", interviewId)
+      .maybeSingle(),
+  ]);
+  if (!auth) return errorResponse("not_authenticated", 401);
   if (interviewError) return errorResponse("interview_lookup_failed", 500);
   if (!interview) return errorResponse("interview_not_found", 404);
   if (interview.student_id !== auth.userId) return errorResponse("forbidden", 403);
@@ -199,8 +235,19 @@ Deno.serve(async (req) => {
   if (interview.status === "completed") return errorResponse("interview_completed", 409);
   if (interview.status !== "in_progress") return errorResponse("interview_not_started", 409);
 
+  // One round trip: the creation counts, everything the prompts need, and
+  // the admission slot (same pool and holder as the Realtime engine; the
+  // slot is renewed on reconnects and released by `complete-interview`).
   const since = new Date(Date.now() - MINT_WINDOW_MS).toISOString();
-  const [{ count: recentMints }, { count: totalMints }] = await Promise.all([
+  const [
+    { count: recentMints },
+    { count: totalMints },
+    { data: assignment },
+    { data: plan },
+    { data: analysis },
+    { data: profile },
+    { data: admission },
+  ] = await Promise.all([
     sb
       .from("system_events")
       .select("id", { count: "exact", head: true })
@@ -214,35 +261,54 @@ Deno.serve(async (req) => {
       .eq("entity_type", "interview")
       .eq("entity_id", interview.id)
       .eq("event_type", "realtime.client_secret.created"),
+    sb
+      .from("assignments")
+      .select("id, title, language, interview_duration_minutes, settings, course:courses ( code )")
+      .eq("id", interview.assignment_id)
+      .maybeSingle(),
+    sb.from("interview_plans").select("plan").eq("interview_id", interview.id).maybeSingle(),
+    sb
+      .from("document_analyses")
+      .select("summary, main_argument, key_concepts, claims, weak_points, interview_targets")
+      .eq("submission_id", interview.submission_id)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    sb.from("profiles").select("full_name").eq("id", auth.userId).maybeSingle(),
+    sb.rpc("acquire_ai_slot", {
+      p_pool: "realtime",
+      p_holder: `interview:${interview.id}`,
+      p_ttl_seconds: SLOT_TTL_SECONDS,
+    }),
   ]);
   if ((recentMints ?? 0) >= MAX_MINTS_PER_WINDOW || (totalMints ?? 0) >= MAX_MINTS_TOTAL) {
-    await sb.from("system_events").insert({
-      event_type: "realtime.client_secret.rate_limited",
-      actor_id: auth.userId,
-      entity_type: "interview",
-      entity_id: interview.id,
-      payload: { severity: "warn", engine: "live", recent: recentMints ?? 0, total: totalMints ?? 0 },
-    });
+    inBackground(
+      sb.from("system_events").insert({
+        event_type: "realtime.client_secret.rate_limited",
+        actor_id: auth.userId,
+        entity_type: "interview",
+        entity_id: interview.id,
+        payload: { severity: "warn", engine: "live", recent: recentMints ?? 0, total: totalMints ?? 0 },
+      }),
+    );
     return errorResponse("too_many_sessions", 429);
   }
-
-  const [{ data: assignment }, { data: plan }, { data: analysis }, { data: profile }] =
-    await Promise.all([
-      sb
-        .from("assignments")
-        .select("id, title, language, interview_duration_minutes, settings, course:courses ( code )")
-        .eq("id", interview.assignment_id)
-        .maybeSingle(),
-      sb.from("interview_plans").select("plan").eq("interview_id", interview.id).maybeSingle(),
-      sb
-        .from("document_analyses")
-        .select("summary, main_argument, key_concepts, claims, weak_points, interview_targets")
-        .eq("submission_id", interview.submission_id)
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle(),
-      sb.from("profiles").select("full_name").eq("id", auth.userId).maybeSingle(),
-    ]);
+  if (admission && admission.ok === false) {
+    const retryAfterSeconds = Math.max(5, Number(admission.retry_after_seconds) || 30);
+    inBackground(
+      sb.from("system_events").insert({
+        event_type: "realtime.admission_refused",
+        actor_id: auth.userId,
+        entity_type: "interview",
+        entity_id: interview.id,
+        payload: { severity: "warn", engine: "live", in_flight: admission.in_flight ?? null, max: admission.max ?? null, retry_after_seconds: retryAfterSeconds },
+      }),
+    );
+    return jsonResponse(
+      { ok: false, error: "at_capacity", retryAfterSeconds, inFlight: admission.in_flight ?? null, max: admission.max ?? null },
+      503,
+    );
+  }
 
   // This engine speaks Hebrew and English. Arabic interviews stay on the
   // Realtime engine; the room falls back on this code.
@@ -272,28 +338,6 @@ Deno.serve(async (req) => {
     personal: isPersonalCourseCode(course?.code),
     guest,
   });
-
-  // Admission control, same pool and holder as the Realtime engine.
-  const slotTtl = (Number(assignment?.interview_duration_minutes) || 12) * 60 + 5 * 60;
-  const { data: admission } = await sb.rpc("acquire_ai_slot", {
-    p_pool: "realtime",
-    p_holder: `interview:${interview.id}`,
-    p_ttl_seconds: slotTtl,
-  });
-  if (admission && admission.ok === false) {
-    const retryAfterSeconds = Math.max(5, Number(admission.retry_after_seconds) || 30);
-    await sb.from("system_events").insert({
-      event_type: "realtime.admission_refused",
-      actor_id: auth.userId,
-      entity_type: "interview",
-      entity_id: interview.id,
-      payload: { severity: "warn", engine: "live", in_flight: admission.in_flight ?? null, max: admission.max ?? null, retry_after_seconds: retryAfterSeconds },
-    });
-    return jsonResponse(
-      { ok: false, error: "at_capacity", retryAfterSeconds, inFlight: admission.in_flight ?? null, max: admission.max ?? null },
-      503,
-    );
-  }
 
   const rawPlanQuestions = Array.isArray((plan?.plan as { questions?: unknown[] } | null)?.questions)
     ? (plan!.plan as { questions: unknown[] }).questions
@@ -441,7 +485,12 @@ Deno.serve(async (req) => {
       { type: "message", role: "developer", content: [{ type: "input_text", text: prompts.greeting }] },
     ],
     delegation: { type: "responses", responses },
-    client: { data_channel: { allowed_client_events: ALLOWED_CLIENT_EVENTS } },
+    client: {
+      data_channel: {
+        allowed_client_events: ALLOWED_CLIENT_EVENTS,
+        allowed_server_events: ALLOWED_SERVER_EVENTS,
+      },
+    },
     safety_identifier: (await sha256Hex(`podtask:${auth.userId}`)).slice(0, 48),
     store: false,
   };
@@ -510,7 +559,7 @@ Deno.serve(async (req) => {
     return errorResponse("openai_bad_response", 502);
   }
 
-  await sb.from("system_events").insert({
+  inBackground(sb.from("system_events").insert({
     // Same event the Realtime engine writes: it is the server-side fact
     // behind the per-interview session count and this function's rate limit.
     event_type: "realtime.client_secret.created",
@@ -542,7 +591,7 @@ Deno.serve(async (req) => {
       total_ms: Date.now() - startedAt,
       limits,
     },
-  });
+  }));
 
   return jsonResponse({
     ok: true,

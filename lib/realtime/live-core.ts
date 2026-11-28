@@ -355,6 +355,17 @@ export class LiveCore {
     return { ...m, voice_latency_ms: [...m.voice_latency_ms], delegation_ms: [...m.delegation_ms], note_to_speech_ms: [...m.note_to_speech_ms] };
   }
 
+  /**
+   * The session's length on the caller's clock, in seconds. Used when it is
+   * ahead of the server's periodic usage counter (which ticks every 15 s and
+   * whose final value the browser does not receive).
+   */
+  noteSessionLength(seconds: number): void {
+    if (Number.isFinite(seconds) && seconds > this.m.voice_seconds) {
+      this.m.voice_seconds = Math.round(seconds);
+    }
+  }
+
   // -------------------------------------------------------------------------
   // Audio
   // -------------------------------------------------------------------------

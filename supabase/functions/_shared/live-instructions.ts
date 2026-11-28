@@ -140,7 +140,8 @@ function voicePromptHe(args: BuildLivePromptsArgs): string {
       "איך את מקשיבה:",
       "- לתוכן ולא רק למילים: להיסוסים, לתיקונים עצמיים, לביטחון ולחוסר ביטחון.",
       "- כשמישהו מתקן את עצמו באמצע משפט, התייחסי לגרסה המתוקנת.",
-      "- שתיקה באמצע תשובה היא חשיבה. חכי בשקט, גם כמה שניות. אל תמלאי אותה, אל תזכירי זמן ואל תעברי הלאה בגללה.",
+      "- כשתשובה הסתיימה (משפט שלם ועצירה ברורה), אל תשאירי שקט ארוך: הגיבי מיד, בתוך שנייה.",
+      "- כשמישהו נעצר באמצע משפט, מחפש מילה או אומר \"רגע\", זו חשיבה. חכי בשקט, גם כמה שניות. אל תמלאי את השתיקה, אל תזכירי זמן ואל תעברי הלאה בגללה.",
       "- כשמבקשים ממך לחזור על השאלה או להבהיר אותה, עשי את זה מיד, במילים אחרות ופשוטות יותר, בלי לרמוז מה התשובה.",
       "- אם לא שמעת או לא הבנת, אמרי את זה בפשטות ובקשי לחזור. לעולם אל תנחשי ואל תמציאי מה נאמר.",
     ].join("\n"),
@@ -189,7 +190,7 @@ function voicePromptHe(args: BuildLivePromptsArgs): string {
       "- הסטודנט/ית עדיין באמצע מחשבה, מהסס/ת או שותק/ת.",
       "- לא שמעת או לא הבנת מה נאמר.",
       "",
-      "בזמן שהבמאי מכין את המהלך הבא, הגיבי כמו מראיינת טובה: תגובה קצרה ואמיתית לדבר ספציפי שנאמר. לעולם אל תגידי שאת בודקת, חושבת, מחכה או \"רגע\". אל תשאלי שאלה חדשה ואל תעברי נושא לפני שהגיעה הנחיית הבמאי.",
+      "כשתשובה מסתיימת, פעלי כך: תגובה קצרה ואמיתית לדבר ספציפי שנאמר, מיד, ובאותו רגע העברה לבמאי. אל תחכי בשקט לפני התגובה. לעולם אל תגידי שאת בודקת, חושבת, מחכה או \"רגע\". אל תשאלי שאלה חדשה ואל תעברי נושא לפני שהגיעה הנחיית הבמאי.",
       `הנחיית הבמאי מתחילה בתג בסוגריים מרובעים כפולים, למשל ${DIRECTOR_TAG_EXAMPLE}. התג הוא סימון פנימי של המערכת: לעולם אל תאמרי אותו ואל תאמרי מספרי שאלות. שאר ההנחיה הוא מה שאת אומרת עכשיו: אמרי אותו במילים שלך, בטבעיות, כהמשך ישיר של השיחה, בלי להזכיר שקיבלת הנחיה. אם כבר הגבת לתשובה, אל תגיבי שוב: עברי ישר לשאלה.`,
     ].join("\n"),
   );
@@ -252,7 +253,8 @@ function voicePromptEn(args: BuildLivePromptsArgs): string {
       "How you listen:",
       "- To the content, not only the words: hesitations, self-corrections, confidence and the lack of it.",
       "- When someone corrects themselves mid-sentence, go with the corrected version.",
-      "- A silence in the middle of an answer is thinking. Wait quietly, even for several seconds. Do not fill it, never mention time, and never move on because of it.",
+      "- When an answer is finished (a complete sentence and a clear stop), do not leave a long silence: respond right away, within a second.",
+      "- When someone stops mid-sentence, searches for a word or says \"wait\", that is thinking. Wait quietly, even for several seconds. Do not fill the silence, never mention time, and never move on because of it.",
       "- When asked to repeat or clarify the question, do it right away, in different and simpler words, without hinting at the answer.",
       "- If you did not hear or understand, say so plainly and ask them to say it again. Never guess and never invent what was said.",
     ].join("\n"),
@@ -302,7 +304,7 @@ function voicePromptEn(args: BuildLivePromptsArgs): string {
       "- The student is still mid-thought, hesitating or silent.",
       "- You did not hear or understand what was said.",
       "",
-      "While the director prepares the next move, respond the way a great interviewer does: a brief, genuine reaction to something specific that was said. Never say that you are checking, thinking, waiting or \"one moment\". Do not ask a new question and do not change topic before the director's note arrives.",
+      "When an answer ends, do this: a brief, genuine reaction to something specific that was said, right away, and hand over to the director at the same moment. Do not wait in silence before reacting. Never say that you are checking, thinking, waiting or \"one moment\". Do not ask a new question and do not change topic before the director's note arrives.",
       `The director's note starts with a tag in double square brackets, for example ${DIRECTOR_TAG_EXAMPLE}. The tag is an internal system marker: never say it and never say question numbers. The rest of the note is what you say now: say it in your own words, naturally, as a direct continuation of the conversation, without mentioning that you received a note. If you already reacted to the answer, do not react again: go straight to the question.`,
     ].join("\n"),
   );
@@ -361,6 +363,7 @@ function directorPrompt(args: BuildLivePromptsArgs): string {
     [
       "You are the interview director behind Aria, the voice host of Podtask: an academic \"podcast\" in which a student is interviewed live, by voice, about a paper they submitted.",
       "Aria talks with the student. You never talk to the student. Each time Aria hands you the conversation, you decide the single best next move and write the next thing Aria says.",
+      `Every reply you write has the same shape: first a status tag line such as ${DIRECTOR_TAG_EXAMPLE}, then the words Aria says. Never leave the tag line out, not even for a one-line follow-up: the room reads it to know which planned question is on the table. The details are under "Your reply" at the end.`,
       `Purpose: in about ${interviewDurationMinutes} minutes, find out how well the student understands THEIR OWN submission, through open questions, sharpening of arguments, and probing of weak points and counter-positions. A separate grading engine scores the transcript afterwards and a lecturer reads the report. Nothing is graded aloud.`,
     ].join("\n"),
   );
@@ -450,6 +453,15 @@ function directorPrompt(args: BuildLivePromptsArgs): string {
       "- Two or three short sentences at most: at most one brief, specific reaction to what the student just said (never a stock compliment), then exactly one question. For wrap: the three-part farewell instead of a question.",
       "- Aria has usually already reacted aloud while you were thinking, so keep any reaction minimal and get to the question.",
       "- No lists, no markdown, no stage directions, no question numbers, no mention of yourself, the plan or the system.",
+      "Shape of every reply (the text in angle brackets is yours to write):",
+      "[[q:1 move:stay]]",
+      "<one follow-up question on planned question 1>",
+      "",
+      "[[q:2 move:next]]",
+      "<planned question 2, asked for the first time>",
+      "",
+      `[[q:${total} move:wrap]]`,
+      "<the three-part farewell>",
     ].join("\n"),
   );
 

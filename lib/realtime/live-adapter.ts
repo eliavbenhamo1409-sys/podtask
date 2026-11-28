@@ -16,8 +16,14 @@
  *   - TOOLS. Function calls come from the reasoning engine behind the voice
  *     (Responses delegation) inside `response.event`; the result goes back
  *     as `response.item.create` + `response.create`.
- *   - CLOSE. `session.close`, then keep the connection until
- *     `session.closed` reports the final usage (bounded), then release.
+ *   - CLOSE. `session.close`, then the connection is kept for a moment so
+ *     the server can finish, then released.
+ *
+ * The session's `session.started` / `session.closed` events are not
+ * forwarded to the browser on purpose (they carry the whole configuration,
+ * including the director's prompt; see `live-session`). The adapter is
+ * "open" when the peer connection and the data channel are up, and it
+ * measures the session's length on its own clock.
  */
 import {
   LiveCore,
@@ -61,7 +67,7 @@ export interface LiveConnectOptions {
 
 const ICE_GATHER_MAX_MS = 2500;
 const SESSION_START_TIMEOUT_MS = 15_000;
-const CLOSE_DRAIN_MS = 4000;
+const CLOSE_DRAIN_MS = 2500;
 const DISCONNECT_GRACE_MS = 6000;
 const TICK_MS = 33;
 /** Appended context is limited to 500 tokens; stay well inside it. */
@@ -97,6 +103,9 @@ export class LiveAdapter implements VoiceAdapter {
   private statsPending = false;
 
   private opened = false;
+  private remoteSet = false;
+  /** When the server created the session (the SDP exchange returned). */
+  private sessionCreatedAt: number | null = null;
   private closeRequested = false;
   private sessionClosed = false;
   /** Set by disconnect(): the room is gone, forward nothing to it. */
@@ -121,15 +130,7 @@ export class LiveAdapter implements VoiceAdapter {
     this.core = new LiveCore({
       onSessionStarted: (id) => {
         if (id) this.sessionId = id;
-        this.sessionStartedAt = Date.now();
-        this.timings.startedMs = this.sessionStartedAt - this.connectStartedAt;
-        if (this.startTimer !== null) {
-          clearTimeout(this.startTimer);
-          this.startTimer = null;
-        }
-        if (this.opened) return;
-        this.opened = true;
-        if (!this.detached) this.callbacks.onOpen?.();
+        this.markOpen();
       },
       onSessionClosed: ({ reason }) => {
         this.sessionClosed = true;
@@ -265,6 +266,7 @@ export class LiveAdapter implements VoiceAdapter {
     const dc = pc.createDataChannel("oai-events");
     this.dc = dc;
     dc.addEventListener("message", (e) => this.handleMessage(e));
+    dc.addEventListener("open", () => this.maybeOpen());
     dc.addEventListener("close", () => {
       if (this.closeRequested || this.detached) {
         this.finalize();
@@ -311,17 +313,39 @@ export class LiveAdapter implements VoiceAdapter {
     const exchangeStartedAt = Date.now();
     const answer = await exchange(offerSdp);
     this.timings.exchangeMs = Date.now() - exchangeStartedAt;
+    this.sessionCreatedAt = Date.now();
     this.sessionId = answer.sessionId;
     if (this.detached || this.pc !== pc) return;
 
     // The HTTP request started the session: no `session.start` is sent here.
     await pc.setRemoteDescription({ type: "answer", sdp: answer.sdp });
+    this.remoteSet = true;
     this.startTicking();
-    this.startTimer = setTimeout(() => {
+    if (!this.opened) {
+      this.startTimer = setTimeout(() => {
+        this.startTimer = null;
+        if (this.opened || this.detached) return;
+        this.callbacks.onError?.(new Error("live_session_start_timeout"));
+      }, SESSION_START_TIMEOUT_MS);
+    }
+    this.maybeOpen();
+  }
+
+  /** The session is usable: the answer is applied and the event channel is up. */
+  private maybeOpen(): void {
+    if (this.remoteSet && this.dc?.readyState === "open") this.markOpen();
+  }
+
+  private markOpen(): void {
+    if (this.opened) return;
+    this.opened = true;
+    this.sessionStartedAt = Date.now();
+    this.timings.startedMs = this.sessionStartedAt - this.connectStartedAt;
+    if (this.startTimer !== null) {
+      clearTimeout(this.startTimer);
       this.startTimer = null;
-      if (this.opened || this.detached) return;
-      this.callbacks.onError?.(new Error("live_session_start_timeout"));
-    }, SESSION_START_TIMEOUT_MS);
+    }
+    if (!this.detached) this.callbacks.onOpen?.();
   }
 
   // ---- VoiceAdapter ----
@@ -412,7 +436,7 @@ export class LiveAdapter implements VoiceAdapter {
     this.localStream = null;
 
     const dc = this.dc;
-    if (dc && dc.readyState === "open" && this.core.isStarted && !this.sessionClosed) {
+    if (dc && dc.readyState === "open" && this.opened && !this.sessionClosed) {
       this.closeRequested = true;
       try {
         dc.send(JSON.stringify({ type: "session.close", event_id: eventId("close") }));
@@ -440,6 +464,11 @@ export class LiveAdapter implements VoiceAdapter {
     if (this.drainTimer !== null) {
       clearTimeout(this.drainTimer);
       this.drainTimer = null;
+    }
+    // The server's usage counter ticks every 15 s; the session's own length
+    // (created -> now) is the better figure for the last stretch.
+    if (this.sessionCreatedAt !== null) {
+      this.core.noteSessionLength((Date.now() - this.sessionCreatedAt) / 1000);
     }
     const metrics = this.core.metrics();
     const summary = {
@@ -482,6 +511,8 @@ export class LiveAdapter implements VoiceAdapter {
       return;
     }
     if (!event || typeof event.type !== "string") return;
+    // Any server event means the session is running.
+    if (this.remoteSet) this.markOpen();
     if (!this.detached) this.callbacks.onRawEvent?.(event as RealtimeServerEvent);
     this.core.handleEvent(event, Date.now());
   }
