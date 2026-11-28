@@ -41,20 +41,31 @@ export interface QuestionPinCandidate {
   forced: boolean;
 }
 
-/** Whether a host turn resolved to `candidate` replaces the current pin. */
+/**
+ * Whether a host turn resolved to `candidate` replaces the current pin.
+ * `currentWasCut`: the student spoke over the turn the current pin came
+ * from, so it may hold only part of the question; her re-ask of the same
+ * question (a firm announcement) then takes over.
+ */
 export function shouldRepinQuestion(
   current: QuestionPin | null,
   candidate: QuestionPinCandidate,
+  currentWasCut = false,
 ): boolean {
   if (candidate.forced || !current) return true;
   if (candidate.index > current.index) return true;
-  return candidate.index === current.index && candidate.firm && !current.firm;
+  return (
+    candidate.index === current.index &&
+    candidate.firm &&
+    (!current.firm || currentWasCut)
+  );
 }
 
 /**
  * What the big text shows: the newest pin whose question part she has
  * already started saying, else the pin before it; null before the first
- * question.
+ * question. Pass every caption turn, empty ones included: a pinned turn
+ * with nothing revealed yet must not fall back to its full text.
  */
 export function visibleQuestionPin(
   pins: readonly QuestionPin[],

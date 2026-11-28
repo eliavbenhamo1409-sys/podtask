@@ -361,6 +361,8 @@ export function InterviewRoomClient({
     questionPinState.interviewId === interviewId ? questionPinState.pins : NO_PINS;
   const questionPinsRef = useRef<QuestionPin[]>([]);
   const swapPinRef = useRef<{ fromTurn: number; index: number } | null>(null);
+  // Caption turns the student spoke over (playback cleared).
+  const cutTurnIdsRef = useRef<Set<string>>(new Set());
   const waitingForFinalAnswerRef = useRef(false);
   // Set once the student answered (or skipped) the last planned question.
   // From here a likely farewell from the host is enough to end, and the
@@ -466,6 +468,7 @@ export function InterviewRoomClient({
     captionRevisionRef.current = -1;
     questionPinsRef.current = [];
     swapPinRef.current = null;
+    cutTurnIdsRef.current = new Set();
     // Integrity bookkeeping starts clean too.
     turnSeqRef.current = 0;
     currentTurnIdRef.current = null;
@@ -1228,6 +1231,9 @@ export function InterviewRoomClient({
             if (resolvedIdx < 0) {
               resolvedIdx = detectPlannedQuestionIndex(text, cappedQuestions);
             }
+            // The pinned question only follows the first two: a bare "let's
+            // continue" also reads as a transition and is not a question.
+            const pinnableIdx = resolvedIdx;
             if (
               resolvedIdx < 0 &&
               total > 0 &&
@@ -1268,17 +1274,21 @@ export function InterviewRoomClient({
               const isSwapTurn =
                 swap !== null && (turnPosition < 0 || turnPosition >= swap.fromTurn);
               const resolvedPin =
-                resolvedIdx >= 0 && total > 0
-                  ? Math.max(0, Math.min(total - 1, resolvedIdx))
+                pinnableIdx >= 0 && total > 0
+                  ? Math.max(0, Math.min(total - 1, pinnableIdx))
                   : -1;
               if (isSwapTurn || resolvedPin >= 0) {
                 const pins = questionPinsRef.current;
+                const current = pins[pins.length - 1] ?? null;
+                const currentWasCut =
+                  current?.captionId != null &&
+                  cutTurnIdsRef.current.has(current.captionId);
                 const candidate = {
                   index: isSwapTurn && swap ? swap.index : resolvedPin,
                   firm: isSwapTurn || explicitIdx >= 0,
                   forced: isSwapTurn,
                 };
-                if (shouldRepinQuestion(pins[pins.length - 1] ?? null, candidate)) {
+                if (shouldRepinQuestion(current, candidate, currentWasCut)) {
                   const full = turn?.text ?? text;
                   questionPinsRef.current = [
                     ...pins,
@@ -1344,7 +1354,14 @@ export function InterviewRoomClient({
             // and the (gentle) silence clock. A cleared buffer means the
             // student spoke over the host.
             lastHostPlaybackStopAtRef.current = Date.now();
-            if (reason === "cleared") bargeInPendingRef.current = true;
+            if (reason === "cleared") {
+              bargeInPendingRef.current = true;
+              const snapshot = pacer.snapshot();
+              const cutId = responseId
+                ? pacer.turnIdForResponse(responseId)
+                : (snapshot[snapshot.length - 1]?.id ?? null);
+              if (cutId) cutTurnIdsRef.current.add(cutId);
+            }
             armNudge();
           },
           onUserTranscriptDone: handleStudentUtterance,
@@ -1773,7 +1790,7 @@ export function InterviewRoomClient({
   const latestLine = spokenLines[spokenLines.length - 1];
   const pinnedQuestion =
     isLive && !wrappingUp && !closingOrDone
-      ? visibleQuestionPin(questionPins, spokenLines)
+      ? visibleQuestionPin(questionPins, transcript)
       : null;
   const forestText = isLive
     ? (pinnedQuestion?.text ?? latestLine?.text ?? t("forestRoom.emptyCaption"))

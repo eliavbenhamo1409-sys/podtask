@@ -100,6 +100,17 @@ test("repin rules: forward, firmer, swap; never back or sideways", () => {
   // A fuzzy pin gives way to the real announcement of the same question.
   assert.equal(shouldRepinQuestion(pin(0, false), { index: 0, firm: true, forced: false }), true);
   assert.equal(shouldRepinQuestion(pin(1, true), { index: 1, firm: true, forced: true }), true);
+  // The student spoke over the pinned turn: her re-ask of the same question
+  // takes over (the pin may hold only part of it); a non-firm turn does not.
+  assert.equal(shouldRepinQuestion(pin(1, true), { index: 1, firm: true, forced: false }, true), true);
+  assert.equal(shouldRepinQuestion(pin(1, true), { index: 1, firm: false, forced: false }, true), false);
+});
+
+test("a pinned turn with nothing revealed yet does not show its full text early", () => {
+  const prev: QuestionPin = { index: 0, captionId: "a", text: "x", start: 0, firm: true };
+  const next: QuestionPin = { index: 1, captionId: "b", text: "We're on the second question — why?", start: 30, firm: true };
+  const captions = [{ id: "a", text: "What is the main claim?" }, { id: "b", text: "" }];
+  assert.deepEqual(visibleQuestionPin([prev, next], captions), { index: 0, text: "What is the main claim?" });
 });
 
 test("barge-in: the question stays pinned while she answers the interruption", () => {

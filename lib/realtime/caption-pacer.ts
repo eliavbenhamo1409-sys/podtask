@@ -276,6 +276,11 @@ export class CaptionPacer {
     return null;
   }
 
+  /** The `snapshot()` id of the turn that carries this response, if any. */
+  turnIdForResponse(responseId: string): string | null {
+    return this.findByResponse(responseId)?.id ?? null;
+  }
+
   // ---- Internals ----
 
   private newTurn(now: number, responseId?: string): Turn {
