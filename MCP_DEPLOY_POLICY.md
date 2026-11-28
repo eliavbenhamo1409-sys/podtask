@@ -18,14 +18,17 @@ This repository uses MCP as the default deployment path.
 
 ## Supabase (Current Project)
 
-- Default path: Supabase MCP tools.
-- Typical target in this repo: `create-realtime-session` Edge Function.
+- **podtask2 shares the production Supabase project (`jxlrpewoqikpswxmtdma`)
+  with the original Podtask.** Do not deploy edge functions or apply
+  migrations from podtask2 unless the user explicitly asks for that change.
+- Default path when approved: Supabase MCP tools.
 
 ## Vercel (Web App)
 
-- Vercel is connected to the GitHub repo; pushing to `main` deploys production.
-- Use `scripts/deploy.sh "<message>"` (typecheck → commit → push → wait for the
-  Vercel status on GitHub → print https://podtask.vercel.app).
+- The podtask2 Vercel project is connected to eliavbenhamo1409-sys/podtask2;
+  pushing to `main` of `origin` deploys it. It is not on the podtask.org domain.
+- Use `scripts/deploy.sh` (refuses unless origin is podtask2 → typecheck →
+  push → wait for the Vercel status on GitHub → print the URL).
 - The local Vercel CLI token is expired; the git push path needs no Vercel auth.
 
 ## Notes

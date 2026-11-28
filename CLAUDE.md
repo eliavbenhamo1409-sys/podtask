@@ -1,4 +1,21 @@
-# Podtask — project brief
+# Podtask 2 — project brief
+
+> **This folder is `podtask2`, a separate copy of Podtask for new work.**
+> It was copied on 2026-11-28 from `../podtask` (commit 3d2dfb7, the version
+> live at podtask.vercel.app / podtask.org at the time). Changes here must
+> never reach the original product:
+> - GitHub: `origin` = eliavbenhamo1409-sys/**podtask2** (its own repo, its own
+>   Vercel project, not on the podtask.org domain). The original repo is the
+>   `production` remote, fetch-only (its push URL is deliberately disabled).
+>   Never push to it and never re-enable that push URL.
+> - Never edit files in `../podtask`.
+> - **The Supabase backend is still the production one** (`jxlrpewoqikpswxmtdma`):
+>   same database, auth users, storage and edge functions as the live product.
+>   Do not deploy edge functions, apply migrations or write data there from
+>   this folder unless the user explicitly says so for that change.
+> - `git stash list` holds unfinished edits that another session had in
+>   `../podtask` at copy time (interview room question pin, caption pacer,
+>   a migration edit). They are not part of podtask2 unless the user asks.
 
 **What it is:** a Hebrew-first (he/en UI) web app where a student uploads an academic
 submission (PDF/DOCX/TXT) and is then interviewed about it, live and by voice, by an
@@ -10,8 +27,11 @@ produces a report for the lecturer. The **student studio** and a first
 **lecturer dashboard** (`/[locale]/lecturer`: courses, assignments, roster,
 interview reports with integrity signals) are built; admin has no UI.
 
-**Live:** https://podtask.vercel.app  ·  GitHub: eliavbenhamo1409-sys/podtask  ·
-Supabase project `podtask` (ref `jxlrpewoqikpswxmtdma`, region ap-northeast-1).
+**Live (podtask2):** its own Vercel project, URL to be filled in once it exists  ·
+GitHub: eliavbenhamo1409-sys/podtask2  ·  Supabase project `podtask` (ref
+`jxlrpewoqikpswxmtdma`, region ap-northeast-1), **shared with production**.
+The original product (not this folder): https://podtask.vercel.app, podtask.org,
+GitHub eliavbenhamo1409-sys/podtask.
 
 **Deeper map:** `ARCHITECTURE.md` (pipeline, the four status vocabularies, modes,
 interview room, data layer, known issues). Edge functions: `supabase/functions/README.md`.
@@ -75,15 +95,21 @@ institution), history, profile, help.
 - `podtask 2/` is the original static HTML design prototype, not app code.
 - Project skills for agents are in `.agents/skills/` (Supabase, Postgres).
 
-## Deploying (do this after every completed change)
-- **Web app → Vercel:** Vercel is git-connected; a push to `main` is the deploy.
-  Commit explicitly, then run `scripts/deploy.sh` — it refuses a dirty tree,
+## Deploying (podtask2)
+- **Web app → Vercel (podtask2 project):** the new Vercel project is
+  git-connected to eliavbenhamo1409-sys/podtask2; a push to `main` of
+  `origin` is the deploy. Commit explicitly, then run `scripts/deploy.sh`. It
+  refuses to run unless `origin` is the podtask2 repo, refuses a dirty tree,
   runs `npm run check`, pushes, polls the Vercel status on GitHub and prints
-  the live URL. `scripts/deploy.sh --wait-only` just waits on the current HEAD.
+  the deployment URL. `scripts/deploy.sh --wait-only` just waits on HEAD.
   The local Vercel CLI token is expired; do not rely on `vercel deploy`.
-- **Edge functions → Supabase:** Supabase MCP `deploy_edge_function` with
-  project_id `jxlrpewoqikpswxmtdma`, including the `_shared/*` files the
-  function imports. **Read `supabase/functions/README.md` first: the deployed
-  `create-realtime-session` and `generate-report` differ from the repo.**
-- **Migrations:** Supabase MCP `apply_migration`; the remote already has all
-  files in `supabase/migrations/` applied (names match, versions differ).
+  In the Vercel project, without `NEXT_PUBLIC_MOCK_MODE=false` the app runs in
+  mock mode (no Supabase).
+- **Edge functions and migrations: not from here by default.** The only
+  Supabase project is production (`jxlrpewoqikpswxmtdma`), so
+  `deploy_edge_function` / `apply_migration` / data writes from podtask2 change
+  the live product. Ask the user first, every time. If podtask2 gets its own
+  Supabase project later, update this section. (When deploying to production
+  is approved: include the `_shared/*` files the function imports, and read
+  `supabase/functions/README.md` first, because the deployed
+  `create-realtime-session` and `generate-report` differ from the repo.)

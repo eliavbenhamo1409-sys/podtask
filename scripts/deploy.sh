@@ -1,26 +1,36 @@
 #!/usr/bin/env bash
-# Deploy the Next.js app to Vercel production.
+# Deploy the podtask2 Next.js app to its own Vercel project.
 #
-# Vercel is connected to GitHub (eliavbenhamo1409-sys/podtask); every push to
-# `main` triggers a production build. This script is deliberately narrow:
+# podtask2 is a separate copy of Podtask. Its Vercel project is connected to
+# GitHub (eliavbenhamo1409-sys/podtask2); every push to `main` there triggers
+# a build. The original product (eliavbenhamo1409-sys/podtask) is never
+# touched by this script. It is deliberately narrow:
+#   0. refuses to run unless `origin` is the podtask2 repo
 #   1. refuses to run with uncommitted changes (commit explicitly first, so a
 #      stray working-tree edit never ships by accident)
 #   2. runs the local gates: typecheck + lint
-#   3. pushes main
+#   3. pushes main to origin (podtask2)
 #   4. polls the GitHub commit status that Vercel reports until it settles
-#   5. prints the live URL (https://podtask.vercel.app)
+#   5. prints the deployment URL
 #
 # Usage:
 #   scripts/deploy.sh               # gate, push HEAD, wait for Vercel
 #   scripts/deploy.sh --wait-only   # only poll the current HEAD
 set -euo pipefail
 
-REPO="eliavbenhamo1409-sys/podtask"
-LIVE_URL="https://podtask.vercel.app"
+REPO="eliavbenhamo1409-sys/podtask2"
+# Fill in once the podtask2 Vercel project has its production URL.
+LIVE_URL="${PODTASK2_LIVE_URL:-the podtask2 Vercel project}"
 BRANCH="main"
 TIMEOUT_SECS="${DEPLOY_TIMEOUT:-600}"
 
 cd "$(git rev-parse --show-toplevel)"
+
+origin_url="$(git remote get-url --push origin 2>/dev/null || true)"
+if [[ "$origin_url" != *"/podtask2.git" && "$origin_url" != *"/podtask2" ]]; then
+  echo "✗ origin push URL is '$origin_url', not the podtask2 repo; refusing to push" >&2
+  exit 1
+fi
 
 if [[ "${1:-}" != "--wait-only" ]]; then
   if [[ "$(git rev-parse --abbrev-ref HEAD)" != "$BRANCH" ]]; then
