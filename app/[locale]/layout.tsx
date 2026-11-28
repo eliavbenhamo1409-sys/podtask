@@ -38,8 +38,14 @@ const manrope = Manrope({
 export const metadata: Metadata = {
   title: { default: "Podtask", template: "%s · Podtask" },
   description: "AI-led podcast-style academic interview studio.",
-  // Small raster icons (2-6 KB) instead of the 69 KB logo on every first visit.
-  icons: { icon: "/icon-64.png", apple: "/icon-180.png" },
+  // Small raster icons (2-21 KB) instead of the in-app logo on every first visit.
+  icons: {
+    icon: [
+      { url: "/podtask-icon-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/podtask-icon-64.png", sizes: "64x64", type: "image/png" },
+    ],
+    apple: { url: "/podtask-icon-180.png", sizes: "180x180" },
+  },
 };
 
 export async function generateViewport(): Promise<Viewport> {

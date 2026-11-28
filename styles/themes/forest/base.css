@@ -92,11 +92,9 @@ html[data-theme="forest"] {
   color: rgb(var(--ink));
   white-space: nowrap;
 }
-.wordmark-wave {
-  height: 1.05em;
-  width: auto;
-  aspect-ratio: 26 / 28;
-  fill: rgb(var(--cyan));
+.wordmark-icon {
+  width: 1.2em;
+  height: 1.2em;
   flex: none;
 }
 

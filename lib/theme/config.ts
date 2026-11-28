@@ -2,7 +2,8 @@
  * Visual themes. A theme is a skin over the same screens and logic:
  * `<html data-theme>` scopes its CSS (`styles/themes/<id>/*.css`), and the few
  * places whose layout differs read the id from `useTheme()` (client) or
- * `getTheme()` (server). "classic" is the original look and stays the default.
+ * `getTheme()` (server). "forest" is the default; "classic" is the original
+ * look and stays one click away in the theme switcher.
  *
  * The choice lives in a cookie so the server renders the right theme on the
  * first byte (no flash) and server components can branch on it.
@@ -10,7 +11,7 @@
 export const THEMES = ["classic", "forest"] as const;
 export type ThemeId = (typeof THEMES)[number];
 
-export const DEFAULT_THEME: ThemeId = "classic";
+export const DEFAULT_THEME: ThemeId = "forest";
 export const THEME_COOKIE = "pt_theme";
 /** One year: the theme is a preference, not a session. */
 export const THEME_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;

@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import {
+  DEFAULT_THEME,
   THEME_COOKIE,
   THEME_COOKIE_MAX_AGE,
   isLiveRoomPath,
@@ -16,7 +17,7 @@ interface ThemeContextValue {
 }
 
 const ThemeContext = createContext<ThemeContextValue>({
-  theme: "classic",
+  theme: DEFAULT_THEME,
   setTheme: () => {},
 });
 
