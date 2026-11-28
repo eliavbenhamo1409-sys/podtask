@@ -722,6 +722,14 @@
   box-shadow: var(--dash-shadow-bar);
 }
 
+/* The whole screen (top bar included) at 80%, like browser zoom at 80%:
+   owner found the components too big. Phones keep their tuned sizes. */
+@media (min-width: 761px) {
+  [data-theme="forest"] .screen:has(.fh-dash) {
+    zoom: 0.8;
+  }
+}
+
 /* ---- Self-practice band: the one coloured, raised area ---- */
 [data-theme="forest"] .fh-dash .fh-band {
   position: relative;
