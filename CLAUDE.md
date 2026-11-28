@@ -21,9 +21,15 @@
 >   users, storage and edge functions as podtask.org. Changes in this folder
 >   are web-app code only. Do not deploy edge functions, apply migrations or
 >   write data from here unless the user explicitly says so for that change.
-> - `git stash list` holds unfinished edits that another session had in
->   `../podtask` at copy time (interview room question pin, caption pacer,
->   a migration edit). They are not part of podtask2 unless the user asks.
+> - Because the edge functions are shared, the experiment's web code has to
+>   stay compatible with what `main` deploys. To pick up the main product's
+>   latest work: `git fetch origin && git merge origin/main` on `test`
+>   (pulling main INTO test is fine; the other direction is never done here).
+>   Last synced 2026-11-28 at c86e114.
+> - `git stash list` holds a half-done snapshot of interview-room edits that
+>   another session had in `../podtask` at copy time. That work has since
+>   landed on `main` (aff573d, c86e114) and is merged here, so the stash is
+>   superseded; it is kept only as a safety copy.
 >
 > **Delete the experiment** (only when the user asks):
 > 1. `git push origin --delete test` (the hook allows it; this also stops the
