@@ -425,8 +425,8 @@
     "q4Body": "Your answers are checked against your document and you get feedback: a score, a breakdown by area and the interview transcript. For a lecturer's assignment, your lecturer sees the interview and the feedback too."
   },
   "auth": {
-    "title": "Welcome back",
-    "subtitle": "Sign in to see your assignments.",
+    "title": "Welcome",
+    "subtitle": "Sign in with the username and password from your institution.",
     "email": "Email",
     "username": "Username",
     "password": "Password",
@@ -442,15 +442,12 @@
     "logout": "Sign out",
     "or": "or",
     "continueAsGuest": "Continue as guest",
-    "guestHint": "No username needed. You can upload work and get real feedback.",
     "tabsLabel": "Sign-in type",
     "tabStudent": "Student",
     "tabLecturer": "Lecturer",
-    "accountsHint": "Your username and password come from your institution. No sign-up needed.",
     "errorNotLecturer": "This account is not a lecturer account. Sign in on the Student tab instead.",
     "lecturerTitle": "Lecturer area",
-    "lecturerSubtitle": "Sign in to manage courses, open assignments and read interview reports.",
-    "lecturerHint": "This entrance is for lecturer accounts only."
+    "lecturerSubtitle": "Sign in with your lecturer account."
   },
   "notFound": {
     "title": "Page not found.",
