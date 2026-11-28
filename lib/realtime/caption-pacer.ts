@@ -262,6 +262,20 @@ export class CaptionPacer {
     return this.snapshotCache;
   }
 
+  /**
+   * The newest turn whose full text is `text` (ignoring outer whitespace):
+   * its id in `snapshot()` and everything buffered for it, revealed or not.
+   */
+  findTurnByText(text: string): { id: string; text: string } | null {
+    const wanted = text.trim();
+    if (!wanted) return null;
+    for (let i = this.turns.length - 1; i >= 0; i--) {
+      const turn = this.turns[i];
+      if (turn.buffered.trim() === wanted) return { id: turn.id, text: turn.buffered };
+    }
+    return null;
+  }
+
   // ---- Internals ----
 
   private newTurn(now: number, responseId?: string): Turn {
