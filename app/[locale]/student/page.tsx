@@ -34,7 +34,8 @@ export default async function DashboardPage({ params }: DashboardPageProps) {
 
   return (
     <StudentAppShell studentInitial={dashboard.profile.avatarInitial}>
-      <div className="page">
+      {/* fh-dash: hook for the forest "depth" trial (student-home.css), main screen only. */}
+      <div className="page fh-dash">
         <WelcomeHeader
           studentName={firstName}
           openCount={lecturerAssignments.filter((a) => a.status !== "completed").length}

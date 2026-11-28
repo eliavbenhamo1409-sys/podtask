@@ -686,3 +686,250 @@
     font-size: 15px;
   }
 }
+
+/* ==========================================================================
+   Dashboard depth (trial on the main screen only, hook class .fh-dash).
+
+   Three layers instead of one flat paper: a lighter page, raised white
+   surfaces with soft shadows, and one coloured area (the self-practice band).
+   Rows stay quiet on purpose (a student can have dozens of identical ones):
+   the emphasis lives in the structure, not in per-row decoration.
+   Every value is a --dash-* variable, so rolling this out to more screens
+   means promoting the variables, not rewriting the rules.
+   ========================================================================== */
+[data-theme="forest"] body:has(.fh-dash) {
+  --dash-bg: 250 251 248;
+  --dash-surface: 255 255 255;
+  --dash-edge: 230 232 226;
+  --dash-head: 246 247 243;
+  --dash-row-line: 238 239 234;
+  --dash-seg: 236 238 232;
+  --dash-band-from: #174a3d;
+  --dash-band-mid: #1f5a4a;
+  --dash-band-to: #2b6f59;
+  --dash-band-eyebrow: 178 222 199;
+  --dash-shadow-bar: 0 1px 0 rgb(230 232 226), 0 10px 28px -18px rgba(16, 40, 32, 0.22);
+  --dash-shadow-card: 0 1px 2px rgba(16, 40, 32, 0.05), 0 14px 34px -16px rgba(16, 40, 32, 0.16);
+  --dash-shadow-band: 0 2px 6px rgba(20, 60, 48, 0.14), 0 26px 50px -26px rgba(20, 60, 48, 0.6);
+  --dash-shadow-chip: 0 1px 2px rgba(16, 40, 32, 0.08), 0 3px 10px -3px rgba(16, 40, 32, 0.14);
+  background: rgb(var(--dash-bg));
+}
+
+/* Top bar: a white sheet that floats over the page instead of a hairline. */
+[data-theme="forest"] body:has(.fh-dash) .topbar {
+  background: rgb(var(--dash-surface) / 0.97);
+  border-bottom-color: transparent;
+  box-shadow: var(--dash-shadow-bar);
+}
+
+/* ---- Self-practice band: the one coloured, raised area ---- */
+[data-theme="forest"] .fh-dash .fh-band {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 40px 44px;
+  border: 0;
+  border-radius: 18px;
+  background: linear-gradient(115deg, var(--dash-band-from) 0%, var(--dash-band-mid) 48%, var(--dash-band-to) 100%);
+  box-shadow: var(--dash-shadow-band);
+}
+/* Soft light from two corners. */
+[data-theme="forest"] .fh-dash .fh-band::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(560px 280px at 92% -35%, rgb(255 255 255 / 0.16), transparent 70%),
+    radial-gradient(440px 260px at 6% 135%, rgb(var(--dash-band-eyebrow) / 0.2), transparent 70%);
+  pointer-events: none;
+}
+/* Faint sound-wave watermark (the brand motif) in the empty middle. */
+[data-theme="forest"] .fh-dash .fh-band::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  left: 50%;
+  width: 300px;
+  height: 112px;
+  transform: translate(-50%, -50%);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 100'%3E%3Cg fill='white'%3E%3Crect x='3' y='41' width='6' height='18' rx='3'/%3E%3Crect x='15' y='33' width='6' height='34' rx='3'/%3E%3Crect x='27' y='24' width='6' height='52' rx='3'/%3E%3Crect x='39' y='15' width='6' height='70' rx='3'/%3E%3Crect x='51' y='28' width='6' height='44' rx='3'/%3E%3Crect x='63' y='7' width='6' height='86' rx='3'/%3E%3Crect x='75' y='20' width='6' height='60' rx='3'/%3E%3Crect x='87' y='35' width='6' height='30' rx='3'/%3E%3Crect x='99' y='14' width='6' height='72' rx='3'/%3E%3Crect x='111' y='3' width='6' height='94' rx='3'/%3E%3Crect x='123' y='22' width='6' height='56' rx='3'/%3E%3Crect x='135' y='31' width='6' height='38' rx='3'/%3E%3Crect x='147' y='17' width='6' height='66' rx='3'/%3E%3Crect x='159' y='9' width='6' height='82' rx='3'/%3E%3Crect x='171' y='26' width='6' height='48' rx='3'/%3E%3Crect x='183' y='37' width='6' height='26' rx='3'/%3E%3Crect x='195' y='21' width='6' height='58' rx='3'/%3E%3Crect x='207' y='12' width='6' height='76' rx='3'/%3E%3Crect x='219' y='30' width='6' height='40' rx='3'/%3E%3Crect x='231' y='39' width='6' height='22' rx='3'/%3E%3Crect x='243' y='25' width='6' height='50' rx='3'/%3E%3Crect x='255' y='16' width='6' height='68' rx='3'/%3E%3Crect x='267' y='32' width='6' height='36' rx='3'/%3E%3Crect x='279' y='40' width='6' height='20' rx='3'/%3E%3Crect x='291' y='43' width='6' height='14' rx='3'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
+  opacity: 0.1;
+  pointer-events: none;
+}
+[data-theme="forest"] .fh-dash .fh-band .eyebrow {
+  color: rgb(var(--dash-band-eyebrow));
+}
+[data-theme="forest"] .fh-dash .fh-band-title {
+  font-size: 32px;
+  color: #fff;
+}
+[data-theme="forest"] .fh-dash .fh-band-body {
+  color: rgb(255 255 255 / 0.84);
+}
+[data-theme="forest"] .fh-dash .fh-band-cta {
+  border-radius: 10px;
+  background: #fff;
+  color: rgb(var(--cyan));
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), 0 12px 24px -12px rgba(0, 0, 0, 0.5);
+  transition: background 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+[data-theme="forest"] .fh-dash .fh-band-cta:hover {
+  background: rgb(240 247 243);
+  color: rgb(var(--accent-hover));
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.14), 0 16px 30px -12px rgba(0, 0, 0, 0.55);
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-theme="forest"] .fh-dash .fh-band-cta:hover {
+    transform: translateY(-1px);
+  }
+}
+[data-theme="forest"] .fh-dash .fh-band-link {
+  color: rgb(255 255 255 / 0.86);
+}
+[data-theme="forest"] .fh-dash .fh-band-link:hover {
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+[data-theme="forest"] .fh-dash .fh-band :focus-visible {
+  outline-color: #fff;
+}
+
+/* ---- Section head: title + segmented filter ---- */
+[data-theme="forest"] .fh-dash .fh-assign-head {
+  align-items: center;
+  gap: 14px 32px;
+  margin-bottom: 18px;
+  border-bottom: 0;
+}
+[data-theme="forest"] .fh-dash .fh-section-title {
+  margin: 0;
+}
+[data-theme="forest"] .fh-dash .fh-tabs {
+  gap: 4px;
+  padding: 5px;
+  border-radius: 12px;
+  background: rgb(var(--dash-seg));
+  box-shadow: inset 0 0 0 1px rgb(var(--dash-edge));
+}
+[data-theme="forest"] .fh-dash .fh-tab {
+  gap: 10px;
+  margin-bottom: 0;
+  padding: 9px 18px;
+  border-bottom: 0;
+  border-radius: 9px;
+  font-size: 16.5px;
+  transition: color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+[data-theme="forest"] .fh-dash .fh-tab:hover {
+  background: rgb(var(--dash-surface) / 0.6);
+}
+[data-theme="forest"] .fh-dash .fh-tab.active {
+  background: rgb(var(--dash-surface));
+  box-shadow: var(--dash-shadow-chip);
+}
+[data-theme="forest"] .fh-dash .fh-tab-count {
+  min-width: 26px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgb(var(--ink) / 0.06);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.5;
+  text-align: center;
+}
+[data-theme="forest"] .fh-dash .fh-tab.active .fh-tab-count {
+  background: rgb(var(--accent-bg));
+  color: rgb(var(--cyan));
+}
+
+/* ---- Table on a raised white card ---- */
+[data-theme="forest"] .fh-dash .fh-table-card,
+[data-theme="forest"] .fh-dash .fh-empty {
+  background: rgb(var(--dash-surface));
+  border: 1px solid rgb(var(--dash-edge));
+  border-radius: 16px;
+  box-shadow: var(--dash-shadow-card);
+}
+[data-theme="forest"] .fh-dash .fh-table-card {
+  overflow: hidden;
+}
+[data-theme="forest"] .fh-dash .fh-table th {
+  padding: 15px 16px;
+  background: rgb(var(--dash-head));
+  border-bottom: 1px solid rgb(var(--dash-edge));
+  font-size: 14.5px;
+  font-weight: 600;
+}
+[data-theme="forest"] .fh-dash .fh-table td {
+  height: 74px;
+  border-bottom: 1px solid rgb(var(--dash-row-line));
+}
+[data-theme="forest"] .fh-dash .fh-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+[data-theme="forest"] .fh-dash .fh-table td.fh-c-course {
+  color: rgb(var(--muted));
+}
+[data-theme="forest"] .fh-dash .fh-doc {
+  color: rgb(var(--cyan) / 0.72);
+  transition: color 0.15s ease;
+}
+[data-theme="forest"] .fh-dash .fh-arrow {
+  color: rgb(var(--cyan));
+}
+[data-theme="forest"] .fh-dash .fh-arrow svg {
+  transition: transform 0.18s ease;
+}
+@media (hover: hover) {
+  [data-theme="forest"] .fh-dash .fh-row:hover {
+    background: rgb(var(--accent-bg) / 0.45);
+  }
+  [data-theme="forest"] .fh-dash .fh-row:hover .fh-doc {
+    color: rgb(var(--cyan));
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  /* The parent flips in RTL, so +x is always "forward". */
+  [data-theme="forest"] .fh-dash .fh-row:hover .fh-arrow svg {
+    transform: translateX(3px);
+  }
+}
+
+/* The watermark would sit under the text once the band gets narrower. */
+@media (max-width: 1359px) {
+  [data-theme="forest"] .fh-dash .fh-band::after {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  [data-theme="forest"] .fh-dash .fh-band {
+    padding: 28px 22px;
+    border-radius: 16px;
+  }
+  [data-theme="forest"] .fh-dash .fh-band-title {
+    font-size: 25px;
+  }
+  [data-theme="forest"] .fh-dash .fh-assign-head {
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  [data-theme="forest"] .fh-dash .fh-tab {
+    padding: 9px 6px;
+    font-size: 15.5px;
+  }
+  [data-theme="forest"] .fh-dash .fh-table-card,
+  [data-theme="forest"] .fh-dash .fh-empty {
+    border-radius: 14px;
+  }
+  [data-theme="forest"] .fh-dash .fh-table tr.fh-row {
+    padding: 16px 18px;
+    border-bottom: 1px solid rgb(var(--dash-row-line));
+  }
+  [data-theme="forest"] .fh-dash .fh-table tr.fh-row:last-child {
+    border-bottom: 0;
+  }
+}
