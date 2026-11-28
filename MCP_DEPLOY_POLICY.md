@@ -18,17 +18,18 @@ This repository uses MCP as the default deployment path.
 
 ## Supabase (Current Project)
 
-- **podtask2 shares the production Supabase project (`jxlrpewoqikpswxmtdma`)
-  with the original Podtask.** Do not deploy edge functions or apply
-  migrations from podtask2 unless the user explicitly asks for that change.
+- **The podtask2 experiment shares the production Supabase project
+  (`jxlrpewoqikpswxmtdma`) with podtask.org.** Do not deploy edge functions or
+  apply migrations from podtask2 unless the user explicitly asks for that change.
 - Default path when approved: Supabase MCP tools.
 
 ## Vercel (Web App)
 
-- The podtask2 Vercel project is connected to eliavbenhamo1409-sys/podtask2;
-  pushing to `main` of `origin` deploys it. It is not on the podtask.org domain.
-- Use `scripts/deploy.sh` (refuses unless origin is podtask2 → typecheck →
-  push → wait for the Vercel status on GitHub → print the URL).
+- Same Vercel project as the main product. The experiment is branch `test`
+  of eliavbenhamo1409-sys/podtask, built as a Preview and served on
+  https://test.podtask.org. `main` (podtask.org) is never pushed from podtask2.
+- Use `scripts/deploy.sh` (refuses unless on `test` → typecheck → push
+  `test:test` → wait for the Vercel status on GitHub → print the URL).
 - The local Vercel CLI token is expired; the git push path needs no Vercel auth.
 
 ## Notes

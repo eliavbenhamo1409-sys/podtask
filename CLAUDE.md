@@ -1,21 +1,45 @@
 # Podtask 2 — project brief
 
-> **This folder is `podtask2`, a separate copy of Podtask for new work.**
-> It was copied on 2026-11-28 from `../podtask` (commit 3d2dfb7, the version
-> live at podtask.vercel.app / podtask.org at the time). Changes here must
-> never reach the original product:
-> - GitHub: `origin` = eliavbenhamo1409-sys/**podtask2** (its own repo, its own
->   Vercel project, not on the podtask.org domain). The original repo is the
->   `production` remote, fetch-only (its push URL is deliberately disabled).
->   Never push to it and never re-enable that push URL.
+> **This folder is `podtask2`, the side experiment of Podtask ("test").**
+> Copied on 2026-11-28 from `../podtask` (commit 3d2dfb7, the version live at
+> podtask.org at the time). The experiment must never affect the main product.
+>
+> | | Main product | Experiment (this folder) |
+> |---|---|---|
+> | Folder | `../podtask` | `podtask2` |
+> | Git branch (repo eliavbenhamo1409-sys/podtask) | `main` | `test` |
+> | Vercel | project `podtask`, Production | same project, Preview of branch `test` |
+> | Address | https://podtask.org | https://test.podtask.org |
+> | Supabase | `jxlrpewoqikpswxmtdma` | **the same one** |
+>
+> - Work on local branch `test` only (there is no local `main`). Push only
+>   `test`: `scripts/deploy.sh` pushes `test:test`, and `.git/hooks/pre-push`
+>   refuses any other ref. Never push to `main`, never create a local `main`,
+>   never merge into `main` from here, never remove or bypass the hook.
 > - Never edit files in `../podtask`.
-> - **The Supabase backend is still the production one** (`jxlrpewoqikpswxmtdma`):
->   same database, auth users, storage and edge functions as the live product.
->   Do not deploy edge functions, apply migrations or write data there from
->   this folder unless the user explicitly says so for that change.
+> - **The Supabase backend is the production one**: same database, auth
+>   users, storage and edge functions as podtask.org. Changes in this folder
+>   are web-app code only. Do not deploy edge functions, apply migrations or
+>   write data from here unless the user explicitly says so for that change.
 > - `git stash list` holds unfinished edits that another session had in
 >   `../podtask` at copy time (interview room question pin, caption pacer,
 >   a migration edit). They are not part of podtask2 unless the user asks.
+>
+> **Delete the experiment** (only when the user asks):
+> 1. `git push origin --delete test` (the hook allows it; this also stops the
+>    Preview builds).
+> 2. Vercel → project `podtask` → Settings → Domains → remove `test.podtask.org`
+>    only (never touch `podtask.org` / `www.podtask.org`).
+> 3. Delete this folder.
+>
+> **Promote the experiment into the main product** (only when the user asks):
+> do it from `../podtask`, not from here. Merge `origin/test` into `main`
+> **without** this folder's podtask-only files (`CLAUDE.md`,
+> `MCP_DEPLOY_POLICY.md`, `scripts/deploy.sh`): restore those three from
+> `main` before committing, then deploy main as usual.
+>
+> **Delete the main product instead** is a much bigger, user-confirmed step
+> (domain, Vercel project, Supabase); never do it from a short instruction.
 
 **What it is:** a Hebrew-first (he/en UI) web app where a student uploads an academic
 submission (PDF/DOCX/TXT) and is then interviewed about it, live and by voice, by an
@@ -27,11 +51,10 @@ produces a report for the lecturer. The **student studio** and a first
 **lecturer dashboard** (`/[locale]/lecturer`: courses, assignments, roster,
 interview reports with integrity signals) are built; admin has no UI.
 
-**Live (podtask2):** its own Vercel project, URL to be filled in once it exists  ·
-GitHub: eliavbenhamo1409-sys/podtask2  ·  Supabase project `podtask` (ref
-`jxlrpewoqikpswxmtdma`, region ap-northeast-1), **shared with production**.
-The original product (not this folder): https://podtask.vercel.app, podtask.org,
-GitHub eliavbenhamo1409-sys/podtask.
+**Live (experiment):** https://test.podtask.org (Vercel Preview of branch
+`test`)  ·  GitHub: eliavbenhamo1409-sys/podtask, branch `test`  ·  Supabase
+project `podtask` (ref `jxlrpewoqikpswxmtdma`, region ap-northeast-1),
+**shared with the main product** (https://podtask.org, branch `main`).
 
 **Deeper map:** `ARCHITECTURE.md` (pipeline, the four status vocabularies, modes,
 interview room, data layer, known issues). Edge functions: `supabase/functions/README.md`.
@@ -95,16 +118,18 @@ institution), history, profile, help.
 - `podtask 2/` is the original static HTML design prototype, not app code.
 - Project skills for agents are in `.agents/skills/` (Supabase, Postgres).
 
-## Deploying (podtask2)
-- **Web app → Vercel (podtask2 project):** the new Vercel project is
-  git-connected to eliavbenhamo1409-sys/podtask2; a push to `main` of
-  `origin` is the deploy. Commit explicitly, then run `scripts/deploy.sh`. It
-  refuses to run unless `origin` is the podtask2 repo, refuses a dirty tree,
-  runs `npm run check`, pushes, polls the Vercel status on GitHub and prints
-  the deployment URL. `scripts/deploy.sh --wait-only` just waits on HEAD.
-  The local Vercel CLI token is expired; do not rely on `vercel deploy`.
-  In the Vercel project, without `NEXT_PUBLIC_MOCK_MODE=false` the app runs in
-  mock mode (no Supabase).
+## Deploying (experiment, do this after every completed change)
+- **Web app → Vercel Preview (branch `test`):** a push to `test` of the
+  podtask repo builds a Preview deployment in the same Vercel project, served
+  on https://test.podtask.org. Commit explicitly, then run `scripts/deploy.sh`.
+  It refuses unless on `test` with a clean tree, runs `npm run check`, pushes
+  `test:test`, polls the Vercel status on GitHub and prints the URL.
+  `scripts/deploy.sh --wait-only` just waits on HEAD. The local Vercel CLI
+  token is expired; do not rely on `vercel deploy`. Preview builds use the
+  Vercel env vars scoped to Preview; without `NEXT_PUBLIC_MOCK_MODE=false`
+  there the experiment runs in mock mode (no Supabase).
+- Local dev: `.claude/launch.json` → `podtask2-dev` (port 3300, mock) and
+  `podtask2-live` (port 3500, `.env.local`, real Supabase).
 - **Edge functions and migrations: not from here by default.** The only
   Supabase project is production (`jxlrpewoqikpswxmtdma`), so
   `deploy_edge_function` / `apply_migration` / data writes from podtask2 change

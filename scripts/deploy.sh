@@ -1,40 +1,41 @@
 #!/usr/bin/env bash
-# Deploy the podtask2 Next.js app to its own Vercel project.
+# Deploy the podtask2 experiment: push branch `test` of the podtask repo.
 #
-# podtask2 is a separate copy of Podtask. Its Vercel project is connected to
-# GitHub (eliavbenhamo1409-sys/podtask2); every push to `main` there triggers
-# a build. The original product (eliavbenhamo1409-sys/podtask) is never
-# touched by this script. It is deliberately narrow:
-#   0. refuses to run unless `origin` is the podtask2 repo
+# podtask2 is a side experiment inside the SAME Vercel project as Podtask.
+# The main product is branch `main` (podtask.org); the experiment is branch
+# `test`, which Vercel builds as a Preview deployment and serves on
+# https://test.podtask.org. This script only ever pushes `test`:
+#   0. refuses to run unless the current branch is `test` and the push
+#      target is the podtask repo
 #   1. refuses to run with uncommitted changes (commit explicitly first, so a
 #      stray working-tree edit never ships by accident)
 #   2. runs the local gates: typecheck + lint
-#   3. pushes main to origin (podtask2)
+#   3. pushes test:test (never main; the pre-push hook enforces it too)
 #   4. polls the GitHub commit status that Vercel reports until it settles
-#   5. prints the deployment URL
+#   5. prints the test URL
 #
 # Usage:
-#   scripts/deploy.sh               # gate, push HEAD, wait for Vercel
+#   scripts/deploy.sh               # gate, push HEAD to test, wait for Vercel
 #   scripts/deploy.sh --wait-only   # only poll the current HEAD
 set -euo pipefail
 
-REPO="eliavbenhamo1409-sys/podtask2"
-# Fill in once the podtask2 Vercel project has its production URL.
-LIVE_URL="${PODTASK2_LIVE_URL:-the podtask2 Vercel project}"
-BRANCH="main"
+REPO="eliavbenhamo1409-sys/podtask"
+REMOTE="origin"
+BRANCH="test"
+LIVE_URL="https://test.podtask.org"
 TIMEOUT_SECS="${DEPLOY_TIMEOUT:-600}"
 
 cd "$(git rev-parse --show-toplevel)"
 
-origin_url="$(git remote get-url --push origin 2>/dev/null || true)"
-if [[ "$origin_url" != *"/podtask2.git" && "$origin_url" != *"/podtask2" ]]; then
-  echo "✗ origin push URL is '$origin_url', not the podtask2 repo; refusing to push" >&2
+push_url="$(git remote get-url --push "$REMOTE" 2>/dev/null || true)"
+if [[ "$push_url" != *"github.com/$REPO.git" && "$push_url" != *"github.com/$REPO" ]]; then
+  echo "✗ $REMOTE push URL is '$push_url', not $REPO; refusing" >&2
   exit 1
 fi
 
 if [[ "${1:-}" != "--wait-only" ]]; then
   if [[ "$(git rev-parse --abbrev-ref HEAD)" != "$BRANCH" ]]; then
-    echo "✗ not on $BRANCH (on $(git rev-parse --abbrev-ref HEAD)); merge first" >&2
+    echo "✗ not on $BRANCH (on $(git rev-parse --abbrev-ref HEAD)); podtask2 only deploys $BRANCH" >&2
     exit 1
   fi
   if [[ -n "$(git status --porcelain)" ]]; then
@@ -44,11 +45,11 @@ if [[ "${1:-}" != "--wait-only" ]]; then
   fi
 
   npm run --silent check
-  git push -q origin "$BRANCH"
+  git push -q "$REMOTE" "refs/heads/$BRANCH:refs/heads/$BRANCH"
 fi
 
 SHA="$(git rev-parse HEAD)"
-echo "▲ pushed ${SHA:0:7} — waiting for Vercel…"
+echo "▲ pushed ${SHA:0:7} to $BRANCH — waiting for Vercel…"
 
 start=$(date +%s)
 state="pending"
