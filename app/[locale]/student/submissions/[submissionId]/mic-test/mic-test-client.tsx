@@ -40,7 +40,6 @@ import { cn } from "@/lib/utils";
 import {
   ForestCamPlaceholder,
   ForestCamStatus,
-  ForestCamWaiting,
   ForestCardHead,
   ForestMicActions,
   ForestMicDenied,
@@ -120,6 +119,8 @@ export function MicTestClient({
   const [silent, setSilent] = useState(false);
   const [unsupported, setUnsupported] = useState(false);
   const [clipUrl, setClipUrl] = useState<string | null>(null);
+  const [activating, setActivating] = useState(false);
+  const activatingRef = useRef(false);
 
   const streamRef = useRef<MediaStream | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
@@ -236,6 +237,9 @@ export function MicTestClient({
       }
       camStreamRef.current?.getTracks().forEach((tk) => tk.stop());
       camStreamRef.current = stream;
+      // The preview may not be mounted yet (forest starts the camera right
+      // after the mic, before the granted layout renders): the effect below
+      // attaches the stream once it is.
       const el = camVideoRef.current;
       if (el) {
         el.srcObject = stream;
@@ -250,26 +254,47 @@ export function MicTestClient({
         /* private mode */
       }
       setCamDevices(await listVideoInputs());
-      void checkFrames(stream, el);
+      void checkFrames(stream);
     } catch (err) {
       const name = err instanceof Error ? err.name : "";
       setCam(name === "NotAllowedError" || name === "SecurityError" ? "denied" : "unavailable");
     }
   }
 
-  async function checkFrames(stream: MediaStream, el: HTMLVideoElement | null) {
+  // The preview element is read on every tick, not captured once: it can
+  // mount after the stream started (see requestCamera).
+  async function checkFrames(stream: MediaStream) {
     const started = performance.now();
-    const t0 = el?.currentTime ?? 0;
+    const first = camVideoRef.current;
+    const t0 = first && first.srcObject === stream ? first.currentTime : 0;
     while (performance.now() - started < FRAME_CHECK_MS) {
       await new Promise((r) => window.setTimeout(r, 250));
       if (camStreamRef.current !== stream) return; // superseded
-      if (el && el.readyState >= 2 && el.videoWidth > 0 && el.currentTime > t0) {
+      const el = camVideoRef.current;
+      if (
+        el &&
+        el.srcObject === stream &&
+        el.readyState >= 2 &&
+        el.videoWidth > 0 &&
+        el.currentTime > t0
+      ) {
         setCamSignal("ok");
         return;
       }
     }
     if (camStreamRef.current === stream) setCamSignal("none");
   }
+
+  // Attach the live camera stream to a preview that mounted after it started.
+  useEffect(() => {
+    if (cam !== "on") return;
+    const el = camVideoRef.current;
+    const stream = camStreamRef.current;
+    if (el && stream && el.srcObject !== stream) {
+      el.srcObject = stream;
+      void el.play().catch(() => {});
+    }
+  }, [cam, perm, forest]);
 
   async function submitExemption() {
     if (exemptionState === "saving") return;
@@ -292,22 +317,42 @@ export function MicTestClient({
     };
   }, [clearTimers, releaseStream]);
 
-  async function requestMic() {
+  async function requestMic(): Promise<boolean> {
     if (
       typeof navigator === "undefined" ||
       !navigator.mediaDevices?.getUserMedia
     ) {
       setPerm("permission_denied");
-      return;
+      return false;
     }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      streamRef.current?.getTracks().forEach((tk) => tk.stop());
       streamRef.current = stream;
       setMicLabel(stream.getAudioTracks()[0]?.label || null);
       setUnsupported(typeof MediaRecorder === "undefined");
       setPerm("permission_granted");
+      return true;
     } catch {
       setPerm("permission_denied");
+      return false;
+    }
+  }
+
+  // Forest: one button turns on everything the check needs. The mic and the
+  // camera are two separate requests on purpose: one combined request fails
+  // as a whole (no camera, camera busy, camera blocked), and when the camera
+  // is optional the student must still be able to allow the mic alone.
+  async function activateDevices() {
+    if (activatingRef.current) return;
+    activatingRef.current = true;
+    setActivating(true);
+    try {
+      const micOk = await requestMic();
+      if (micOk && cameraMode !== "off") await requestCamera();
+    } finally {
+      activatingRef.current = false;
+      setActivating(false);
     }
   }
 
@@ -415,9 +460,11 @@ export function MicTestClient({
   const cameraGate = cameraMode !== "required" || cam === "on" || exemptionState === "done";
   const canStart = (recorded || unsupported) && cameraGate;
   // What still stands between the student and the room (forest footer).
-  const need: "mic" | "recording" | "camera" | null =
+  const need: "mic" | "devices" | "recording" | "camera" | null =
     perm !== "permission_granted"
-      ? "mic"
+      ? cameraMode === "off"
+        ? "mic"
+        : "devices"
       : !(recorded || unsupported)
         ? "recording"
         : !cameraGate
@@ -458,18 +505,38 @@ export function MicTestClient({
           </motion.div>
         )}
 
+        {/* Forest checks the mic and the camera in ONE card, turned on by one
+            button. Classic keeps its two cards: there this wrapper is a plain
+            block and changes nothing. */}
         <div
-          className={forest ? "card fp-card fp-mic-card" : "card-hero"}
+          className={
+            forest
+              ? cn(
+                  "card fp-card fp-dev-card",
+                  cameraMode !== "off" && perm === "permission_granted" && "is-split",
+                )
+              : undefined
+          }
+        >
+        <div
+          className={forest ? "fp-mic-card" : "card-hero"}
           style={forest ? undefined : { padding: 48, marginTop: 32 }}
         >
-          {forest ? (
+          {/* Before access is asked for both devices, the permission block
+              speaks for the whole card, so the mic heading waits. */}
+          {forest && !(cameraMode !== "off" && perm === "permission_required") ? (
             <ForestCardHead
               title={t("forestPrep.micCardTitle")}
               body={t("forestPrep.micCardBody")}
             />
           ) : null}
           {perm === "permission_required" && forest && (
-            <ForestMicPermission onNotNow={() => setPerm("permission_denied")} onAllow={requestMic} />
+            <ForestMicPermission
+              withCamera={cameraMode !== "off"}
+              busy={activating}
+              onNotNow={() => setPerm("permission_denied")}
+              onAllow={() => void activateDevices()}
+            />
           )}
           {perm === "permission_required" && !forest && (
             <div style={{ textAlign: "center" }}>
@@ -560,7 +627,9 @@ export function MicTestClient({
             </div>
           )}
 
-          {perm === "permission_denied" && forest && <ForestMicDenied onRetry={requestMic} />}
+          {perm === "permission_denied" && forest && (
+            <ForestMicDenied onRetry={() => void activateDevices()} />
+          )}
           {perm === "permission_denied" && !forest && (
             <div
               className="card"
@@ -788,7 +857,7 @@ export function MicTestClient({
 
         {cameraMode !== "off" && perm === "permission_granted" ? (
           <div
-            className={forest ? "card fp-card fp-cam-card" : "card"}
+            className={forest ? "fp-cam-card" : "card"}
             style={forest ? undefined : { padding: 28, marginTop: 24 }}
           >
             {forest ? (
@@ -992,7 +1061,7 @@ export function MicTestClient({
             ) : null}
           </div>
         ) : null}
-        {forest && cameraMode !== "off" && perm !== "permission_granted" ? <ForestCamWaiting /> : null}
+        </div>
         {forest ? (
           <ForestReadyCard
             mic={perm === "permission_granted" ? "done" : "pending"}

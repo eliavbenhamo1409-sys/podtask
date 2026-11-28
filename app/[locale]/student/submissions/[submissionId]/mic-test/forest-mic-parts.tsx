@@ -73,24 +73,54 @@ export function ForestCardHead({ title, body }: { title: string; body: string })
   );
 }
 
+/**
+ * The one place access is asked for. With a camera in this interview it
+ * covers both devices (one button turns on the mic, then the camera) and
+ * fills the whole setup card.
+ */
 export function ForestMicPermission({
+  withCamera,
+  busy,
   onNotNow,
   onAllow,
 }: {
+  withCamera: boolean;
+  busy: boolean;
   onNotNow: () => void;
   onAllow: () => void;
 }) {
   const t = useTranslations();
   return (
-    <div className="fp-mic-perm">
-      <span className="fp-mic-perm-icon" aria-hidden="true">
-        <MicIcon size={24} />
+    <div className={withCamera ? "fp-mic-perm is-both" : "fp-mic-perm"}>
+      <span className="fp-mic-perm-icons" aria-hidden="true">
+        <span className="fp-mic-perm-icon">
+          <MicIcon size={24} />
+        </span>
+        {withCamera ? (
+          <span className="fp-mic-perm-icon">
+            <CameraIcon size={24} />
+          </span>
+        ) : null}
       </span>
-      <h3 className="fp-section-title">{t("micTest.permTitle")}</h3>
-      <p className="fp-card-sub">{t("forestPrep.permBody")}</p>
+      <h3 className="fp-section-title">
+        {withCamera ? t("forestPrep.permTitleBoth") : t("micTest.permTitle")}
+      </h3>
+      <p className="fp-card-sub">
+        {withCamera ? t("forestPrep.permBodyBoth") : t("forestPrep.permBody")}
+      </p>
       <div className="fp-btn-row">
-        <button type="button" className="btn btn-primary" onClick={onAllow}>
-          <MicIcon size={18} /> {t("micTest.allowMic")}
+        <button
+          type="button"
+          className="btn btn-primary"
+          onClick={onAllow}
+          disabled={busy}
+          aria-busy={busy || undefined}
+        >
+          <span className="fp-btn-icons" aria-hidden="true">
+            <MicIcon size={18} />
+            {withCamera ? <CameraIcon size={18} /> : null}
+          </span>
+          {withCamera ? t("forestPrep.allowBoth") : t("micTest.allowMic")}
         </button>
         <button type="button" className="btn btn-secondary" onClick={onNotNow}>
           {t("micTest.notNow")}
@@ -295,20 +325,6 @@ export function ForestCamPlaceholder({
   );
 }
 
-/** The camera column before the microphone is allowed (the check opens after). */
-export function ForestCamWaiting() {
-  const t = useTranslations();
-  return (
-    <div className="card fp-card fp-cam-card">
-      <ForestCardHead title={t("forestPrep.camCardTitle")} body={t("forestPrep.camCardBody")} />
-      <ForestCamPlaceholder>
-        <span className="fp-cam-placeholder-text">{t("forestPrep.camWaiting")}</span>
-      </ForestCamPlaceholder>
-      <ForestCamStatus cam="idle" signal="unknown" />
-    </div>
-  );
-}
-
 export function ForestMicFooter({
   backHref,
   canStart,
@@ -317,14 +333,16 @@ export function ForestMicFooter({
 }: {
   backHref: string;
   canStart: boolean;
-  need: "mic" | "recording" | "camera" | null;
+  need: "mic" | "devices" | "recording" | "camera" | null;
   onStart: () => void;
 }) {
   const t = useTranslations("forestPrep");
   const note =
     need === "mic"
       ? t("needMic")
-      : need === "recording"
+      : need === "devices"
+        ? t("needDevices")
+        : need === "recording"
         ? t("needRecording")
         : need === "camera"
           ? t("needCamera")
