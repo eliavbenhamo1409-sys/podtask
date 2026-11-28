@@ -1374,6 +1374,18 @@ export function InterviewRoomClient({
                 directorWrap = pendingNote.wrap;
               }
             }
+            // Live: the session's greeting ends with the first planned
+            // question (the server wrote it that way), so the first host
+            // turn that asks something opens question 1. Without this the
+            // first answers would be stored with no question.
+            if (
+              live &&
+              directorIdx < 0 &&
+              lastDetectedQuestionIndexRef.current < 0 &&
+              /[?\u061f]/.test(text)
+            ) {
+              directorIdx = 0;
+            }
             // Defensive: if `response.audio_transcript.done` didn't fire
             // (older models / partial event coverage), the host text still
             // lands here via `conversation.item.done`. The dedupe inside
@@ -1626,8 +1638,14 @@ export function InterviewRoomClient({
                 note.question !== null && total > 0
                   ? Math.max(0, Math.min(total - 1, note.question - 1))
                   : null;
+              // "next" opens a planned question. A tag that names a later
+              // question than the room knows of does too, whatever its move:
+              // an earlier note may have come without its tag.
+              const opens =
+                index !== null &&
+                (note.move === "next" || index > lastDetectedQuestionIndexRef.current);
               directorPendingRef.current = {
-                index: note.move === "next" ? index : null,
+                index: opens ? index : null,
                 wrap: note.move === "wrap",
                 at: Date.now(),
               };
