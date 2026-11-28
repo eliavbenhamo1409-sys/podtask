@@ -162,7 +162,12 @@ rendering. Rules that keep pages fast:
    card routes through mock-data lookups that return `undefined` for UUIDs.
 7. **`create-guest-session` is unauthenticated** and creates real auth users;
    rate limited since 2026-10-14 (6 per address per hour, 150 global), still
-   no CAPTCHA.
+   no CAPTCHA. Guests are enrolled (trigger on `profiles` insert, guest e-mail
+   patterns) in three invented demo courses in the Demo sandbox
+   (`DEMO-PSY101`, `DEMO-ECO102`, `DEMO-WRT100`, one published assignment
+   each; migration `20260520000001_guest_demo_assignments.sql`), so a new
+   guest's dashboard shows those three. Retire them by archiving the
+   assignments.
 8. **Visible-but-small UI bugs:** the student avatar initial in the room is
    sliced from a translated greeting (blank in Hebrew); `Link` wrapping
    `button` in two cards is invalid HTML; `animation: pulse` references a
@@ -172,6 +177,10 @@ rendering. Rules that keep pages fast:
 10. `_shared/providers.ts` is dormant mock code; `podtask 2/` is the static
     design prototype. (`evaluate-answer` / `generate-report` are thin
     re-queue wrappers since §9.)
+11. **PERSONAL assignments have no owner column**, so RLS lets every member
+    of an institution read all of its PERSONAL course's published titles. The
+    student list hides PERSONAL rows without the caller's own submission
+    (`loadAssignmentsSb`); the by-id path and the raw API still expose them.
 
 ## 8. Integrity system and lecturer dashboard (2026-10-14)
 
