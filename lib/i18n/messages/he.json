@@ -1399,6 +1399,10 @@
         "lecturerStep2": "הסטודנטים משוחחים עם אריה",
         "lecturerStep3": "סוקרים ומאשרים"
       }
+    },
+    "testBadge": {
+      "label": "test",
+      "title": "מצב ניסוי פעיל: העיצוב החדש ומנוע Live. ליציאה: podtask.org/he/test?off"
     }
   }
 }
