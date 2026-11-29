@@ -1,13 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore, type ComponentType } from "react";
+import { useLinkStatus } from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { getCachedProfileInitial } from "@/lib/student/profile-initial";
 import { Link, usePathname, useRouter } from "@/lib/i18n/navigation";
 import { useTheme } from "@/components/providers/theme-provider";
 import { BrandMark } from "./brand-mark";
 import { ThemeSwitcher } from "./theme-switcher";
-import { ClockIcon, GlobeIcon, GridIcon, HomeIcon, QuestionIcon } from "./icons";
+import { ClockIcon, FilePlusIcon, GlobeIcon, GridIcon, HomeIcon, QuestionIcon } from "./icons";
 import { cn } from "@/lib/utils";
 import type { Locale } from "@/lib/i18n/config";
 
@@ -21,9 +22,64 @@ const NAV = [
   { href: "/student/help", key: "nav.help", Icon: QuestionIcon, prefixes: [] },
 ] as const;
 
+const subscribeNoop = () => () => {};
+
+/** "יום א׳ · 29.11.2026": client only (the server has no idea of the
+ *  visitor's day), so the server renders nothing and the client fills it. */
+function useToday(locale: string): string | null {
+  return useSyncExternalStore(
+    subscribeNoop,
+    () => {
+      const d = new Date();
+      const day = new Intl.DateTimeFormat(locale, { weekday: "short" }).format(d);
+      const date = new Intl.DateTimeFormat("en-GB", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+      })
+        .format(d)
+        .replace(/\//g, ".");
+      return `${day} · ${date}`;
+    },
+    () => null,
+  );
+}
+
+/** Lights the pill the moment it is clicked, before the route commits
+ *  (DESIGN.md §8). Must render inside the Link. */
+function PendingMark() {
+  const { pending } = useLinkStatus();
+  return pending ? <span className="tb-pending" aria-hidden /> : null;
+}
+
+function NavPill({
+  href,
+  label,
+  Icon,
+  active,
+}: {
+  href: string;
+  label: string;
+  Icon: ComponentType<{ size?: number }>;
+  active: boolean;
+}) {
+  return (
+    <Link
+      href={href}
+      className={cn("tb-link", active && "active")}
+      aria-current={active ? "page" : undefined}
+      title={label}
+    >
+      <PendingMark />
+      <Icon size={18} />
+      <span className="tb-label">{label}</span>
+    </Link>
+  );
+}
+
 export function TopBar({ studentInitial }: TopBarProps) {
   const t = useTranslations();
-  const { theme } = useTheme();
+  const { theme, skin } = useTheme();
   // Pages that already have the profile pass the initial; everything else
   // resolves it here so the avatar never shows a placeholder letter.
   const [fetchedInitial, setFetchedInitial] = useState("");
@@ -45,9 +101,80 @@ export function TopBar({ studentInitial }: TopBarProps) {
   const locale = useLocale() as Locale;
 
   const otherLocale: Locale = locale === "he" ? "en" : "he";
+  const today = useToday(locale);
 
   const isActive = (href: string, prefixes: readonly string[]) =>
     pathname === href || prefixes.some((p) => pathname.startsWith(p));
+
+  if (skin === "ocean") {
+    // Brand, area and the main sections on the start side; today's date,
+    // help, language and the avatar on the end side.
+    const [dashboard, history, help] = NAV;
+    return (
+      <header className="topbar tb">
+        <div className="tb-start">
+          <Link href="/student" className="tb-brand" aria-label={t("brand.name")}>
+            <BrandMark size={50} />
+          </Link>
+          <span className="tb-divider" aria-hidden />
+          <span className="tb-area">{t("brand.studentArea")}</span>
+          <nav className="tb-nav" aria-label={t("nav.primary")}>
+            <NavPill
+              href={dashboard.href}
+              label={t(dashboard.key)}
+              Icon={GridIcon}
+              active={isActive(dashboard.href, dashboard.prefixes)}
+            />
+            <NavPill
+              href="/student/self/new"
+              label={t("nav.practice")}
+              Icon={FilePlusIcon}
+              active={pathname.startsWith("/student/self")}
+            />
+            <NavPill
+              href={history.href}
+              label={t(history.key)}
+              Icon={history.Icon}
+              active={isActive(history.href, history.prefixes)}
+            />
+          </nav>
+        </div>
+        <div className="tb-end">
+          {today ? (
+            <span className="tb-date" suppressHydrationWarning>
+              {today}
+            </span>
+          ) : null}
+          <NavPill
+            href={help.href}
+            label={t(help.key)}
+            Icon={QuestionIcon}
+            active={isActive(help.href, help.prefixes)}
+          />
+          <button
+            type="button"
+            className="tb-link tb-lang"
+            aria-label={t("nav.language")}
+            title={t("nav.language")}
+            onClick={() => router.replace(pathname, { locale: otherLocale })}
+          >
+            {locale === "he" ? "EN" : "עב"}
+          </button>
+          <ThemeSwitcher className="tb-link tb-icon" showLabel={false} />
+          <Link
+            href="/student/profile"
+            className={cn("tb-avatar", pathname === "/student/profile" && "active")}
+            aria-label={t("nav.profile")}
+            title={t("nav.profile")}
+          >
+            <span className="avatar" aria-hidden>
+              {initial}
+            </span>
+          </Link>
+        </div>
+      </header>
+    );
+  }
 
   if (theme === "forest") {
     // Brand, area name and the two main sections on the start side; help,

@@ -12,6 +12,12 @@ import { rememberThemeFocus, takeThemeFocus } from "@/components/podtask/theme-s
  * styled by `.theme-cards` / `.theme-card` in styles/themes/switcher.css.
  */
 export function ThemeChooser() {
+  // Ocean browsers run one identity: no picker.
+  if (useTheme().skin === "ocean") return null;
+  return <ThemeCards />;
+}
+
+function ThemeCards() {
   const t = useTranslations("theme");
   const { theme, setTheme } = useTheme();
   const refs = useRef<Array<HTMLButtonElement | null>>([]);

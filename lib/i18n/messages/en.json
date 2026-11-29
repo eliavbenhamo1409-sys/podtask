@@ -17,7 +17,8 @@
     "dashboard": "Dashboard",
     "history": "History",
     "help": "Help",
-    "profile": "My profile"
+    "profile": "My profile",
+    "practice": "Practice"
   },
   "common": {
     "back": "Back",
@@ -1219,5 +1220,112 @@
     "previewNoDue": "No due date set",
     "previewPublishNow": "Students will see it as soon as it is created.",
     "previewDraft": "It will be saved as a draft. Students will not see it until it is published."
+  },
+  "ocean": {
+    "home": {
+      "hello": "Hello {name}",
+      "helloNoName": "Hello",
+      "pill": {
+        "ready": "Aria read your work and prepared a conversation",
+        "inInterview": "Your conversation is saved right where you left it",
+        "micTest": "Your work is ready, one quick check left",
+        "processing": "Aria is reading your work right now",
+        "upload": "Aria is waiting for your work",
+        "failed": "Something went wrong preparing your work",
+        "practice": "No open assignments right now"
+      },
+      "headline": {
+        "ready": "Your next conversation is ready.",
+        "inInterview": "Shall we pick up where we left off?",
+        "micTest": "Almost ready to begin.",
+        "processing": "Your conversation is being prepared.",
+        "upload": "Next step: upload your work.",
+        "failed": "Let's try again, together.",
+        "practice": "What would you like to understand deeply today?"
+      },
+      "lead": {
+        "processing": "It usually takes a minute or two. Feel free to carry on; this page updates when it's ready.",
+        "practice": "Upload any document and Aria talks it through with you until it's truly yours. Just for you, no grade."
+      },
+      "cta": {
+        "ready": "Start conversation",
+        "inInterview": "Back to the conversation",
+        "micTest": "Check my equipment",
+        "processing": "Follow the preparation",
+        "upload": "Upload work",
+        "failed": "See details",
+        "practice": "Start practicing"
+      },
+      "ctaCaption": {
+        "ready": "Aria responds to your voice",
+        "inInterview": "Your progress is saved",
+        "micTest": "Under a minute",
+        "processing": "You can close this page meanwhile",
+        "upload": "PDF, DOCX or TXT",
+        "failed": "Your work isn't lost",
+        "practice": "PDF, DOCX or TXT"
+      },
+      "assignmentLine": "{title} · {course}",
+      "due": "Due {date}",
+      "topicsLabel": "We'll talk about:",
+      "plan": "{questions} questions · about {minutes} min",
+      "linkPractice": "Practice: upload a document of my own",
+      "linkHistory": "My past conversations",
+      "stats": {
+        "label": "Summary",
+        "open": "{count, plural, one {open assignment} other {open assignments}}",
+        "done": "of {total} completed",
+        "nextDue": "Next due date",
+        "noDue": "Nothing due soon",
+        "talks": "{count, plural, one {conversation with Aria} other {conversations with Aria}}",
+        "talksMinutes": "{minutes} minutes in total"
+      },
+      "practice": {
+        "eyebrow": "Self practice",
+        "title": "Any document can become a conversation.",
+        "body": "Lecture notes, a seminar draft or a paper you read. Aria asks the questions that help you understand it deeply, and you leave with personal feedback.",
+        "step1": "Upload a document",
+        "step2": "Talk with Aria",
+        "step3": "Get feedback",
+        "cta": "Upload a document to practice",
+        "private": "Only you can see your practice sessions"
+      },
+      "recent": {
+        "title": "My recent conversations",
+        "all": "All",
+        "empty": "Your first conversation will show up here.",
+        "selfTag": "Self practice",
+        "minutes": "{minutes} min"
+      },
+      "queue": {
+        "title": "Your queue",
+        "titleSuffix": "Lecturer assignments",
+        "tabsLabel": "Filter assignments",
+        "all": "All",
+        "pending": "Pending",
+        "done": "Completed",
+        "empty": "Nothing here right now.",
+        "emptyAll": "No assignments from your lecturers right now. Meanwhile you can practice on any document you like.",
+        "badge": {
+          "next": "Up next",
+          "upload": "Needs upload",
+          "processing": "Preparing",
+          "ready": "Ready to talk",
+          "micTest": "Equipment check",
+          "inInterview": "In progress",
+          "failed": "Needs a look",
+          "done": "Submitted"
+        },
+        "rel": {
+          "today": "Today",
+          "tomorrow": "Tomorrow",
+          "days": "In {count} days",
+          "week": "In a week",
+          "submitted": "Submitted · feedback ready"
+        },
+        "noDate": "No due date"
+      }
+    },
+    "loading": "Loading…"
   }
 }
