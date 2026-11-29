@@ -46,6 +46,15 @@ interview room, data layer, known issues). Edge functions: `supabase/functions/R
   `NEXT_PUBLIC_MOCK_MODE=false` enables Supabase) and `REALTIME_ADAPTER`
   (`NEXT_PUBLIC_REALTIME_ADAPTER=openai` for real voice). Non-UUID demo ids
   always stay on mock (`isUuidLike` in `lib/utils.ts`).
+- **GPT-Live voice engine (opt-in, `ARCHITECTURE.md` §10):** a second voice
+  engine next to Realtime, built in the podtask2 experiment (branch `test`)
+  and merged 2026-11-29. Everyone stays on Realtime unless the browser opened
+  **podtask.org/test** (stored per browser; `/test?off` switches back) or a
+  room URL with `?voice=live`. Server: `live-session` (separate function;
+  `gpt-live-1.1` + `gpt-6.2-sol` director through Responses delegation;
+  prompts in `_shared/live-instructions.ts`; after a deploy run
+  `node scripts/live-selfcheck.mjs`). Browser: `lib/realtime/live-*.ts`,
+  `voice-adapter.ts`. Arabic and any Live refusal fall back to Realtime.
 
 ## Student flow (routes under `/[locale]/student`)
 dashboard → assignment details → upload → `submissions/:id/processing`

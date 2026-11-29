@@ -468,3 +468,141 @@ real-model grading under a 200 burst (pools are sized from measured limits,
 not from a measured burst); grading accuracy against lecturer ratings (no
 human-labelled set yet; a verbatim-read Arabic answer scored 93 on knowledge,
 which the integrity overlap flag reports separately).
+
+## 10. The GPT-Live voice engine (opt-in via podtask.org/test, 2026-11-28)
+
+Built in the podtask2 experiment (branch `test`) and merged into `main` on
+2026-11-29. A second voice engine for the interview room, next to the Realtime one. The
+Realtime path (`create-realtime-session`, `OpenAIRealtimeAdapter`) is
+unchanged and is what the room falls back to.
+
+### What runs
+
+| Part | Model / place | Job |
+| --- | --- | --- |
+| Voice | `gpt-live-1.1`, voice `marin`, WebRTC | Aria herself: listens and speaks at the same time (full duplex), reacts, asks, yields when interrupted. Short prompt: persona, speaking and listening style, boundaries, the five topics, when to delegate. |
+| Director | `gpt-6.2-sol` through Responses delegation (`reasoning.effort` medium, priority tier) | The reasoning engine behind her. Holds the plan with anchors and key points, the analysis, and the interviewing protocol; follows the whole conversation; writes her next move (follow-up, concrete example, a tension between two statements, next topic, goodbye); calls `flag_answer`. |
+| Server | `supabase/functions/live-session` | Builds both prompts and the greeting, exchanges the browser's SDP offer with `POST /v1/live/sessions`. The key stays on the server and the browser never gets a client secret. `report` action stores the room's measurements. |
+| Browser | `lib/realtime/live-core.ts` (pure), `live-adapter.ts` (WebRTC) | Speech edges from the real audio, turns from transcript fragments, director notes and tool calls, measurements, graceful close. |
+
+### Engine choice (`lib/realtime/voice-adapter.ts`)
+
+First match wins:
+
+1. Arabic interviews always run on Realtime (Live speaks he / en here).
+2. A per-browser override, stored in localStorage: open **`/test`**
+   (podtask.org/test) once to switch that browser to Live and continue to the
+   student area, `/test?off` to switch it back; or any page with
+   `?voice=live`, `?voice=realtime` or `?voice=default`. It also works in the
+   middle of a demo, without a rebuild. Nobody who skips it gets Live.
+3. The experiment's own addresses run Live: a host starting with `test.`
+   (test.podtask.org) or a Vercel preview of the `test` branch
+   (`…-git-test-…`). The main product's addresses never match.
+4. `NEXT_PUBLIC_REALTIME_ADAPTER=live` starts real sessions on Live;
+   `openai` keeps Realtime.
+
+If Live refuses before the conversation starts (model access, an OpenAI
+error, an unsupported language), the room continues on Realtime by itself.
+
+### How Live differs from Realtime, and what the room does about it
+
+- **No turns.** Live sends `session.input_transcript.delta` /
+  `session.output_transcript.delta` fragments and nothing that marks the end
+  of a response. `LiveCore` decides who is speaking from the audio levels of
+  the remote track and the microphone (attack / release times), groups the
+  fragments into turns when both the audio and the text have been quiet, and
+  flushes what is open when the room closes (`VoiceAdapter.flush`), so the
+  last answer is always stored. The old server VAD, `response.create` and
+  `response.cancel` are not used.
+- **Greeting.** A `developer` message in `session.input` makes her open with
+  the welcome and the first question; no kick from the browser. On a
+  reconnect the same field carries the earlier conversation (from
+  `interview_messages`) and a "we are back, continue from topic N" line.
+- **Which planned question is on the table.** She no longer announces
+  ordinals. Every director reply starts with a status tag,
+  `[[q:<n> move:<stay|next|wrap>]]`; the room reads it from the nested
+  Responses events and applies it to the host turn that speaks the note
+  (`directorPendingRef`). Fuzzy matching against the planned questions stays
+  as the fallback (one step forward at most). Student answers are bound to
+  the question that was on the table when the speech began
+  (`questionTimelineRef`), because transcripts arrive late.
+- **Room directives** (skip, swap, unintelligible turn, silence nudge, own
+  words, farewell) are `session.instructions.append`: trusted instructions,
+  not fake user messages. Live-specific wording lives in
+  `lib/realtime/live-directives.ts`.
+- **Ending.** `move:wrap` means her next turn is the goodbye; the room waits
+  for her to fall silent and closes. A 12 s watchdog asks for the goodbye
+  explicitly if she never starts it. The closing-phrase detection and the
+  "End interview" button work as before.
+- **Listening sounds.** A short host sound over the student's speech
+  ("mm-hm") is not a turn: it is not stored, not shown, and does not move the
+  status chip.
+- **Echo.** The microphone is opened with echo cancellation. A "student"
+  transcript that mostly repeats what the host was saying at that moment is
+  dropped, never stored as an answer.
+- **Indicators.** Speaking / listening come from the real audio of each side,
+  so both can show at once. "Thinking" is exactly the time the director is
+  working while nobody speaks.
+- **Close.** `session.close`, then the connection is kept (up to 4 s) until
+  `session.closed` reports the final usage. The microphone is released at once.
+- **Director trouble.** No note within 10 s: the room tells her to carry on
+  alone for this step. Backend configuration rejected
+  (`responses_validation_failed`): she runs the rest of the interview from
+  her own outline.
+
+### Data channel permissions
+
+`client.data_channel.allowed_client_events` lists only what the room sends
+(the three append events, mute / unmute, `session.close`,
+`response.item.create`, `response.create`). `session.update` is left out, so
+the browser cannot replace the director's model, prompt or tools.
+
+### Measurements
+
+`LiveCore.metrics()`: voice latency per exchange (student's level falls ->
+her first sound), delegation time, note -> speech, counts (turns, listening
+sounds, echoes dropped, barge-ins, stalls, warnings), voice seconds, backend
+tokens, an estimated cost. The room logs a summary to the console and sends
+it to `live-session` (`report`), which stores numbers only in
+`system_events` (`live.session.report`). Session creation is logged as
+`realtime.client_secret.created` with `engine: "live"`, so the per-interview
+session count and the creation rate limit cover both engines.
+
+### Deploying `live-session`
+
+A new function, deployed on its own; no existing function changes. After a
+deploy run `node scripts/live-selfcheck.mjs`: it compares a hash of the
+prompts the deployed function builds with the ones this checkout builds.
+Overrides without a redeploy (function secrets, or
+`assignments.settings`): `live_backend_model`, `live_backend_effort`,
+`live_service_tier`.
+
+### Verification status (2026-11-28, against the live API)
+
+Measured with a headless Chrome room driver (WebAudio microphone fed with
+`say -v Carmit / Samantha` clips) on the real app and the real functions.
+
+| Check | Result |
+| --- | --- |
+| Both models on the account | `gpt-live-1.1` sessions created; `gpt-6.2-sol` answers delegations (reasoning effort medium, `service_tier` priority reported back as `fast`). |
+| Full Hebrew interview through the room | Run 4 times. Greeting, 5 planned questions in order, follow-ups, a contradiction raised against the first answer, goodbye written by the director, room closed by itself, report generated (status `ready`, grading job done in one attempt). 13 to 16 student turns per run, none without a planned question. |
+| Full English interview | Same flow to the report (14 student turns, report `ready`); "End interview" button -> spoken goodbye -> close also checked. |
+| Silent host | In one run she stayed silent after a complete answer; the room now asks her to continue after 8 s (`LIVE_REPLY_WATCH_MS`). Seen firing and working in the last run. |
+| Long goodbye | A goodbye longer than the 12 s backup timer no longer triggers a second one (fixed after the English run, checked in the next Hebrew run). |
+| Barge-in | She stops within about a second and answers the interruption. |
+| Pause mid-answer (4.5 s) | One listening word ("okay"), no takeover; the two halves are one answer. |
+| Self-correction | Stored and treated in its corrected form. |
+| Clarification request | Rephrased by the voice alone, no delegation. |
+| Memory / contradiction | "At first you said drip irrigation helped, now you say it changed nothing: how do the two fit?" |
+| Reconnect (page reload mid-interview) | New session with the earlier conversation as history; continues instead of restarting. |
+| Fallback | With `live-session` blocked, the room continued on Realtime by itself. |
+| Concurrent sessions | 5 opened at the same moment: all accepted and connected. The real limit was not reached and is not reported in response headers. |
+| Resources | After close: peer connection closed, microphone track ended, one AudioContext closed. |
+| Timing | Connect to first word about 1.3 s; delegation to note 0.9-2.6 s (median about 1.4 s); note to her speaking it about 1 s; student stops -> her first sound 1.5-5.4 s (median about 2.8 s, mostly the listening word). |
+| Cost (estimate) | $0.40-0.57 per 5-8 minute interview: voice $0.05/min plus director tokens. |
+
+Not verified: a real microphone and speakers (echo cancellation, room noise,
+a real voice), how natural her Hebrew sounds to a human ear, Arabic on Live
+(by design it stays on Realtime), the concurrency limit beyond 5, sessions
+longer than about 6 minutes, and the Vercel preview in a browser (it is
+behind Vercel login).

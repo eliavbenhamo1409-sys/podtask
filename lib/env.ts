@@ -14,10 +14,21 @@
 export const MOCK_MODE = process.env.NEXT_PUBLIC_MOCK_MODE !== "false";
 
 /**
- * Voice adapter for the interview room: "openai" opens a real WebRTC session
- * through the `create-realtime-session` edge function; anything else runs the
- * local timer-driven mock. Even in "openai" mode, non-UUID (demo) interview
- * ids fall back to mock — see `isUuidLike` in `lib/utils.ts`.
+ * Voice adapter for the interview room: "openai" or "live" opens a real
+ * WebRTC voice session; anything else runs the local timer-driven mock. Even
+ * with a real adapter, non-UUID (demo) interview ids fall back to mock, see
+ * `isUuidLike` in `lib/utils.ts`.
  */
+const adapterEnv = process.env.NEXT_PUBLIC_REALTIME_ADAPTER;
 export const REALTIME_ADAPTER: "openai" | "mock" =
-  process.env.NEXT_PUBLIC_REALTIME_ADAPTER === "openai" ? "openai" : "mock";
+  adapterEnv === "openai" || adapterEnv === "live" ? "openai" : "mock";
+
+/**
+ * Which engine a real voice session starts on: "realtime" (OpenAI Realtime
+ * through `create-realtime-session`, the original engine) or "live"
+ * (GPT-Live through `live-session`). Only the literal value "live" selects
+ * Live, so an environment that says "openai" keeps the original engine.
+ * The room can override this per browser, see `lib/realtime/voice-adapter.ts`.
+ */
+export const VOICE_ENGINE_DEFAULT: "live" | "realtime" =
+  adapterEnv === "live" ? "live" : "realtime";
