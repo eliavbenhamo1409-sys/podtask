@@ -44,13 +44,16 @@ test("the opening note is a directive and asks for the opening; the Live note as
   assert.ok(live.length < 600);
 });
 
-test("later notes carry the rule; without a choice they are unchanged", () => {
-  const note = buildSilenceNudgeDirective("he", 1);
+test("later notes carry a short reminder; without a choice they are unchanged", () => {
+  const note = buildSilenceNudgeDirective("he", 2);
   assert.equal(withAddressForm(note, "he", null), note);
   const steered = withAddressForm(note, "he", "masculine");
   assert.ok(steered.startsWith(note));
   assert.match(steered, /לשון זכר/);
+  // Every server-side consumer drops echoes by this prefix.
   assert.ok(isHostDirective(steered));
+  // A reminder, not the full rule: Live appends are capped at 500 tokens.
+  assert.ok(steered.length - note.length < 30);
 });
 
 test("farewells drop the feminine default when a form was chosen", () => {

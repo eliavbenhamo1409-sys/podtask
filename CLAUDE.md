@@ -118,7 +118,8 @@ dashboard → assignment details → upload → `submissions/:id/processing`
 (invokes `prepare-submission`, subscribes/polls) → lobby → consent (integrity
 notice, recorded server-side) → mic-test (mic + camera check; for he/ar
 interviews also "how should Aria address you", masculine / feminine, kept in
-sessionStorage and sent to the host as a note on both engines:
+sessionStorage and sent to the host as a room note on both engines; on
+Realtime the note's echo is stored as a `directive_echo` row like every note:
 `lib/student/address-form.ts`, `addressFormRule` in `host-directives.ts`) →
 `interviews/:id` (page calls `interview-control` start; WebRTC to OpenAI
 Realtime, 5 planned questions chosen server-side from a pool of 12, host

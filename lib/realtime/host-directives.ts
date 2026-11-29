@@ -284,7 +284,7 @@ export function buildResumeDirective(
 // Address form (asked on the mic-test screen). The session prompts default to
 // the feminine second person; when the student chose, the room tells the host
 // at the start of every session (fresh, resumed, Live or Realtime) and
-// repeats the rule on every later note, because several notes and prompt
+// adds a short reminder to every later note, because several notes and prompt
 // examples are worded in the feminine ("קחי את הזמן") and the host tends to
 // echo them. English interviews get nothing: no gendered second person.
 // ---------------------------------------------------------------------------
@@ -338,13 +338,26 @@ export function buildAddressFormDirective(
   ].join(" ");
 }
 
-/** A room note with the address rule added, so the host keeps it on every turn it is steered. */
+/**
+ * A few words that remind the host of the rule. The full rule (with
+ * examples) goes out once per session; later notes only need this, which
+ * keeps Live appends far below their 500-token cap (Hebrew is token-dense).
+ */
+export function addressFormReminder(language: string, form: AddressForm): string {
+  if (language === "en") return "";
+  if (language === "he") return form === "masculine" ? "(פני אליו בלשון זכר.)" : "(פני אליה בלשון נקבה.)";
+  return form === "masculine"
+    ? "(Address the student in the masculine.)"
+    : "(Address the student in the feminine.)";
+}
+
+/** A room note with the address reminder added, so the host keeps it on every turn it is steered. */
 export function withAddressForm(
   text: string,
   language: string,
   form: AddressForm | null | undefined,
 ): string {
   if (!form) return text;
-  const rule = addressFormRule(language, form);
-  return rule ? `${text} ${rule}` : text;
+  const reminder = addressFormReminder(language, form);
+  return reminder ? `${text} ${reminder}` : text;
 }
