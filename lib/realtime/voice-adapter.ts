@@ -6,10 +6,11 @@
  *
  * ENGINE CHOICE, first match wins:
  *   1. Arabic interviews always use Realtime (Live speaks Hebrew and English).
- *   2. A per-browser override: open ANY page of the site once with
- *      `?voice=live` or `?voice=realtime` (stored in localStorage;
- *      `?voice=default` clears it). This moves a browser to the other engine
- *      without a rebuild, also in the middle of a demo.
+ *   2. A per-browser override, stored in localStorage: open
+ *      podtask.org/test once (switches to Live and continues to the student
+ *      area; `/test?off` switches back), or any page with `?voice=live`,
+ *      `?voice=realtime` or `?voice=default`. This moves a browser to the
+ *      other engine without a rebuild, also in the middle of a demo.
  *   3. The experiment's own addresses run Live: a host that starts with
  *      `test.` (test.podtask.org) or a Vercel preview of the `test` branch.
  *      The main product's addresses never match, so merging this code does
@@ -52,6 +53,17 @@ export interface VoiceAdapter {
 }
 
 const OVERRIDE_KEY = "podtask.voiceEngine";
+
+/** Sets (or, with null, clears) this browser's engine override. */
+export function setVoiceEngineOverride(engine: VoiceEngine | null): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (engine) window.localStorage.setItem(OVERRIDE_KEY, engine);
+    else window.localStorage.removeItem(OVERRIDE_KEY);
+  } catch {
+    /* private mode: nothing is stored */
+  }
+}
 
 /** Stores a `?voice=` parameter of the current page, if there is one. */
 export function captureVoiceEngineParam(): void {

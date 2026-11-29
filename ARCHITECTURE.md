@@ -489,9 +489,11 @@ unchanged and is what the room falls back to.
 First match wins:
 
 1. Arabic interviews always run on Realtime (Live speaks he / en here).
-2. A per-browser override: open any page once with `?voice=live` or
-   `?voice=realtime` (`?voice=default` clears it). It is stored in
-   localStorage, so it also works in the middle of a demo, without a rebuild.
+2. A per-browser override, stored in localStorage: open **`/test`**
+   (podtask.org/test) once to switch that browser to Live and continue to the
+   student area, `/test?off` to switch it back; or any page with
+   `?voice=live`, `?voice=realtime` or `?voice=default`. It also works in the
+   middle of a demo, without a rebuild. Nobody who skips it gets Live.
 3. The experiment's own addresses run Live: a host starting with `test.`
    (test.podtask.org) or a Vercel preview of the `test` branch
    (`…-git-test-…`). The main product's addresses never match.
