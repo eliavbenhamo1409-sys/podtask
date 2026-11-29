@@ -31,7 +31,9 @@ import {
 import { getGradingStatus } from "@/lib/student/grading-status";
 import { isHostDirective } from "@/lib/realtime/host-directives";
 import type { InterviewTranscript } from "@/lib/student/types";
+import { useOcean } from "@/components/providers/theme-provider";
 import { ForestReport, pickMoments, type ForestReportHead } from "./forest-report";
+import { OceanReport } from "./ocean-report";
 
 type ReportShape = Awaited<ReturnType<typeof getReportForInterview>>;
 type ReadyReport = NonNullable<ReportShape>;
@@ -184,6 +186,7 @@ const RUBRIC_KEYS: Array<{ key: keyof NonNullable<ReadyReport["rubric"]>; labelK
 export function ScoreCard({ interviewId, initial, forest }: ScoreCardProps) {
   const t = useTranslations();
   const locale = useLocale();
+  const ocean = useOcean();
   const [report, setReport] = useState<ReportShape>(initial);
   const [transcript, setTranscript] = useState<InterviewTranscript | null>(
     null,
@@ -277,13 +280,26 @@ export function ScoreCard({ interviewId, initial, forest }: ScoreCardProps) {
         ),
       },
     ];
-    if (ready && ready.recommendations.length > 0) {
+    // Ocean shows the recommendations as the next steps in the growth card.
+    if (ready && ready.recommendations.length > 0 && !ocean) {
       rows.push({
         id: "recommendations",
         icon: <BulbIcon size={22} />,
         title: t("forestReport.recommendations"),
         content: <Bullets items={ready.recommendations} />,
       });
+    }
+    if (ocean) {
+      return (
+        <OceanReport
+          head={forest}
+          report={ready}
+          failed={gradingFailed}
+          timedOut={timedOut}
+          moments={ready ? pickMoments(ready, transcript) : []}
+          more={<DisclosureGroup items={rows} />}
+        />
+      );
     }
     return (
       <ForestReport

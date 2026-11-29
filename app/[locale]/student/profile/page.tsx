@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { setRequestLocale, getTranslations } from "next-intl/server";
 import type { Metadata } from "next";
 import { StudentAppShell } from "@/components/student/student-app-shell";
@@ -7,7 +8,7 @@ import { LogoutButton } from "@/components/student/logout-button";
 import { accountLabel, isUsernameEmail } from "@/lib/auth/username";
 import { ThemeChooser } from "@/components/student/theme-chooser";
 import { LogoutIcon } from "@/components/podtask/icons";
-import { getTheme } from "@/lib/theme/server";
+import { getSkin, getTheme } from "@/lib/theme/server";
 
 interface ProfilePageProps {
   params: Promise<{ locale: string }>;
@@ -39,6 +40,81 @@ export default async function ProfilePage({ params }: ProfilePageProps) {
       value: profile.locale === "he" ? "עברית" : "English",
     },
   ];
+
+  if ((await getSkin()) === "ocean") {
+    // Ocean: one identity, so no theme card (ThemeChooser hides itself). A
+    // calm account card and a quiet way out. Styles: ocean/student.css (.os-*).
+    return (
+      <StudentAppShell>
+        <div className="page os os-profile">
+          <header className="os-head oc-rise">
+            <h1 className="os-title">{t("forestHome.profile.title")}</h1>
+            <p className="os-sub">{t("ocean.student.profile.subtitle")}</p>
+          </header>
+
+          <div className="os-grid">
+            <section
+              className="os-card os-id-card oc-rise"
+              style={{ "--i": 1 } as CSSProperties}
+              aria-labelledby="os-profile-details"
+            >
+              <h2 id="os-profile-details" className="os-card-title">
+                {t("forestHome.profile.details")}
+              </h2>
+              <div className="os-id">
+                <span className="avatar os-id-avatar" aria-hidden>
+                  {profile.avatarInitial}
+                </span>
+                <div className="os-id-text">
+                  <div className="os-id-name">
+                    <bdi>{profile.fullName}</bdi>
+                  </div>
+                  <div className="os-id-account mono">
+                    <bdi>{account}</bdi>
+                  </div>
+                </div>
+              </div>
+              {/* Name and account already head the card; the list adds the rest. */}
+              <dl className="os-dl">
+                {[
+                  { label: t("profile.institution"), value: profile.institutionName },
+                  {
+                    label: t("profile.language"),
+                    value: profile.locale === "he" ? "עברית" : "English",
+                  },
+                ].map((f) => (
+                  <div key={f.label} className="os-dl-row">
+                    <dt>{f.label}</dt>
+                    <dd>
+                      <bdi>{f.value}</bdi>
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+
+            <aside className="os-side">
+              <section
+                className="os-card os-account oc-rise"
+                style={{ "--i": 2 } as CSSProperties}
+                aria-labelledby="os-profile-account"
+              >
+                <h2 id="os-profile-account" className="os-card-title">
+                  {t("forestHome.profile.account")}
+                </h2>
+                <p className="os-card-body">{t("forestHome.profile.logoutBody")}</p>
+                <LogoutButton
+                  className="btn btn-quiet os-logout"
+                  label={t("profile.logout")}
+                  icon={<LogoutIcon size={18} aria-hidden />}
+                />
+              </section>
+            </aside>
+          </div>
+        </div>
+      </StudentAppShell>
+    );
+  }
 
   if ((await getTheme()) === "forest") {
     return (

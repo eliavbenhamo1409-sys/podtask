@@ -2396,6 +2396,11 @@ export function InterviewRoomClient({
                   : undefined
               }
               transcriptRef={isLive ? transcriptScrollRef : undefined}
+              mindState={hostOrbState}
+              mindLevel={isLive ? hostLevel : undefined}
+              hostName={hostName}
+              hostRole={t("interview.podcastHost")}
+              stageLabel={t("forestRoom.area")}
             />
           ) : (
             <HostStage

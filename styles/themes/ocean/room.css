@@ -1,1 +1,1304 @@
-/* Ocean skin: room. Every rule is scoped under [data-skin="ocean"] (DESIGN.md). */
+/* ==========================================================================
+   Ocean skin: the live interview room (.fr-room). DESIGN.md §2, §3, §6.
+
+   The forest room markup, restyled: a cream top bar, then Aria's navy stage
+   (the question in large white type beside the neural mind, which follows
+   her state and voice) with the student's column of white cards next to it
+   (self-view, progress with the yellow check, the monitoring note), and a
+   floating white control dock. Everything fits a 1440x900 laptop; phones get
+   one compact column above a two-row dock.
+
+   Every rule is scoped under [data-skin="ocean"] .fr-room and loaded after
+   styles/themes/forest/room.css, so equal-specificity rules here win and
+   every breakpoint below re-declares what it changes.
+   ========================================================================== */
+
+[data-skin="ocean"] .fr-room {
+  --fr-top-h: 76px;
+  /* 76px floating dock, 16px under it, 12px above it. */
+  --fr-dock-h: 104px;
+  --oc-on-navy: #f6f5f1;
+  --oc-on-navy-2: #d4dde3;
+  --oc-on-navy-3: #bccad3;
+  --oc-live: #9ad3ca;
+}
+
+/* ---- Status dots (no green: teal for "on", sand for "busy") ---- */
+[data-skin="ocean"] .fr-room .fr-dot {
+  background: rgb(var(--muted) / 0.5);
+}
+[data-skin="ocean"] .fr-room [data-tone="on"] > .fr-dot {
+  background: rgb(var(--cyan));
+}
+[data-skin="ocean"] .fr-room [data-tone="busy"] > .fr-dot,
+[data-skin="ocean"] .fr-room [data-tone="warn"] > .fr-dot {
+  background: rgb(var(--sand));
+}
+[data-skin="ocean"] .fr-room [data-tone="off"] > .fr-dot {
+  background: rgb(var(--muted) / 0.5);
+}
+[data-skin="ocean"] .fr-room [data-tone="rec"] > .fr-dot {
+  background: rgb(var(--danger));
+}
+
+/* ---- Top bar ---- */
+[data-skin="ocean"] .fr-room .fr-top {
+  height: var(--fr-top-h);
+  padding: 0 40px;
+  gap: 24px;
+}
+[data-skin="ocean"] .fr-room .fr-top .wordmark {
+  font-size: 26px;
+}
+[data-skin="ocean"] .fr-room .fr-top-start {
+  gap: 20px;
+}
+[data-skin="ocean"] .fr-room .fr-top-area {
+  font-size: 15px;
+  font-weight: 500;
+  color: rgb(var(--muted));
+}
+[data-skin="ocean"] .fr-room .fr-top-title {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.005em;
+  color: rgb(var(--ink));
+}
+[data-skin="ocean"] .fr-room .fr-top-sub {
+  margin-top: 2px;
+  font-size: 13px;
+  color: rgb(var(--muted));
+}
+[data-skin="ocean"] .fr-room .fr-top-end {
+  gap: 16px;
+}
+[data-skin="ocean"] .fr-room .fr-top-time {
+  font-family: var(--font-mono-stack);
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: rgb(var(--ink-2));
+}
+/* The one soft "live" ring on the screen (DESIGN.md §7). */
+[data-skin="ocean"] .fr-room .fr-top-live {
+  gap: 9px;
+  padding: 6px 14px;
+  padding-inline-start: 12px;
+  border-radius: 999px;
+  background: rgb(var(--accent-bg));
+  color: rgb(var(--accent-ink));
+  font-size: 14px;
+  font-weight: 600;
+}
+@keyframes oc-room-live {
+  0% {
+    box-shadow: 0 0 0 0 rgb(24 125 131 / 0.45);
+  }
+  100% {
+    box-shadow: 0 0 0 7px rgb(24 125 131 / 0);
+  }
+}
+[data-skin="ocean"] .fr-room .fr-top-live > .fr-dot {
+  width: 8px;
+  height: 8px;
+  background: rgb(var(--cyan));
+  animation: oc-room-live 1.8s ease-out infinite;
+}
+
+/* ---- Layout: Aria's stage + the student's column, between bar and dock ---- */
+[data-skin="ocean"] .fr-room .room-main {
+  padding: 0 0 var(--fr-dock-h);
+}
+[data-skin="ocean"] .fr-room .room-grid {
+  grid-template-columns: minmax(0, 1fr) clamp(340px, 29vw, 440px);
+  gap: 20px;
+  max-width: 1640px;
+  margin: 0 auto;
+  padding: 20px 28px 0;
+  height: max(520px, calc(100vh - var(--fr-top-h) - var(--fr-dock-h)));
+}
+[data-skin="ocean"] .fr-room .room-side {
+  gap: 16px;
+  /* Room for the cards' shadows inside the scroll box. */
+  margin: 0 -6px;
+  padding: 0 6px 14px;
+  border-inline-start: 0;
+}
+
+/* ---- Aria's stage ---- */
+[data-skin="ocean"] .fr-room .fr-stage.oc-stage {
+  gap: 16px;
+  padding: 0;
+}
+[data-skin="ocean"] .fr-room .oc-aria {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(250px, 27vw, 420px);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 20px;
+  padding: 30px 40px 28px;
+  padding-inline-end: 24px;
+  color: #fff;
+  /* The light pool sits behind the mind (inline-end). */
+  background: radial-gradient(780px 560px at 82% 44%, #2c5069, #203b50 62%, #1c3447);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-hero);
+  animation: oc-rise 0.45s var(--ease) both;
+}
+[data-skin="ocean"][dir="rtl"] .fr-room .oc-aria {
+  background: radial-gradient(780px 560px at 18% 44%, #2c5069, #203b50 62%, #1c3447);
+}
+[data-skin="ocean"] .fr-room .oc-aria::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(520px 300px at 100% 0%, rgba(24, 125, 131, 0.26), transparent 70%),
+    radial-gradient(420px 260px at 0% 110%, rgba(214, 166, 108, 0.1), transparent 70%);
+  pointer-events: none;
+}
+[data-skin="ocean"][dir="rtl"] .fr-room .oc-aria::before {
+  background:
+    radial-gradient(520px 300px at 0% 0%, rgba(24, 125, 131, 0.26), transparent 70%),
+    radial-gradient(420px 260px at 100% 110%, rgba(214, 166, 108, 0.1), transparent 70%);
+}
+
+[data-skin="ocean"] .fr-room .oc-aria-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+[data-skin="ocean"] .fr-room .oc-aria-body {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin-block: auto;
+  padding-block: 24px;
+}
+
+/* Status chip, the OceanDashboard pill on navy */
+[data-skin="ocean"] .fr-room .oc-aria .fr-status,
+[data-skin="ocean"] .fr-room .oc-aria .fr-status[data-tone="busy"],
+[data-skin="ocean"] .fr-room .oc-aria .fr-status[data-tone="off"] {
+  gap: 10px;
+  padding: 7px 16px;
+  padding-inline-start: 13px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: var(--oc-on-navy);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.35;
+  transition:
+    background-color 0.24s var(--ease),
+    border-color 0.24s var(--ease);
+}
+[data-skin="ocean"] .fr-room .oc-aria .fr-status[data-tone="on"] {
+  background: rgba(154, 211, 202, 0.1);
+  border-color: rgba(154, 211, 202, 0.24);
+}
+[data-skin="ocean"] .fr-room .oc-aria [data-tone="on"] > .fr-dot {
+  background: var(--oc-live);
+}
+[data-skin="ocean"] .fr-room .oc-aria [data-tone="busy"] > .fr-dot {
+  background: rgb(var(--sand));
+}
+[data-skin="ocean"] .fr-room .oc-aria [data-tone="off"] > .fr-dot {
+  background: rgba(255, 255, 255, 0.4);
+}
+[data-skin="ocean"] .fr-room .oc-aria .fr-status.fr-resumed {
+  padding-inline-start: 16px;
+  background: transparent;
+  border-color: rgba(214, 166, 108, 0.55);
+  color: #f0dcc0;
+  white-space: normal;
+}
+
+/* Question number with a short sand rule before it */
+[data-skin="ocean"] .fr-room .oc-aria .fr-qnum {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: var(--oc-on-navy-3);
+}
+[data-skin="ocean"] .fr-room .oc-aria .fr-qnum::before {
+  content: "";
+  flex: none;
+  width: 28px;
+  height: 2px;
+  border-radius: 2px;
+  background: rgb(var(--sand));
+}
+
+/* The question: large, white, balanced */
+[data-skin="ocean"] .fr-room .oc-aria .fr-question-wrap {
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: min(46vh, 400px);
+  margin-top: 16px;
+}
+[data-skin="ocean"] .fr-room .oc-aria .fr-question {
+  font-size: clamp(30px, 1.3vw + 18px, 40px);
+  font-weight: 700;
+  line-height: 1.24;
+  letter-spacing: -0.02em;
+  color: #e9eef1;
+  text-wrap: balance;
+}
+[data-skin="ocean"] .fr-room .oc-aria .fr-question[data-question="true"] {
+  font-weight: 800;
+  color: #fff;
+}
+[data-skin="ocean"] .fr-room .oc-aria .fr-question[data-size="m"] {
+  font-size: clamp(26px, 0.9vw + 17px, 33px);
+  line-height: 1.28;
+}
+[data-skin="ocean"] .fr-room .oc-aria .fr-question[data-size="s"] {
+  font-size: clamp(22px, 0.5vw + 17px, 26px);
+  line-height: 1.38;
+  letter-spacing: -0.01em;
+  text-wrap: pretty;
+}
+[data-skin="ocean"] .fr-room .oc-aria .fr-question[data-size="xs"] {
+  font-size: clamp(19px, 0.3vw + 16px, 21px);
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: 0;
+  text-wrap: pretty;
+}
+[data-skin="ocean"] .fr-room .oc-aria .fr-question[data-muted="true"] {
+  font-size: clamp(22px, 0.6vw + 16px, 26px);
+  font-weight: 600;
+  color: var(--oc-on-navy-3);
+}
+[data-skin="ocean"] .fr-room .oc-aria .fr-hint {
+  margin: 18px 0 0;
+  font-size: 17px;
+  line-height: 1.55;
+  color: var(--oc-on-navy-3);
+}
+
+/* The student's mic line, at the foot of the stage */
+[data-skin="ocean"] .fr-room .oc-aria .fr-listen {
+  flex: none;
+  gap: 14px;
+  margin: 0;
+  min-height: 0;
+  padding-top: 18px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 15px;
+  color: var(--oc-on-navy-2);
+}
+[data-skin="ocean"] .fr-room .oc-aria .fr-listen[data-tone="rec"] {
+  color: #f0dcc0;
+}
+[data-skin="ocean"] .fr-room .oc-aria .fr-listen-label {
+  min-width: 0;
+}
+[data-skin="ocean"] .fr-room .oc-aria .vbars.fr-bars {
+  height: 22px;
+}
+[data-skin="ocean"] .fr-room .oc-aria .vbars.fr-bars > span > i {
+  background: rgba(255, 255, 255, 0.2);
+}
+[data-skin="ocean"] .fr-room .oc-aria .fr-listen[data-tone="on"] .vbars.fr-bars > span > i {
+  background: var(--oc-live);
+}
+[data-skin="ocean"] .fr-room .oc-aria .fr-listen[data-tone="rec"] .vbars.fr-bars > span > i {
+  background: #e2b880;
+}
+
+/* Aria herself: the neural mind and her name */
+[data-skin="ocean"] .fr-room .oc-aria-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+}
+/* Never taller than wide: in stage mode the sphere scales with the height. */
+[data-skin="ocean"] .fr-room .oc-aria-mind {
+  position: relative;
+  flex: 0 1 auto;
+  width: 100%;
+  aspect-ratio: 1 / 1.04;
+  min-height: 160px;
+  max-height: 420px;
+}
+[data-skin="ocean"] .fr-room .oc-aria-id {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin-top: -6px;
+  text-align: center;
+}
+[data-skin="ocean"] .fr-room .oc-aria-name {
+  font-size: 17px;
+  font-weight: 700;
+  color: #fff;
+}
+[data-skin="ocean"] .fr-room .oc-aria-role {
+  font-size: 13px;
+  color: var(--oc-on-navy-3);
+}
+
+/* ---- Live sessions: the stage shares the column with the transcript, so
+   the mind steps back and the question keeps its room. ---- */
+[data-skin="ocean"] .fr-room .oc-stage[data-transcript] .oc-aria {
+  grid-template-columns: minmax(0, 1fr) clamp(220px, 22vw, 340px);
+  padding-top: 26px;
+  padding-bottom: 24px;
+}
+[data-skin="ocean"] .fr-room .oc-stage[data-transcript] .oc-aria-body {
+  padding-block: 14px;
+}
+[data-skin="ocean"] .fr-room .oc-stage[data-transcript] .oc-aria .fr-question {
+  font-size: clamp(28px, 1vw + 17px, 36px);
+}
+[data-skin="ocean"] .fr-room .oc-stage[data-transcript] .oc-aria .fr-question[data-size="m"] {
+  font-size: clamp(24px, 0.7vw + 16px, 30px);
+}
+[data-skin="ocean"] .fr-room .oc-stage[data-transcript] .oc-aria .fr-question[data-size="s"] {
+  font-size: clamp(21px, 0.4vw + 16px, 24px);
+}
+[data-skin="ocean"] .fr-room .oc-stage[data-transcript] .oc-aria .fr-question[data-size="xs"] {
+  font-size: 19px;
+}
+[data-skin="ocean"] .fr-room .oc-stage[data-transcript] .oc-aria .fr-question[data-muted="true"] {
+  font-size: clamp(21px, 0.4vw + 16px, 24px);
+}
+[data-skin="ocean"] .fr-room .oc-stage[data-transcript] .oc-aria .fr-hint {
+  margin-top: 12px;
+  font-size: 16px;
+}
+
+/* ---- Aria's earlier lines (live): a white card under the stage ---- */
+[data-skin="ocean"] .fr-room .oc-stage .fr-transcript {
+  flex: 0 0 clamp(150px, 24vh, 240px);
+  min-height: 0;
+  margin: 0;
+  padding: 0 22px;
+  background: rgb(var(--white));
+  border: 1px solid rgb(var(--line));
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+[data-skin="ocean"] .fr-room .oc-stage .fr-transcript:not([data-open]) {
+  flex: none;
+}
+[data-skin="ocean"] .fr-room .oc-stage .fr-transcript-toggle {
+  padding: 16px 0 8px;
+  font-size: 15px;
+  font-weight: 700;
+}
+[data-skin="ocean"] .fr-room .oc-stage .fr-transcript:not([data-open]) .fr-transcript-toggle {
+  padding-bottom: 16px;
+}
+[data-skin="ocean"] .fr-room .oc-stage .fr-transcript-toggle svg {
+  color: rgb(var(--muted));
+}
+[data-skin="ocean"] .fr-room .oc-stage .fr-transcript-empty {
+  font-size: 14px;
+}
+[data-skin="ocean"] .fr-room .oc-stage .fr-line {
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px 0;
+}
+[data-skin="ocean"] .fr-room .oc-stage .fr-line-avatar {
+  width: 32px;
+  height: 32px;
+  background: rgb(var(--navy));
+  color: #fff;
+  font-size: 13px;
+}
+[data-skin="ocean"] .fr-room .oc-stage .fr-line-name {
+  font-size: 14px;
+}
+[data-skin="ocean"] .fr-room .oc-stage .fr-line-text {
+  margin-top: 2px;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+/* ---- Self-view ---- */
+[data-skin="ocean"] .fr-room .room-student {
+  animation: oc-rise 0.45s var(--ease) 0.06s both;
+}
+[data-skin="ocean"] .fr-room .room-student-body {
+  gap: 10px;
+}
+[data-skin="ocean"] .fr-room .room-cam-wrap {
+  aspect-ratio: 4 / 3;
+  max-height: max(190px, calc(100vh - var(--fr-top-h) - var(--fr-dock-h) - 320px));
+  border-radius: var(--radius-card);
+  border: 1px solid rgb(var(--line));
+  background: radial-gradient(120% 90% at 50% 0%, #fbfaf6, rgb(var(--surface-2)) 70%);
+  box-shadow: var(--shadow-card);
+}
+[data-skin="ocean"] .fr-room .room-cam-fallback.room-avatar,
+[data-skin="ocean"] .fr-room .room-student > .room-student-body > .room-avatar {
+  width: 76px;
+  height: 76px;
+  background: rgb(var(--navy));
+  color: #fff;
+  font-size: 28px;
+  font-weight: 700;
+  box-shadow: 0 0 0 6px rgb(var(--white)), 0 14px 30px -14px rgba(32, 59, 80, 0.55);
+}
+[data-skin="ocean"] .fr-room .room-avatar::before,
+[data-skin="ocean"] .fr-room .room-avatar::after {
+  border-color: rgb(var(--cyan) / 0.4);
+}
+[data-skin="ocean"] .fr-room .fr-cam-pill,
+[data-skin="ocean"] .fr-room .fr-cam-label {
+  top: 12px;
+  gap: 7px;
+  max-width: calc(50% - 18px);
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(32, 59, 80, 0.62);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  font-size: 13px;
+  font-weight: 500;
+}
+[data-skin="ocean"] .fr-room .fr-cam-pill {
+  inset-inline-start: 12px;
+}
+[data-skin="ocean"] .fr-room .fr-cam-label {
+  inset-inline-end: 12px;
+}
+[data-skin="ocean"] .fr-room .fr-cam-pill .fr-dot {
+  width: 7px;
+  height: 7px;
+  background: rgba(255, 255, 255, 0.5);
+}
+[data-skin="ocean"] .fr-room .fr-cam-pill[data-on="true"] .fr-dot {
+  background: var(--oc-live);
+}
+/* Live warning sign: sand, calm, readable. */
+[data-skin="ocean"] .fr-room .room-cam-wrap[data-warn="true"]::after {
+  box-shadow: inset 0 0 0 3px rgb(var(--sand));
+}
+[data-skin="ocean"] .fr-room .room-cam-warn {
+  inset-inline: 12px;
+  bottom: 12px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: rgb(var(--sand-bg));
+  border: 1px solid rgb(var(--sand) / 0.55);
+  color: rgb(var(--sand-ink));
+  font-size: 14px;
+  font-weight: 600;
+}
+[data-skin="ocean"] .fr-room .room-cam-warn svg {
+  color: rgb(var(--sand-ink));
+}
+[data-skin="ocean"] .fr-room .room-cam-tracking {
+  font-size: 13px;
+  padding-inline: 4px;
+}
+/* Interviews without a camera: a white card with the initial. */
+[data-skin="ocean"] .fr-room .room-student:not(:has(.room-cam-wrap)) {
+  padding: 26px 20px 20px;
+  border: 1px solid rgb(var(--line));
+  border-radius: var(--radius-card);
+  background: rgb(var(--white));
+  box-shadow: var(--shadow-card);
+}
+[data-skin="ocean"] .fr-room .room-student-name {
+  font-size: 17px;
+}
+[data-skin="ocean"] .fr-room .room-student-bars > span > i {
+  background: rgb(var(--cyan));
+}
+
+/* Camera problem notice: sand, one action */
+/* A camera notice takes its room from the self-view, not the column. */
+[data-skin="ocean"] .fr-room .room-side:has(> .room-cam-notice) .room-cam-wrap {
+  max-height: max(160px, calc(100vh - var(--fr-top-h) - var(--fr-dock-h) - 470px));
+}
+[data-skin="ocean"] .fr-room .room-cam-notice {
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: rgb(var(--sand-bg));
+  border: 1px solid rgb(var(--sand) / 0.4);
+}
+[data-skin="ocean"] .fr-room .room-cam-notice > div:first-child {
+  color: rgb(var(--sand-ink));
+}
+[data-skin="ocean"] .fr-room .room-cam-notice .btn {
+  border-radius: 10px;
+}
+
+/* ---- Progress: yellow check for answered, teal for the current one ---- */
+[data-skin="ocean"] .fr-room .fr-progress {
+  flex: none;
+  padding: 20px 22px 22px;
+  background: rgb(var(--white));
+  border: 1px solid rgb(var(--line));
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  animation: oc-rise 0.45s var(--ease) 0.1s both;
+}
+[data-skin="ocean"] .fr-room .fr-progress-head {
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+[data-skin="ocean"] .fr-room .fr-progress-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: rgb(var(--ink));
+}
+[data-skin="ocean"] .fr-room .fr-progress-count {
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: rgb(var(--muted));
+}
+[data-skin="ocean"] .fr-room .fr-steps {
+  margin-top: 18px;
+}
+[data-skin="ocean"] .fr-room .fr-conn {
+  height: 2px;
+  margin: 0 8px;
+  background: rgb(var(--line));
+  transition: background-color 0.3s var(--ease);
+}
+[data-skin="ocean"] .fr-room .fr-conn[data-done="true"] {
+  background: rgb(var(--sand));
+}
+[data-skin="ocean"] .fr-room .fr-step {
+  width: 28px;
+  height: 28px;
+  border: 1.5px solid rgb(var(--border-strong));
+  background: rgb(var(--white));
+  color: rgb(var(--muted));
+  font-size: 13px;
+  font-weight: 600;
+  transition:
+    background-color 0.24s var(--ease),
+    box-shadow 0.24s var(--ease);
+}
+[data-skin="ocean"] .fr-room .fr-step[data-state="current"] {
+  background: rgb(var(--cyan));
+  border-color: rgb(var(--cyan));
+  color: #fff;
+  font-weight: 700;
+  outline: 0;
+  box-shadow: 0 0 0 4px rgb(var(--accent-bg));
+}
+[data-skin="ocean"] .fr-room .fr-step[data-state="done"] {
+  background: transparent;
+  border: 0;
+  color: rgb(var(--navy));
+}
+[data-skin="ocean"] .fr-room .fr-step .check-badge {
+  display: block;
+}
+
+/* ---- Monitoring: a quiet note, never an alarm ---- */
+[data-skin="ocean"] .fr-room .fr-integrity {
+  flex: none;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 12px;
+  padding: 16px 18px;
+  border: 1px solid rgb(var(--line-2));
+  border-radius: 16px;
+  background: rgb(var(--surface-2));
+  animation: oc-rise 0.45s var(--ease) 0.14s both;
+}
+[data-skin="ocean"] .fr-room .fr-integrity-icon {
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  color: rgb(var(--muted));
+}
+[data-skin="ocean"] .fr-room .fr-integrity-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: rgb(var(--ink-2));
+}
+[data-skin="ocean"] .fr-room .fr-integrity-body {
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: rgb(var(--muted));
+}
+[data-skin="ocean"] .fr-room .fr-integrity-count {
+  font-size: 13px;
+  color: rgb(var(--ink-2));
+}
+[data-skin="ocean"] .fr-room .fr-integrity-count[data-warn="true"] {
+  color: rgb(var(--sand-ink));
+}
+
+/* ---- Dock: one floating white bar ---- */
+[data-skin="ocean"] .fr-room .room-dock-wrap {
+  max-width: 1640px;
+  margin: 0 auto;
+  padding: 0 28px 16px;
+}
+[data-skin="ocean"] .fr-room .fr-dock {
+  height: 76px;
+  gap: 16px;
+  padding: 0 14px;
+  padding-inline-start: 12px;
+  background: rgba(255, 255, 255, 0.94);
+  -webkit-backdrop-filter: saturate(1.2) blur(12px);
+  backdrop-filter: saturate(1.2) blur(12px);
+  border: 1px solid rgb(var(--line));
+  border-radius: 22px;
+  box-shadow: var(--shadow-raised);
+}
+[data-skin="ocean"] .fr-room .fr-dock-mic {
+  gap: 14px;
+  padding-inline-end: 20px;
+  border-inline-end: 1px solid rgb(var(--line));
+}
+[data-skin="ocean"] .fr-room .fr-dock-actions {
+  gap: 10px;
+}
+/* The mic: a navy circle; muted = white; teal stays for the one action. */
+[data-skin="ocean"] .fr-room .fr-mic,
+[data-skin="ocean"] .fr-room .mic-btn.fr-mic {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: rgb(var(--navy));
+  color: #fff;
+  box-shadow: 0 8px 18px -10px rgba(32, 59, 80, 0.75);
+  transition:
+    background-color 0.16s var(--ease),
+    box-shadow 0.16s var(--ease);
+}
+[data-skin="ocean"] .fr-room .fr-mic:hover,
+[data-skin="ocean"] .fr-room .mic-btn.fr-mic:hover:not(:disabled) {
+  background: rgb(var(--navy-soft));
+}
+[data-skin="ocean"] .fr-room .fr-mic[data-muted="true"] {
+  background: rgb(var(--white));
+  color: rgb(var(--ink-2));
+  border: 1.5px solid rgb(var(--border-strong));
+  box-shadow: none;
+}
+[data-skin="ocean"] .fr-room .fr-mic[data-muted="true"]:hover {
+  border-color: rgb(var(--ink));
+}
+/* MicButton sizes itself inline (mock driver), hence !important. */
+[data-skin="ocean"] .fr-room .mic-btn.fr-mic {
+  width: 52px !important;
+  height: 52px !important;
+}
+[data-skin="ocean"] .fr-room .mic-btn.fr-mic.recording {
+  background: rgb(var(--navy));
+}
+[data-skin="ocean"] .fr-room .mic-btn.fr-mic:disabled {
+  opacity: 0.38;
+  box-shadow: none;
+}
+/* The ring follows the student's live level (a level, not a pulse). */
+[data-skin="ocean"] .fr-room .fr-mic::after,
+[data-skin="ocean"] .fr-room .mic-btn.fr-mic::after {
+  inset: -5px;
+  border-radius: 50%;
+  border: 2px solid rgb(var(--cyan) / 0.5);
+}
+[data-skin="ocean"] .fr-room .mic-btn.fr-mic.recording::after {
+  border-color: rgb(var(--danger) / 0.4);
+  opacity: 1;
+}
+[data-skin="ocean"] .fr-room .fr-mic-label {
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  color: rgb(var(--ink-2));
+}
+[data-skin="ocean"] .fr-room .fr-mic-label[data-tone="on"] {
+  color: rgb(var(--accent-ink));
+}
+[data-skin="ocean"] .fr-room .fr-mic-label[data-tone="rec"] {
+  color: rgb(var(--ink));
+}
+[data-skin="ocean"] .fr-room .fr-mic-hint {
+  font-size: 12px;
+  color: rgb(var(--muted));
+}
+[data-skin="ocean"] .fr-room .fr-dock-primary {
+  height: 52px;
+  padding: 0 22px;
+  gap: 10px;
+  font-size: 15px;
+  border-radius: 14px;
+}
+[data-skin="ocean"] .fr-room .fr-dock-farewell {
+  font-size: 15px;
+  color: rgb(var(--ink));
+}
+/* Secondary controls: quiet (white, hairline, navy text). */
+[data-skin="ocean"] .fr-room .fr-act {
+  height: 48px;
+  padding: 0 18px;
+  gap: 9px;
+  border-radius: 12px;
+  border: 1.5px solid rgb(var(--line));
+  background: rgb(var(--white));
+  color: rgb(var(--ink));
+  font-size: 15px;
+  font-weight: 500;
+  box-shadow: none;
+}
+[data-skin="ocean"] .fr-room .fr-act:hover:not(:disabled) {
+  color: rgb(var(--ink));
+  background: rgb(var(--white));
+  border-color: rgb(var(--ink));
+}
+[data-skin="ocean"] .fr-room .fr-act svg {
+  color: rgb(var(--ink-2));
+}
+[data-skin="ocean"] .fr-room .fr-end {
+  height: 48px;
+  padding: 0 18px;
+  gap: 9px;
+  border-radius: 12px;
+  border: 1.5px solid rgb(var(--danger) / 0.32);
+  background: rgb(var(--white));
+  color: rgb(var(--danger));
+  font-size: 15px;
+  font-weight: 600;
+}
+[data-skin="ocean"] .fr-room .fr-end:hover {
+  background: rgb(var(--danger-bg));
+  border-color: rgb(var(--danger) / 0.7);
+  color: rgb(var(--danger));
+}
+
+/* Skip / swap confirmation, above the dock */
+[data-skin="ocean"] .fr-room .fr-banner {
+  max-width: 860px;
+  margin: 0 auto 12px;
+  padding: 18px 22px;
+  border-radius: 18px;
+  background: rgb(var(--white));
+  border: 1px solid rgb(var(--line));
+  box-shadow: var(--shadow-raised);
+}
+[data-skin="ocean"] .fr-room .fr-banner[data-kind="skip"] {
+  background: rgb(var(--sand-bg));
+  border-color: rgb(var(--sand) / 0.5);
+}
+[data-skin="ocean"] .fr-room .fr-banner .btn {
+  padding: 10px 16px;
+  font-size: 14px;
+  border-radius: 12px;
+}
+[data-skin="ocean"] .fr-room .fr-btn-danger {
+  color: #fff;
+  background: rgb(var(--danger));
+}
+[data-skin="ocean"] .fr-room .fr-btn-danger:hover {
+  color: #fff;
+  background: rgb(160 44 36);
+}
+
+/* "You left the exam screen" */
+[data-skin="ocean"] .fr-room .room-return-notice {
+  border-radius: 16px;
+  background: rgb(var(--white));
+  border: 1px solid rgb(var(--line));
+  box-shadow: var(--shadow-raised);
+}
+[data-skin="ocean"] .fr-room .room-return-notice[data-repeat="true"] {
+  background: rgb(var(--sand-bg));
+  border-color: rgb(var(--sand) / 0.5);
+  box-shadow: var(--shadow-raised);
+}
+
+/* Connection error */
+[data-skin="ocean"] .fr-room .fr-error {
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: rgb(var(--danger-bg));
+  border: 1px solid rgb(var(--danger) / 0.3);
+  box-shadow: var(--shadow-raised);
+}
+[data-skin="ocean"] .fr-room .fr-error .btn {
+  border-radius: 10px;
+}
+
+/* Wrap-up overlay */
+[data-skin="ocean"] .fr-room .fr-overlay {
+  background: rgba(32, 59, 80, 0.34);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+[data-skin="ocean"] .fr-room .fr-overlay-card {
+  padding: 28px 34px;
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-raised);
+}
+[data-skin="ocean"] .fr-room .fr-spinner {
+  border-color: rgb(var(--accent-bg));
+  border-top-color: rgb(var(--cyan));
+}
+
+/* ---- Short laptops (720-800px tall) ---- */
+@media (max-height: 800px) and (min-width: 901px) {
+  [data-skin="ocean"] .fr-room {
+    --fr-top-h: 68px;
+    --fr-dock-h: 92px;
+  }
+  [data-skin="ocean"] .fr-room .room-grid {
+    padding-top: 16px;
+    gap: 16px;
+  }
+  [data-skin="ocean"] .fr-room .room-side {
+    gap: 12px;
+  }
+  [data-skin="ocean"] .fr-room .room-dock-wrap {
+    padding-bottom: 12px;
+  }
+  [data-skin="ocean"] .fr-room .fr-dock {
+    height: 68px;
+  }
+  [data-skin="ocean"] .fr-room .oc-aria {
+    padding-top: 24px;
+    padding-bottom: 22px;
+  }
+  [data-skin="ocean"] .fr-room .oc-aria-body {
+    padding-block: 16px;
+  }
+  [data-skin="ocean"] .fr-room .oc-aria .fr-question-wrap {
+    max-height: 34vh;
+  }
+  [data-skin="ocean"] .fr-room .oc-stage[data-transcript] .oc-aria .fr-question-wrap {
+    max-height: none;
+  }
+  [data-skin="ocean"] .fr-room .oc-stage[data-transcript] .oc-aria .fr-hint {
+    display: none;
+  }
+  [data-skin="ocean"] .fr-room .oc-stage[data-transcript] .oc-aria-body {
+    padding-block: 8px;
+  }
+  [data-skin="ocean"] .fr-room .oc-stage .fr-transcript {
+    flex-basis: 130px;
+  }
+  [data-skin="ocean"] .fr-room .room-cam-wrap {
+    max-height: max(170px, calc(100vh - var(--fr-top-h) - var(--fr-dock-h) - 300px));
+  }
+  [data-skin="ocean"] .fr-room .fr-progress {
+    padding: 16px 20px 18px;
+  }
+  [data-skin="ocean"] .fr-room .fr-steps {
+    margin-top: 14px;
+  }
+  [data-skin="ocean"] .fr-room .fr-integrity {
+    padding: 14px 16px;
+  }
+  [data-skin="ocean"] .fr-room .fr-mic,
+  [data-skin="ocean"] .fr-room .mic-btn.fr-mic,
+  [data-skin="ocean"] .fr-room .fr-dock-primary {
+    height: 48px;
+  }
+  [data-skin="ocean"] .fr-room .fr-mic {
+    width: 48px;
+  }
+  [data-skin="ocean"] .fr-room .mic-btn.fr-mic {
+    width: 48px !important;
+    height: 48px !important;
+  }
+  [data-skin="ocean"] .fr-room .fr-act,
+  [data-skin="ocean"] .fr-room .fr-end {
+    height: 44px;
+  }
+}
+
+/* ---- Narrower desktops and tablets in landscape ---- */
+@media (max-width: 1100px) {
+  [data-skin="ocean"] .fr-room .fr-top {
+    padding: 0 24px;
+  }
+  [data-skin="ocean"] .fr-room .room-grid {
+    grid-template-columns: minmax(0, 1fr) clamp(290px, 31vw, 340px);
+    gap: 16px;
+    padding-inline: 20px;
+  }
+  [data-skin="ocean"] .fr-room .oc-aria {
+    grid-template-columns: minmax(0, 1fr) clamp(190px, 23vw, 260px);
+    gap: 12px;
+    padding: 26px 28px 24px;
+    padding-inline-end: 16px;
+  }
+  [data-skin="ocean"] .fr-room .oc-aria .fr-question {
+    font-size: 30px;
+  }
+  [data-skin="ocean"] .fr-room .oc-aria .fr-question[data-size="m"] {
+    font-size: 26px;
+  }
+  [data-skin="ocean"] .fr-room .oc-aria .fr-question[data-size="s"] {
+    font-size: 22px;
+  }
+  [data-skin="ocean"] .fr-room .oc-aria .fr-question[data-size="xs"] {
+    font-size: 19px;
+  }
+  [data-skin="ocean"] .fr-room .room-dock-wrap {
+    padding-inline: 20px;
+  }
+  [data-skin="ocean"] .fr-room .fr-dock {
+    gap: 12px;
+    padding: 0 12px;
+  }
+  [data-skin="ocean"] .fr-room .fr-dock-mic {
+    gap: 12px;
+    padding-inline-end: 14px;
+  }
+  [data-skin="ocean"] .fr-room .fr-dock-actions {
+    gap: 8px;
+  }
+  [data-skin="ocean"] .fr-room .fr-act,
+  [data-skin="ocean"] .fr-room .fr-end {
+    padding: 0 14px;
+  }
+}
+
+/* ---- Tablets and phones: one compact column above a two-row dock ---- */
+@media (max-width: 900px) {
+  [data-skin="ocean"] .fr-room {
+    --fr-top-h: 60px;
+    --fr-dock-h: 150px;
+  }
+  [data-skin="ocean"] .fr-room .fr-top {
+    padding: 0 16px;
+    gap: 12px;
+  }
+  [data-skin="ocean"] .fr-room .fr-top .wordmark {
+    font-size: 21px;
+  }
+  [data-skin="ocean"] .fr-room .fr-top-end {
+    gap: 10px;
+  }
+  [data-skin="ocean"] .fr-room .fr-top-time {
+    font-size: 14px;
+  }
+  [data-skin="ocean"] .fr-room .fr-top-live {
+    padding: 5px 12px;
+    padding-inline-start: 10px;
+    font-size: 13px;
+  }
+  [data-skin="ocean"] .fr-room .room-main {
+    padding: 0 0 var(--fr-dock-h);
+  }
+
+  /* Stage on top; the self-view (portrait) beside progress and the note. */
+  [data-skin="ocean"] .fr-room .room-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.22fr);
+    grid-template-rows: none;
+    grid-template-areas:
+      "stage stage"
+      "cam progress"
+      "cam integrity"
+      "notice notice"
+      "trans trans";
+    align-content: start;
+    gap: 12px;
+    height: auto;
+    padding: 12px 12px 0;
+  }
+  [data-skin="ocean"] .fr-room .fr-stage.oc-stage,
+  [data-skin="ocean"] .fr-room .room-side {
+    display: contents;
+  }
+  [data-skin="ocean"] .fr-room .room-side > * {
+    margin: 0;
+  }
+  [data-skin="ocean"] .fr-room .oc-aria {
+    grid-area: stage;
+    grid-template-columns: minmax(0, 1fr) 104px;
+    grid-template-rows: auto;
+    grid-template-areas:
+      "top    mind"
+      "qnum   mind"
+      "q      q"
+      "hint   hint"
+      "listen listen";
+    gap: 0 12px;
+    padding: 14px 18px 16px;
+    border-radius: 22px;
+  }
+  [data-skin="ocean"] .fr-room .oc-aria-text,
+  [data-skin="ocean"] .fr-room .oc-aria-body,
+  [data-skin="ocean"] .fr-room .oc-aria-side {
+    display: contents;
+  }
+  [data-skin="ocean"] .fr-room .oc-aria .fr-stage-top {
+    grid-area: top;
+    align-self: end;
+  }
+  [data-skin="ocean"] .fr-room .oc-aria .fr-status,
+  [data-skin="ocean"] .fr-room .oc-aria .fr-status[data-tone="busy"],
+  [data-skin="ocean"] .fr-room .oc-aria .fr-status[data-tone="off"] {
+    padding: 6px 13px;
+    padding-inline-start: 11px;
+    font-size: 14px;
+  }
+  [data-skin="ocean"] .fr-room .oc-aria .fr-qnum {
+    grid-area: qnum;
+    align-self: start;
+    margin-top: 10px;
+    gap: 10px;
+    font-size: 14px;
+  }
+  [data-skin="ocean"] .fr-room .oc-aria .fr-qnum::before {
+    width: 20px;
+  }
+  [data-skin="ocean"] .fr-room .oc-aria-mind {
+    grid-area: mind;
+    width: 104px;
+    height: 104px;
+    aspect-ratio: auto;
+    min-height: 0;
+    margin-inline-end: -10px;
+  }
+  [data-skin="ocean"] .fr-room .oc-aria-id {
+    display: none;
+  }
+  [data-skin="ocean"] .fr-room .oc-aria .fr-question-wrap {
+    grid-area: q;
+    max-height: none;
+    margin-top: 6px;
+  }
+  [data-skin="ocean"] .fr-room .oc-aria .fr-question {
+    font-size: 24px;
+    line-height: 1.3;
+  }
+  [data-skin="ocean"] .fr-room .oc-aria .fr-question[data-size="m"] {
+    font-size: 21px;
+  }
+  [data-skin="ocean"] .fr-room .oc-aria .fr-question[data-size="s"] {
+    font-size: 19px;
+  }
+  [data-skin="ocean"] .fr-room .oc-aria .fr-question[data-size="xs"] {
+    font-size: 17px;
+  }
+  [data-skin="ocean"] .fr-room .oc-aria .fr-question[data-muted="true"] {
+    font-size: 19px;
+  }
+  [data-skin="ocean"] .fr-room .oc-aria .fr-hint {
+    grid-area: hint;
+    margin-top: 8px;
+    font-size: 15px;
+  }
+  [data-skin="ocean"] .fr-room .oc-aria .fr-listen {
+    grid-area: listen;
+    gap: 12px;
+    margin-top: 14px;
+    padding-top: 12px;
+    font-size: 14px;
+  }
+
+  [data-skin="ocean"] .fr-room .room-student {
+    grid-area: cam;
+    display: flex;
+    flex-direction: column;
+    min-height: 210px;
+  }
+  [data-skin="ocean"] .fr-room .room-student-body {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  [data-skin="ocean"] .fr-room .room-cam-wrap {
+    flex: 1 1 auto;
+    aspect-ratio: auto;
+    min-height: 190px;
+    max-height: none;
+    border-radius: 18px;
+  }
+  [data-skin="ocean"] .fr-room .fr-cam-pill {
+    top: 10px;
+    inset-inline-start: 10px;
+    max-width: calc(100% - 20px);
+    padding: 4px 10px;
+    font-size: 12px;
+  }
+  [data-skin="ocean"] .fr-room .fr-cam-label {
+    display: none;
+  }
+  [data-skin="ocean"] .fr-room .room-cam-fallback.room-avatar {
+    width: 60px;
+    height: 60px;
+    font-size: 22px;
+  }
+  [data-skin="ocean"] .fr-room .room-cam-warn {
+    inset-inline: 8px;
+    bottom: 8px;
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+  [data-skin="ocean"] .fr-room .room-cam-tracking {
+    font-size: 12px;
+    padding-inline: 2px;
+  }
+  [data-skin="ocean"] .fr-room .room-cam-notice {
+    grid-area: notice;
+  }
+  [data-skin="ocean"] .fr-room .fr-progress {
+    grid-area: progress;
+    align-self: start;
+    padding: 14px 16px 16px;
+    border-radius: 18px;
+  }
+  [data-skin="ocean"] .fr-room .fr-progress-title {
+    font-size: 14px;
+  }
+  [data-skin="ocean"] .fr-room .fr-progress-count {
+    font-size: 12px;
+  }
+  [data-skin="ocean"] .fr-room .fr-steps {
+    margin-top: 12px;
+  }
+  [data-skin="ocean"] .fr-room .fr-conn {
+    margin: 0 4px;
+  }
+  [data-skin="ocean"] .fr-room .fr-integrity {
+    grid-area: integrity;
+    align-self: start;
+    grid-template-columns: 18px minmax(0, 1fr);
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: 14px;
+  }
+  [data-skin="ocean"] .fr-room .fr-integrity-icon {
+    width: 18px;
+    height: 18px;
+  }
+  [data-skin="ocean"] .fr-room .fr-integrity-title {
+    font-size: 13px;
+  }
+  [data-skin="ocean"] .fr-room .fr-integrity-body {
+    font-size: 12.5px;
+    line-height: 1.5;
+  }
+  [data-skin="ocean"] .fr-room .oc-stage .fr-transcript {
+    grid-area: trans;
+    flex: none;
+    min-height: 0;
+    margin: 0;
+    padding: 0 16px;
+  }
+  [data-skin="ocean"] .fr-room .oc-stage .fr-transcript-scroll {
+    flex: none;
+    overflow: visible;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  [data-skin="ocean"] .fr-room .room-dock-wrap {
+    padding: 0 10px 10px;
+  }
+  [data-skin="ocean"] .fr-room .fr-dock {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "mic end"
+      "acts acts";
+    height: auto;
+    gap: 8px 10px;
+    padding: 10px;
+    border-radius: 20px;
+  }
+  [data-skin="ocean"] .fr-room .fr-dock-mic {
+    grid-area: mic;
+    gap: 10px;
+    padding: 0;
+    border: 0;
+    justify-self: stretch;
+  }
+  [data-skin="ocean"] .fr-room .fr-dock-end {
+    grid-area: end;
+  }
+  [data-skin="ocean"] .fr-room .fr-dock-actions {
+    grid-area: acts;
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: 8px;
+  }
+  [data-skin="ocean"] .fr-room .fr-mic {
+    width: 46px;
+    height: 46px;
+  }
+  [data-skin="ocean"] .fr-room .mic-btn.fr-mic {
+    width: 46px !important;
+    height: 46px !important;
+  }
+  [data-skin="ocean"] .fr-room .fr-mic-label {
+    font-size: 14px;
+  }
+  [data-skin="ocean"] .fr-room .fr-dock-primary {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 46px;
+    padding: 0 14px;
+    font-size: 14px;
+    justify-content: center;
+  }
+  [data-skin="ocean"] .fr-room .fr-act {
+    height: 42px;
+    padding: 0 8px;
+    gap: 6px;
+    font-size: 14px;
+    justify-content: center;
+  }
+  [data-skin="ocean"] .fr-room .fr-end {
+    height: 46px;
+    padding: 0 14px;
+    gap: 8px;
+    font-size: 14px;
+    justify-content: center;
+  }
+  [data-skin="ocean"] .fr-room .fr-act-long {
+    display: none;
+  }
+  [data-skin="ocean"] .fr-room .fr-act-short {
+    display: inline;
+  }
+  [data-skin="ocean"] .fr-room .fr-banner {
+    width: calc(100% - 4px);
+    margin-bottom: 8px;
+    padding: 14px 16px;
+  }
+  [data-skin="ocean"] .fr-room .fr-error {
+    inset-inline: 12px;
+    max-width: none;
+  }
+}
+
+/* ---- Small phones ---- */
+@media (max-width: 380px) {
+  [data-skin="ocean"] .fr-room .oc-aria {
+    grid-template-columns: minmax(0, 1fr) 88px;
+    padding-inline: 16px;
+  }
+  [data-skin="ocean"] .fr-room .oc-aria-mind {
+    width: 88px;
+    height: 88px;
+  }
+  [data-skin="ocean"] .fr-room .oc-aria .fr-question {
+    font-size: 22px;
+  }
+}

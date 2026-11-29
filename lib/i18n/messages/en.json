@@ -1278,7 +1278,7 @@
         "nextDue": "Next due date",
         "noDue": "Nothing due soon",
         "talks": "{count, plural, one {conversation with Aria} other {conversations with Aria}}",
-        "talksMinutes": "{minutes} minutes in total"
+        "talksMinutes": "{minutes} min"
       },
       "practice": {
         "eyebrow": "Self practice",
@@ -1326,6 +1326,79 @@
         "noDate": "No due date"
       }
     },
-    "loading": "Loading…"
+    "loading": "Loading…",
+    "journey": {
+      "upload": {
+        "fileReady": "Uploaded. You're ready to continue."
+      },
+      "self": {
+        "howTitle": "How it works",
+        "how1Body": "Lecture notes, a draft or a paper you read. Unfinished documents work too.",
+        "how2Body": "A short voice conversation about what's in the document. Take your time to think.",
+        "how3Body": "A personal summary: what's already clear to you and what to strengthen."
+      },
+      "processing": {
+        "leave": "No need to wait here. You can close this page and come back whenever you like; your conversation will be waiting on your dashboard.",
+        "readyTitle": "Your conversation is ready.",
+        "readyLead": "Moving on to the overview…"
+      }
+    },
+    "report": {
+      "lead": {
+        "ready": "Thank you for the conversation. Here is what came out of it: what worked well, and where you can go deeper next.",
+        "scoring": "Thank you for the conversation. Your feedback is being written now and will appear here in about a minute.",
+        "saved": "Thank you for the conversation. It is saved, and you do not need to repeat it."
+      },
+      "topicsLabel": "Topics discussed",
+      "statusLabel": "Where your conversation stands",
+      "status": {
+        "saved": "Conversation saved",
+        "ready": "Feedback ready",
+        "scoring": "Feedback on its way",
+        "slow": "Feedback is taking a little longer",
+        "failed": "No automatic feedback",
+        "lecturer": "Shared with your lecturer",
+        "personal": "Private practice, only you can see it"
+      },
+      "keepTitle": "What worked well",
+      "keepSub": "Strengths worth keeping",
+      "growTitle": "Where to go deeper",
+      "growSub": "Opportunities to understand your work more deeply",
+      "nextTitle": "Next steps",
+      "rubricTitle": "Your understanding",
+      "rubricSub": "Four criteria, each out of 5",
+      "legendKeep": "Strength",
+      "legendGrow": "Room to grow",
+      "overall": "Overall score",
+      "quotesTitle": "In your own words",
+      "wait": {
+        "title": "Writing your feedback",
+        "failedTitle": "The feedback was not generated automatically",
+        "coming": "What will appear here",
+        "item": {
+          "keep": "What worked well in your answers",
+          "grow": "Where to go deeper, with next steps",
+          "rubric": "Your understanding across four criteria",
+          "quotes": "Quotes from your answers"
+        }
+      }
+    },
+    "student": {
+      "history": {
+        "minutesLabel": "{count, plural, one {minute with Aria} other {minutes with Aria}}"
+      },
+      "profile": {
+        "subtitle": "Your Podtask account, in one place."
+      },
+      "login": {
+        "brandLine": "Learn it deeply, in conversation.",
+        "brandSub": "Aria reads your work and talks it through with you, one question at a time, until it is truly yours.",
+        "lecturerLine": "Hear how your students think.",
+        "lecturerSub": "One conversation shows what was truly understood: transcript, rubric feedback and integrity signals, in one transparent place.",
+        "lecturerStep1": "Publish an assignment",
+        "lecturerStep2": "Students talk with Aria",
+        "lecturerStep3": "Review and approve"
+      }
+    }
   }
 }

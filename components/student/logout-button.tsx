@@ -6,7 +6,16 @@ import { createClient } from "@/lib/supabase/client";
 import { clearCachedProfileInitial } from "@/lib/student/profile-initial";
 import { MOCK_MODE } from "@/lib/env";
 
-export function LogoutButton({ label, icon }: { label: string; icon?: ReactNode }) {
+export function LogoutButton({
+  label,
+  icon,
+  className = "btn btn-secondary",
+}: {
+  label: string;
+  icon?: ReactNode;
+  /** Button classes; the Ocean profile passes a quiet variant. */
+  className?: string;
+}) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
 
@@ -27,7 +36,7 @@ export function LogoutButton({ label, icon }: { label: string; icon?: ReactNode 
   return (
     <button
       type="button"
-      className="btn btn-secondary"
+      className={className}
       onClick={() => void handleLogout()}
       disabled={pending}
     >

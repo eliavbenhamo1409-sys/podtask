@@ -8,6 +8,7 @@ import {
   ShieldIcon,
   SparkIcon,
 } from "@/components/podtask/icons";
+import { CheckBadge } from "@/components/podtask/check-badge";
 import { ReviewPanel } from "@/components/lecturer/review-panel";
 import { IntegritySignals } from "@/components/lecturer/integrity-signals";
 import { AnswerCards } from "@/components/lecturer/answer-cards";
@@ -15,6 +16,7 @@ import { buildExamModel } from "@/lib/lecturer/exam-integrity";
 import type { LecturerInterviewReport } from "@/lib/lecturer/types";
 import { isHostDirective } from "@/lib/realtime/host-directives";
 import { formatTime } from "@/lib/utils";
+import { getSkin } from "@/lib/theme/server";
 import { ForestTabs } from "./tabs";
 import { ForestTranscript } from "./transcript";
 import { REVIEW_PILL } from "./util";
@@ -51,35 +53,95 @@ export async function ForestInterview({ data, locale }: ForestInterviewProps) {
       .filter((m) => m.speaker === "student" && m.planQuestionId && !isHostDirective(m.content))
       .map((m) => m.planQuestionId),
   ).size;
+  const ocean = (await getSkin()) === "ocean";
+  const pillIcon =
+    pill.tone === "amber" ? (
+      <ClockIcon size={15} strokeWidth={2} aria-hidden />
+    ) : pill.tone === "ok" ? (
+      ocean ? (
+        <CheckBadge size={18} />
+      ) : (
+        <CheckIcon size={14} strokeWidth={2.4} aria-hidden />
+      )
+    ) : null;
+  const meta = [
+    data.assignment.courseName,
+    data.interview.completedAt
+      ? f("completedOn", { date: dateFmt.format(new Date(data.interview.completedAt)) })
+      : null,
+    data.interview.durationSeconds ? f("lengthN", { time: formatTime(data.interview.durationSeconds) }) : null,
+    f("answeredN", { n: answered, total: data.questions.length }),
+  ].filter((x): x is string => Boolean(x));
 
   return (
     <div className="lxf-page lxf-page-review">
-      <header className="lxf-head">
-        <div className="lxf-head-text">
-          <div className="lxf-title-row">
-            <h1 className="lxf-title">{f("reviewPageTitle", { name: data.student.fullName })}</h1>
-            <span className="lxf-pill" data-tone={pill.tone}>
-              {pill.tone === "amber" ? (
-                <ClockIcon size={15} strokeWidth={2} aria-hidden />
-              ) : pill.tone === "ok" ? (
-                <CheckIcon size={14} strokeWidth={2.4} aria-hidden />
-              ) : null}
-              {t(pill.key)}
-            </span>
+      {ocean ? (
+        /* Report header: who and what, the review state, and the automatic
+           score with its one honest caveat. */
+        <header className="lxo-report">
+          <div className="lxo-report-main">
+            <div className="lxo-report-text">
+              <span className="lxf-pill" data-tone={pill.tone}>
+                {pillIcon}
+                {t(pill.key)}
+              </span>
+              <h1 className="lxo-report-name">
+                <span className="sr-only">{f("reviewPageTitle", { name: "" }).trim()} </span>
+                {data.student.fullName}
+              </h1>
+              <p className="lxo-report-kicker">{data.assignment.title}</p>
+              <ul className="lxo-report-meta">
+                {meta.map((m) => (
+                  <li key={m}>{m}</li>
+                ))}
+              </ul>
+            </div>
+            {report ? (
+              <div className="lxo-score">
+                <span className="lxo-score-label">
+                  <SparkIcon size={15} strokeWidth={1.8} aria-hidden />
+                  {f("autoScore")}
+                </span>
+                <span className="lxo-score-num serif-num">
+                  {report.overallScore !== null ? (
+                    <>
+                      <bdi>{report.overallScore}</bdi>
+                      <span className="lxo-score-of">/ 100</span>
+                    </>
+                  ) : (
+                    "–"
+                  )}
+                </span>
+                {report.overallLevel ? <span className="chip-sand">{t(LEVEL_KEY[report.overallLevel])}</span> : null}
+                <p className="lxo-score-note">{f("autoScoreNote")}</p>
+              </div>
+            ) : null}
           </div>
-          <p className="lxf-sub lxf-sub-strong">{data.assignment.title}</p>
-          <ul className="lxf-meta lxf-meta-lg">
-            <li>{data.assignment.courseName}</li>
-            {data.interview.completedAt ? (
-              <li>{f("completedOn", { date: dateFmt.format(new Date(data.interview.completedAt)) })}</li>
-            ) : null}
-            {data.interview.durationSeconds ? (
-              <li>{f("lengthN", { time: formatTime(data.interview.durationSeconds) })}</li>
-            ) : null}
-            <li>{f("answeredN", { n: answered, total: data.questions.length })}</li>
-          </ul>
-        </div>
-      </header>
+        </header>
+      ) : (
+        <header className="lxf-head">
+          <div className="lxf-head-text">
+            <div className="lxf-title-row">
+              <h1 className="lxf-title">{f("reviewPageTitle", { name: data.student.fullName })}</h1>
+              <span className="lxf-pill" data-tone={pill.tone}>
+                {pillIcon}
+                {t(pill.key)}
+              </span>
+            </div>
+            <p className="lxf-sub lxf-sub-strong">{data.assignment.title}</p>
+            <ul className="lxf-meta lxf-meta-lg">
+              <li>{data.assignment.courseName}</li>
+              {data.interview.completedAt ? (
+                <li>{f("completedOn", { date: dateFmt.format(new Date(data.interview.completedAt)) })}</li>
+              ) : null}
+              {data.interview.durationSeconds ? (
+                <li>{f("lengthN", { time: formatTime(data.interview.durationSeconds) })}</li>
+              ) : null}
+              <li>{f("answeredN", { n: answered, total: data.questions.length })}</li>
+            </ul>
+          </div>
+        </header>
+      )}
 
       <div className="lxf-review-grid">
         <div className="lxf-review-main">
@@ -201,28 +263,30 @@ export async function ForestInterview({ data, locale }: ForestInterviewProps) {
               <p className="lxf-grade-empty">{t("lecturer.noReport")}</p>
             ) : (
               <>
-                <div className="lxf-auto">
-                  <div className="lxf-auto-label">
-                    <SparkIcon size={15} strokeWidth={1.8} aria-hidden />
-                    {f("autoScore")}
+                {ocean ? null : (
+                  <div className="lxf-auto">
+                    <div className="lxf-auto-label">
+                      <SparkIcon size={15} strokeWidth={1.8} aria-hidden />
+                      {f("autoScore")}
+                    </div>
+                    <div className="lxf-auto-row">
+                      <span className="lxf-auto-score">
+                        {report.overallScore !== null ? (
+                          <>
+                            <bdi>{report.overallScore}</bdi>
+                            <span className="lxf-auto-of">/ 100</span>
+                          </>
+                        ) : (
+                          <span className="lxf-auto-of">–</span>
+                        )}
+                      </span>
+                      {report.overallLevel ? (
+                        <span className="lxf-auto-level">{t(LEVEL_KEY[report.overallLevel])}</span>
+                      ) : null}
+                    </div>
+                    <p className="lxf-auto-note">{f("autoScoreNote")}</p>
                   </div>
-                  <div className="lxf-auto-row">
-                    <span className="lxf-auto-score">
-                      {report.overallScore !== null ? (
-                        <>
-                          <bdi>{report.overallScore}</bdi>
-                          <span className="lxf-auto-of">/ 100</span>
-                        </>
-                      ) : (
-                        <span className="lxf-auto-of">–</span>
-                      )}
-                    </span>
-                    {report.overallLevel ? (
-                      <span className="lxf-auto-level">{t(LEVEL_KEY[report.overallLevel])}</span>
-                    ) : null}
-                  </div>
-                  <p className="lxf-auto-note">{f("autoScoreNote")}</p>
-                </div>
+                )}
                 {report.rubric ? (
                   <div className="lxf-criteria">
                     <h3 className="lxf-mini-title">{f("criteriaTitle")}</h3>

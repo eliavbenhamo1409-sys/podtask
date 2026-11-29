@@ -9,7 +9,7 @@ import { Steps } from "@/components/podtask/steps";
 import { GlowOrb } from "@/components/podtask/glow-orb";
 import { AlertIcon, CheckIcon, FileTextIcon } from "@/components/podtask/icons";
 import { JourneySteps } from "@/components/student/journey-steps";
-import { useTheme } from "@/components/providers/theme-provider";
+import { useOcean, useTheme } from "@/components/providers/theme-provider";
 import { formatBytes } from "@/lib/utils";
 import {
   observeSubmissionProcessing,
@@ -19,6 +19,7 @@ import {
   processingStepFor,
   type SubmissionStatus,
 } from "@/lib/student/status";
+import { OceanProcessing } from "./ocean-processing";
 
 interface ProcessingClientProps {
   submissionId: string;
@@ -49,6 +50,8 @@ export function ProcessingClient({ submissionId }: ProcessingClientProps) {
   const [step, setStep] = useState(0);
   const [errored, setErrored] = useState(false);
   const { theme } = useTheme();
+  // Ocean (DESIGN.md) swaps the forest view for Aria's stage; same data.
+  const ocean = useOcean();
   // Name and size of the uploaded file, shown by the forest layout only.
   const [doc, setDoc] = useState<{ name: string; size: number } | null>(null);
 
@@ -98,6 +101,10 @@ export function ProcessingClient({ submissionId }: ProcessingClientProps) {
     t("processing.stepsQuestions"),
     t("processing.stepsStudio"),
   ];
+
+  if (theme === "forest" && ocean) {
+    return <OceanProcessing status={status} stepIdx={stepIdx} errored={errored} doc={doc} />;
+  }
 
   if (theme === "forest") {
     return (

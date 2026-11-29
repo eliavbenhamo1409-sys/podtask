@@ -7,7 +7,7 @@ import { WhatHappensNextCard } from "@/components/student/what-happens-next-card
 import { Link } from "@/lib/i18n/navigation";
 import { BackIcon } from "@/components/podtask/icons";
 import { getAssignmentById } from "@/lib/student/student-service-server";
-import { getTheme } from "@/lib/theme/server";
+import { getSkin, getTheme } from "@/lib/theme/server";
 
 interface AssignmentDetailsPageProps {
   params: Promise<{ locale: string; assignmentId: string }>;
@@ -35,6 +35,8 @@ export default async function AssignmentDetailsPage({
   const uploadHref = `/student/assignments/${assignment.id}/upload`;
 
   if ((await getTheme()) === "forest") {
+    // Ocean (DESIGN.md) repeats the upload action under the header on phones.
+    const ocean = (await getSkin()) === "ocean";
     return (
       <StudentAppShell>
         <div className="page jr-page jr-details">
@@ -45,7 +47,10 @@ export default async function AssignmentDetailsPage({
             {t("forestJourney.back.dashboard")}
           </Link>
           <div className="jr-details-grid">
-            <AssignmentDetailsCard assignment={assignment} />
+            <AssignmentDetailsCard
+              assignment={assignment}
+              uploadHref={ocean ? uploadHref : undefined}
+            />
             <WhatHappensNextCard
               uploadHref={uploadHref}
               minutes={assignment.estimatedInterviewMinutes}

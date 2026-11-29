@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/lib/i18n/navigation";
+import { useOcean } from "@/components/providers/theme-provider";
+import { CheckBadge } from "@/components/podtask/check-badge";
 import { saveReview } from "@/lib/lecturer/lecturer-service";
 import type { ReviewStatus } from "@/lib/lecturer/types";
 
@@ -28,6 +30,7 @@ const KEY: Record<ReviewStatus, string> = {
 export function ReviewPanel({ interviewId, initial }: ReviewPanelProps) {
   const t = useTranslations();
   const router = useRouter();
+  const ocean = useOcean();
   const [status, setStatus] = useState<ReviewStatus>(initial?.status ?? "unreviewed");
   const [followUp, setFollowUp] = useState(initial?.followUpRequested ?? false);
   const [note, setNote] = useState(initial?.note ?? "");
@@ -79,7 +82,16 @@ export function ReviewPanel({ interviewId, initial }: ReviewPanelProps) {
         </div>
       ) : null}
       <div className="row" style={{ gap: 12, marginTop: 14, justifyContent: "flex-end", alignItems: "center" }}>
-        {saved ? <span className="text-muted" style={{ fontSize: 13 }}>{t("lecturer.saved")}</span> : null}
+        {saved ? (
+          ocean ? (
+            <span className="lxo-saved">
+              <CheckBadge size={20} />
+              {t("lecturer.saved")}
+            </span>
+          ) : (
+            <span className="text-muted" style={{ fontSize: 13 }}>{t("lecturer.saved")}</span>
+          )
+        ) : null}
         <button type="button" className="btn btn-primary" onClick={() => void save()} disabled={pending}>
           {t("lecturer.save")}
         </button>

@@ -6,10 +6,12 @@ import {
   FileTextIcon,
   UsersIcon,
 } from "@/components/podtask/icons";
+import { CheckBadge } from "@/components/podtask/check-badge";
 import { AddStudentsForm } from "@/components/lecturer/add-students-form";
 import { AssignmentStatusControl } from "@/components/lecturer/assignment-status-control";
 import type { LecturerAssignmentDetail } from "@/lib/lecturer/types";
 import { formatTime } from "@/lib/utils";
+import { getSkin } from "@/lib/theme/server";
 import { RowLink, Stat, StatusDot } from "./dashboard";
 import { ASSIGNMENT_STATUS_KEY, ASSIGNMENT_TONE, initialsOf, studentState } from "./util";
 
@@ -32,6 +34,7 @@ export async function ForestAssignment({ detail, locale }: ForestAssignmentProps
   const a = detail.assignment;
   const dateFmt = new Intl.DateTimeFormat(locale, { dateStyle: "medium" });
   const dateTimeFmt = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });
+  const ocean = (await getSkin()) === "ocean";
   const cameraLabel =
     a.integrity.camera === "off"
       ? t("lecturer.cameraOff")
@@ -76,7 +79,12 @@ export async function ForestAssignment({ detail, locale }: ForestAssignmentProps
 
       <ul className="lxf-stats" aria-label={f("statsLabel")}>
         <Stat icon={<UsersIcon size={26} strokeWidth={1.5} />} value={a.invited} label={f("statInvited")} />
-        <Stat icon={<CheckIcon size={20} strokeWidth={2} />} value={a.completed} label={f("statInterviewed")} tone="ok" />
+        <Stat
+          icon={ocean ? <CheckBadge size={30} /> : <CheckIcon size={20} strokeWidth={2} />}
+          value={a.completed}
+          label={f("statInterviewed")}
+          tone="ok"
+        />
         <Stat icon={<FileTextIcon size={26} strokeWidth={1.5} />} value={a.pending} label={f("statNotYet")} />
         <Stat
           icon={<ClockIcon size={25} strokeWidth={1.5} />}
@@ -114,7 +122,12 @@ export async function ForestAssignment({ detail, locale }: ForestAssignmentProps
       <section className="lxf-card" aria-labelledby="lxf-students-title">
         <div className="lxf-card-head">
           <h2 className="lxf-card-title" id="lxf-students-title">
-            {t("lecturer.studentsTitle")} <span className="lxf-count">({detail.students.length})</span>
+            {t("lecturer.studentsTitle")}{" "}
+            {ocean ? (
+              <span className="lxo-count">{detail.students.length}</span>
+            ) : (
+              <span className="lxf-count">({detail.students.length})</span>
+            )}
           </h2>
         </div>
         {detail.students.length === 0 ? (
@@ -139,6 +152,17 @@ export async function ForestAssignment({ detail, locale }: ForestAssignmentProps
                 {detail.students.map((s) => {
                   const state = studentState(s);
                   const done = s.interviewStatus === "completed";
+                  // Ocean: a finished interview carries the yellow check, "in
+                  // the interview now" reads as live (teal) rather than as an
+                  // error, and "ready" is teal like on the student home (sand
+                  // stays for what waits on the lecturer).
+                  const tone = !ocean
+                    ? state.tone
+                    : s.interviewStatus === "in_progress"
+                      ? "info"
+                      : state.key === "lecturer.stReady"
+                        ? "ok"
+                        : state.tone;
                   return (
                     <tr key={s.studentId}>
                       <td className="lxf-td-main">
@@ -156,7 +180,9 @@ export async function ForestAssignment({ detail, locale }: ForestAssignmentProps
                         </span>
                       </td>
                       <td data-label={f("colState")}>
-                        <StatusDot tone={state.tone}>{t(state.key)}</StatusDot>
+                        <StatusDot tone={tone} check={ocean && done}>
+                          {t(state.key)}
+                        </StatusDot>
                       </td>
                       <td data-label={f("colInterviewed")}>
                         {s.completedAt ? (
@@ -185,7 +211,13 @@ export async function ForestAssignment({ detail, locale }: ForestAssignmentProps
                       <td data-label={t("lecturer.colReview")}>
                         {done ? (
                           <span className="lxf-stack">
-                            <span>{t(REVIEW_KEY[s.reviewStatus])}</span>
+                            {ocean && s.reviewStatus === "reviewed" ? (
+                              <StatusDot tone="ok" check>
+                                {t(REVIEW_KEY[s.reviewStatus])}
+                              </StatusDot>
+                            ) : (
+                              <span>{t(REVIEW_KEY[s.reviewStatus])}</span>
+                            )}
                             {s.followUpRequested ? (
                               <span className="lxf-td-sub">{t("lecturer.followUpShort")}</span>
                             ) : null}

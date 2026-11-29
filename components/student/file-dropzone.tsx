@@ -4,6 +4,7 @@ import { useCallback, useState, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { motion, AnimatePresence } from "framer-motion";
 import { Chip } from "@/components/podtask/chip";
+import { CheckBadge } from "@/components/podtask/check-badge";
 import {
   DocIcon,
   FileTextIcon,
@@ -12,7 +13,7 @@ import {
   UploadIcon,
   XIcon,
 } from "@/components/podtask/icons";
-import { useTheme } from "@/components/providers/theme-provider";
+import { useOcean, useTheme } from "@/components/providers/theme-provider";
 import { cn, formatBytes } from "@/lib/utils";
 
 const MAX_BYTES = 25 * 1024 * 1024;
@@ -46,6 +47,8 @@ export function FileDropzone({
   const t = useTranslations();
   const { theme } = useTheme();
   const forest = theme === "forest";
+  // Ocean (DESIGN.md) restyles the forest markup; only its inner parts differ.
+  const ocean = useOcean();
   const [drag, setDrag] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -77,6 +80,7 @@ export function FileDropzone({
         progress={progress}
         uploading={uploading}
         onRemove={() => onFile(null)}
+        ocean={ocean}
       />
     );
   }
@@ -176,7 +180,9 @@ export function FileDropzone({
         role="button"
         tabIndex={0}
         aria-label={
-          forest
+          forest && ocean
+            ? `${t("forestJourney.upload.drop")}, ${t("forestJourney.upload.choose")}. ${t("forestJourney.upload.hint")}`
+            : forest
             ? `${t("forestJourney.upload.drop")}, ${t("forestJourney.upload.choose")}`
             : `${t("upload.dropHere")}, ${t("upload.orClick")}`
         }
@@ -198,7 +204,24 @@ export function FileDropzone({
           handleFile(e.dataTransfer.files[0]);
         }}
       >
-        {forest ? (
+        {forest && ocean ? (
+          <>
+            <span className="oj-dz-icon" aria-hidden>
+              <FileUpIcon size={30} />
+            </span>
+            <div className="jr-dz-title">{t("forestJourney.upload.drop")}</div>
+            {/* Visual only: the whole zone is the control and opens the picker. */}
+            <span className="btn btn-primary jr-dz-btn" aria-hidden>
+              {t("forestJourney.upload.choose")}
+            </span>
+            <div className="oj-dz-formats" aria-hidden>
+              <span className="oj-dz-format">PDF</span>
+              <span className="oj-dz-format">DOCX</span>
+              <span className="oj-dz-format">TXT</span>
+              <span className="oj-dz-size">{t("upload.maxSize")}</span>
+            </div>
+          </>
+        ) : forest ? (
           <>
             <FileUpIcon size={40} className="jr-dz-icon" aria-hidden />
             <div className="jr-dz-title">{t("forestJourney.upload.drop")}</div>
@@ -311,26 +334,32 @@ function ForestSelectedFile({
   progress,
   uploading,
   onRemove,
+  ocean = false,
 }: {
   selected: SelectedFile;
   progress: number;
   uploading: boolean;
   onRemove: () => void;
+  /** Ocean: a file tile with its extension and the yellow check when uploaded. */
+  ocean?: boolean;
 }) {
   const t = useTranslations();
   const done = progress >= 100;
+  const ext = ocean ? /\.([a-z0-9]{1,4})$/i.exec(selected.name)?.[1]?.toUpperCase() : undefined;
   return (
     <motion.div
       layout
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      className="jr-file"
+      className={cn("jr-file", ocean && "oj-file")}
+      data-done={ocean && done ? "true" : undefined}
       role="status"
       aria-live="polite"
       aria-busy={!done}
     >
       <span className="jr-file-icon" aria-hidden>
-        <FileTextIcon size={30} />
+        <FileTextIcon size={ocean ? 24 : 30} />
+        {ext ? <span className="oj-file-ext">{ext}</span> : null}
       </span>
       <div className="jr-file-meta">
         <div className="jr-file-name">
@@ -338,13 +367,21 @@ function ForestSelectedFile({
         </div>
         <div className="jr-file-sub">
           {done ? (
-            <bdi>{formatBytes(selected.size)}</bdi>
+            ocean ? (
+              <>
+                <bdi className="mono">{formatBytes(selected.size)}</bdi>
+                <span aria-hidden> · </span>
+                <span className="oj-file-ready">{t("ocean.journey.upload.fileReady")}</span>
+              </>
+            ) : (
+              <bdi>{formatBytes(selected.size)}</bdi>
+            )
           ) : (
             t("forestJourney.upload.uploading", { percent: progress })
           )}
         </div>
       </div>
-      <UploadRing progress={progress} label={t("status.uploading")} forest />
+      <UploadRing progress={progress} label={t("status.uploading")} forest ocean={ocean} />
       <span className="jr-file-sep" aria-hidden />
       <button
         type="button"
@@ -366,13 +403,49 @@ function UploadRing({
   progress,
   label,
   forest = false,
+  ocean = false,
 }: {
   progress: number;
   label: string;
   forest?: boolean;
+  /** Ocean: the ring closes into the yellow check (DESIGN.md §3). */
+  ocean?: boolean;
 }) {
   const done = progress >= 100;
   const tone = forest ? "rgb(var(--ok))" : "rgb(var(--ink))";
+  if (ocean) {
+    return (
+      <div
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={progress}
+        aria-label={label}
+        className="oj-ring"
+        data-done={done ? "true" : undefined}
+      >
+        {done ? (
+          <CheckBadge size={32} className="oj-ring-check" />
+        ) : (
+          <svg width={32} height={32} viewBox="0 0 32 32" aria-hidden className="oj-ring-svg">
+            <circle cx={16} cy={16} r={RING_R} fill="none" stroke="rgb(var(--line))" strokeWidth={2.5} />
+            <circle
+              cx={16}
+              cy={16}
+              r={RING_R}
+              fill="none"
+              stroke="rgb(var(--cyan))"
+              strokeWidth={2.5}
+              strokeLinecap="round"
+              strokeDasharray={RING_C}
+              strokeDashoffset={RING_C * (1 - Math.min(progress, 100) / 100)}
+              style={{ transition: "stroke-dashoffset .15s" }}
+            />
+          </svg>
+        )}
+      </div>
+    );
+  }
   return (
     <div
       role="progressbar"
@@ -459,6 +532,8 @@ function UploadRing({
  */
 export function ForestUploadGuide({ variant }: { variant: "assignment" | "self" }) {
   const tf = useTranslations("forestJourney.upload");
+  const ocean = useOcean();
+  if (ocean && variant === "self") return <OceanSelfGuide />;
   const tip = variant === "self" ? "selfTip" : "tip";
   const privacy = variant === "self" ? "selfPrivacy" : "privacy";
   return (
@@ -484,6 +559,51 @@ export function ForestUploadGuide({ variant }: { variant: "assignment" | "self" 
         <div>
           <div className="jr-privacy-title">{tf(`${privacy}Title`)}</div>
           <p>{tf(`${privacy}Body`)}</p>
+        </div>
+      </div>
+    </aside>
+  );
+}
+
+/**
+ * Ocean, self practice: how a practice session works (upload, talk, feedback
+ * with the yellow check), one practical tip and who sees the document.
+ */
+function OceanSelfGuide() {
+  const tf = useTranslations("forestJourney.upload");
+  const th = useTranslations("ocean.home.practice");
+  const to = useTranslations("ocean.journey.self");
+  return (
+    <aside className="jr-guide oj-guide" aria-labelledby="jr-guide-title">
+      <h2 id="jr-guide-title" className="jr-guide-title">
+        {to("howTitle")}
+      </h2>
+      <ol className="jr-numbered oj-how">
+        {([1, 2, 3] as const).map((n) => (
+          <li key={n}>
+            {n === 3 ? (
+              <CheckBadge size={32} className="oj-how-check" />
+            ) : (
+              <span className="jr-num" aria-hidden>
+                {n}
+              </span>
+            )}
+            <div>
+              <div className="jr-num-title">{th(`step${n}`)}</div>
+              <p>{to(`how${n}Body`)}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+      <div className="oj-tip">
+        <div className="oj-tip-title">{tf("selfTip2Title")}</div>
+        <p>{tf("selfTip2Body")}</p>
+      </div>
+      <div className="jr-privacy">
+        <ShieldIcon size={24} aria-hidden />
+        <div>
+          <div className="jr-privacy-title">{tf("selfPrivacyTitle")}</div>
+          <p>{tf("selfPrivacyBody")}</p>
         </div>
       </div>
     </aside>

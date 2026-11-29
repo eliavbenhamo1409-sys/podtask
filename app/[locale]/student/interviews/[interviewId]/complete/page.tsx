@@ -9,12 +9,12 @@ import {
   getReportForInterview,
   getStudentProfile,
 } from "@/lib/student/student-service-server";
-import { formatTime } from "@/lib/utils";
+import { formatTime, formatDotDate } from "@/lib/utils";
 import { isUsernameEmail } from "@/lib/auth/username";
 import { ScoreCard } from "./score-card";
 import { PrintButton } from "@/components/student/print-button";
 import { ConfettiBurst } from "@/components/podtask/confetti-burst";
-import { getTheme } from "@/lib/theme/server";
+import { getSkin, getTheme } from "@/lib/theme/server";
 import { isPersonalCourseCode } from "@/lib/integrity/settings";
 
 interface CompletePageProps {
@@ -35,10 +35,11 @@ export default async function CompletePage({ params }: CompletePageProps) {
   const data = await getInterviewWithAssignment(interviewId);
   if (!data) notFound();
 
-  const [profile, report, theme] = await Promise.all([
+  const [profile, report, theme, skin] = await Promise.all([
     getStudentProfile(),
     getReportForInterview(interviewId),
     getTheme(),
+    getSkin(),
   ]);
 
   if (theme === "forest") {
@@ -58,6 +59,18 @@ export default async function CompletePage({ params }: CompletePageProps) {
                 )
               : t("complete.justNow"),
             personal: isPersonalCourseCode(data.assignment.courseCode),
+            // Ocean header only (DESIGN.md): course, topics, a mono date.
+            ...(skin === "ocean"
+              ? {
+                  courseName: data.assignment.courseName,
+                  topics: data.interview.topics?.length
+                    ? data.interview.topics
+                    : data.assignment.topics,
+                  dateMono: data.interview.completedAt
+                    ? (formatDotDate(data.interview.completedAt) ?? undefined)
+                    : undefined,
+                }
+              : {}),
           }}
         />
       </StudentAppShell>

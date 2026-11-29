@@ -1,11 +1,16 @@
 /**
- * Hook-free presentational pieces of the live interview room, split out of
+ * Presentational pieces of the live interview room, split out of
  * `interview-client.tsx` so the room component is only the stateful part.
  * Styling lives under "Interview room" in `styles/globals.css`; everything
- * here just maps props to data-attributes and CSS variables.
+ * here just maps props to data-attributes and CSS variables. The only hook
+ * is `useOcean()` (a context read) in the forest pieces, which pick the
+ * Ocean markup for opted-in browsers (DESIGN.md, styles/themes/ocean/room.css).
  */
 import type { CSSProperties, ReactNode, Ref } from "react";
 import { GlowOrb, type OrbState } from "@/components/podtask/glow-orb";
+import { NeuralMind, type MindState } from "@/components/podtask/neural-mind";
+import { CheckBadge } from "@/components/podtask/check-badge";
+import { useOcean } from "@/components/providers/theme-provider";
 import {
   AlertIcon,
   CheckIcon,
@@ -338,10 +343,74 @@ function textSize(text: string): "l" | "m" | "s" | "xs" {
   return "xs";
 }
 
+interface ForestTranscriptData {
+  title: string;
+  open: boolean;
+  onToggle: () => void;
+  lines: ForestLine[];
+  empty: string;
+  hostName: string;
+  hostInitial: string;
+  label: string;
+}
+
+/** Live sessions only: the collapsible list of Aria's earlier lines. */
+function ForestTranscript({
+  transcript,
+  transcriptRef,
+  textDir,
+}: {
+  transcript: ForestTranscriptData;
+  transcriptRef?: Ref<HTMLDivElement>;
+  textDir?: "rtl" | "ltr" | "auto";
+}) {
+  return (
+    <div className="fr-transcript" data-open={transcript.open ? "true" : undefined}>
+      <button
+        type="button"
+        className="fr-transcript-toggle"
+        aria-expanded={transcript.open}
+        aria-controls="fr-transcript-list"
+        onClick={transcript.onToggle}
+      >
+        <span>{transcript.title}</span>
+        <ChevronIcon size={18} aria-hidden />
+      </button>
+      <div
+        id="fr-transcript-list"
+        ref={transcriptRef}
+        className="fr-transcript-scroll"
+        hidden={!transcript.open}
+        dir={textDir}
+        aria-label={transcript.label}
+      >
+        {transcript.lines.length === 0 ? (
+          <div className="fr-transcript-empty">{transcript.empty}</div>
+        ) : (
+          transcript.lines.map((line) => (
+            <div key={line.id} className="fr-line">
+              <span className="fr-line-avatar" aria-hidden>
+                {transcript.hostInitial}
+              </span>
+              <div className="fr-line-body">
+                <div className="fr-line-name">{transcript.hostName}</div>
+                <div className="fr-line-text">{line.text}</div>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+    </div>
+  );
+}
+
 /**
  * The question column: Aria's state, the question number, the question on
  * the table in large type (her latest words before the first question), the
  * student's mic line and, in live sessions, the list of her lines.
+ *
+ * Ocean skin: the same pieces sit on a navy "Aria stage" panel next to the
+ * neural mind, which follows her state and, in live sessions, her voice.
  */
 export function ForestStage({
   status,
@@ -358,6 +427,11 @@ export function ForestStage({
   bars,
   transcript,
   transcriptRef,
+  mindState,
+  mindLevel,
+  hostName,
+  hostRole,
+  stageLabel,
 }: {
   status: string;
   statusTone: ForestTone;
@@ -374,19 +448,74 @@ export function ForestStage({
   listenTone: ForestTone;
   bars: ReactNode;
   /** Live sessions only: the collapsible list of earlier host lines. */
-  transcript?: {
-    title: string;
-    open: boolean;
-    onToggle: () => void;
-    lines: ForestLine[];
-    empty: string;
-    hostName: string;
-    hostInitial: string;
-    label: string;
-  };
+  transcript?: ForestTranscriptData;
   /** The auto-scrolled list element (live captions). */
   transcriptRef?: Ref<HTMLDivElement>;
+  /** Ocean only: Aria's state for the neural mind (the host orb state). */
+  mindState?: MindState;
+  /** Ocean only: live host audio level; omit in the mock driver. */
+  mindLevel?: number;
+  /** Ocean only: the name and role under the mind. */
+  hostName?: string;
+  hostRole?: string;
+  /** Ocean only: accessible name of the stage panel. */
+  stageLabel?: string;
 }) {
+  const ocean = useOcean();
+  if (ocean) {
+    return (
+      <div className="fr-stage oc-stage" data-transcript={transcript ? "true" : undefined}>
+        <section className="oc-aria" data-state={mindState ?? "idle"} aria-label={stageLabel}>
+          <div className="oc-aria-text">
+            <div className="fr-stage-top">
+              <span className="fr-status" data-tone={statusTone}>
+                <span className="fr-dot" aria-hidden />
+                {status}
+              </span>
+              {extraChip}
+            </div>
+            <div className="oc-aria-body">
+              <div className="fr-qnum">{questionLabel}</div>
+              <div className="fr-question-wrap">
+                <p
+                  className="fr-question"
+                  data-size={textSize(text)}
+                  data-muted={textMuted ? "true" : undefined}
+                  data-question={textIsQuestion ? "true" : undefined}
+                  dir={textDir}
+                >
+                  {text}
+                </p>
+              </div>
+              <p className="fr-hint">{hint}</p>
+            </div>
+            <div className="fr-listen" data-tone={listenTone}>
+              <span className="fr-listen-label">{listenLabel}</span>
+              {bars}
+            </div>
+          </div>
+          <div className="oc-aria-side">
+            <div className="oc-aria-mind">
+              <NeuralMind stage tone="night" state={mindState ?? "idle"} level={mindLevel} />
+            </div>
+            {hostName ? (
+              <div className="oc-aria-id" aria-hidden>
+                <span className="oc-aria-name">{hostName}</span>
+                {hostRole ? <span className="oc-aria-role">{hostRole}</span> : null}
+              </div>
+            ) : null}
+          </div>
+        </section>
+        {transcript ? (
+          <ForestTranscript
+            transcript={transcript}
+            transcriptRef={transcriptRef}
+            textDir={textDir}
+          />
+        ) : null}
+      </div>
+    );
+  }
   return (
     <div className="fr-stage">
       <div className="fr-stage-top">
@@ -414,48 +543,20 @@ export function ForestStage({
         {bars}
       </div>
       {transcript ? (
-        <div className="fr-transcript" data-open={transcript.open ? "true" : undefined}>
-          <button
-            type="button"
-            className="fr-transcript-toggle"
-            aria-expanded={transcript.open}
-            aria-controls="fr-transcript-list"
-            onClick={transcript.onToggle}
-          >
-            <span>{transcript.title}</span>
-            <ChevronIcon size={18} aria-hidden />
-          </button>
-          <div
-            id="fr-transcript-list"
-            ref={transcriptRef}
-            className="fr-transcript-scroll"
-            hidden={!transcript.open}
-            dir={textDir}
-            aria-label={transcript.label}
-          >
-            {transcript.lines.length === 0 ? (
-              <div className="fr-transcript-empty">{transcript.empty}</div>
-            ) : (
-              transcript.lines.map((line) => (
-                <div key={line.id} className="fr-line">
-                  <span className="fr-line-avatar" aria-hidden>
-                    {transcript.hostInitial}
-                  </span>
-                  <div className="fr-line-body">
-                    <div className="fr-line-name">{transcript.hostName}</div>
-                    <div className="fr-line-text">{line.text}</div>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
+        <ForestTranscript
+          transcript={transcript}
+          transcriptRef={transcriptRef}
+          textDir={textDir}
+        />
       ) : null}
     </div>
   );
 }
 
-/** Numbered progress: a check for done questions, numbers only otherwise. */
+/**
+ * Numbered progress: a check for done questions, numbers only otherwise.
+ * Ocean: the yellow CheckBadge marks answered questions (DESIGN.md §3).
+ */
 export function ForestProgress({
   heading,
   countLabel,
@@ -470,6 +571,7 @@ export function ForestProgress({
   total: number;
   allDone: boolean;
 }) {
+  const ocean = useOcean();
   const stateOf = (i: number) =>
     allDone || i < current - 1 ? "done" : i === current - 1 ? "current" : "todo";
   return (
@@ -497,7 +599,15 @@ export function ForestProgress({
                 />
               ) : null}
               <span className="fr-step" data-state={state}>
-                {state === "done" ? <CheckIcon size={16} /> : i + 1}
+                {state === "done" ? (
+                  ocean ? (
+                    <CheckBadge size={28} />
+                  ) : (
+                    <CheckIcon size={16} />
+                  )
+                ) : (
+                  i + 1
+                )}
               </span>
             </span>
           );

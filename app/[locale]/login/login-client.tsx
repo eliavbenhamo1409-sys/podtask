@@ -7,6 +7,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { useRouter } from "@/lib/i18n/navigation";
 import { Blobs } from "@/components/podtask/blobs";
 import { BrandMark } from "@/components/podtask/brand-mark";
+import { CheckBadge } from "@/components/podtask/check-badge";
+import { NeuralMind } from "@/components/podtask/neural-mind";
+import { useOcean } from "@/components/providers/theme-provider";
 import { clearCachedProfileInitial } from "@/lib/student/profile-initial";
 import { signInEmailFor } from "@/lib/auth/username";
 import { MOCK_MODE } from "@/lib/env";
@@ -56,6 +59,7 @@ export function LoginClient({
   const [mode, setMode] = useState<Mode>(initialMode);
   const tabRefs = useRef<Record<Mode, HTMLButtonElement | null>>({ student: null, lecturer: null });
   const mockMode = MOCK_MODE;
+  const ocean = useOcean();
 
   useEffect(() => {
     if (typeof document === "undefined") return;
@@ -251,6 +255,165 @@ export function LoginClient({
     }
   }
 
+  // The student / lecturer tabs, shared by both layouts below.
+  const tabs = (
+    <div role="tablist" aria-label={t("auth.tabsLabel")} className="auth-tabs">
+      {MODES.map((m) => (
+        <button
+          key={m}
+          ref={(el) => {
+            tabRefs.current[m] = el;
+          }}
+          type="button"
+          role="tab"
+          id={`auth-tab-${m}`}
+          aria-selected={mode === m}
+          aria-controls="auth-panel"
+          tabIndex={mode === m ? 0 : -1}
+          className="auth-tab"
+          disabled={pending && mode !== m}
+          onClick={() => selectMode(m)}
+          onKeyDown={onTabKeyDown}
+        >
+          {m === "lecturer" ? t("auth.tabLecturer") : t("auth.tabStudent")}
+        </button>
+      ))}
+    </div>
+  );
+
+  if (ocean) {
+    // Ocean skin (DESIGN.md): Aria's mind on a navy panel beside the form on
+    // cream. Same state, handlers and form semantics as the layout below.
+    // Styles: styles/themes/ocean/auth.css (.oa-*).
+    return (
+      <div className="oa">
+        <main className="oa-main">
+          <div className="oa-form-wrap oc-rise">
+            {tabs}
+
+            <div role="tabpanel" id="auth-panel" aria-labelledby={`auth-tab-${mode}`}>
+              <h1 className="oa-title">
+                {mode === "lecturer" ? t("auth.lecturerTitle") : t("auth.title")}
+              </h1>
+              <p className="oa-sub">
+                {mode === "lecturer" ? t("auth.lecturerSubtitle") : t("auth.subtitle")}
+              </p>
+
+              <form onSubmit={handleSignIn} className="oa-form">
+                <label className="oa-field">
+                  <span className="oa-label">{t("auth.username")}</span>
+                  <input
+                    type="text"
+                    name="username"
+                    required
+                    autoComplete="username"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    dir="ltr"
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    className="input oa-input"
+                  />
+                </label>
+
+                <label className="oa-field">
+                  <span className="oa-label">{t("auth.password")}</span>
+                  <input
+                    type="password"
+                    name="password"
+                    required
+                    autoComplete="current-password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="input oa-input"
+                  />
+                </label>
+
+                <AnimatePresence>
+                  {error && (
+                    <motion.div
+                      role="alert"
+                      className="oa-error"
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0 }}
+                    >
+                      {error}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                <button
+                  type="submit"
+                  className="btn btn-primary btn-lg oa-submit"
+                  disabled={pending}
+                >
+                  {t("auth.signIn")}
+                </button>
+
+                {mode === "student" && (
+                  <>
+                    <div className="oa-divider">
+                      <span>{t("auth.or")}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void handleGuest()}
+                      className="btn btn-quiet oa-guest"
+                      disabled={pending}
+                    >
+                      {t("auth.continueAsGuest")}
+                    </button>
+                  </>
+                )}
+              </form>
+            </div>
+          </div>
+        </main>
+
+        <aside className="oa-panel">
+          <div className="oa-brand">
+            <BrandMark size={56} />
+          </div>
+          <div className="oa-mind">
+            <NeuralMind state="idle" ambient tone="night" />
+          </div>
+          <div className="oa-panel-text">
+            <p className="oa-line">
+              {mode === "lecturer"
+                ? t("ocean.student.login.lecturerLine")
+                : t("ocean.student.login.brandLine")}
+            </p>
+            <p className="oa-line-sub">
+              {mode === "lecturer"
+                ? t("ocean.student.login.lecturerSub")
+                : t("ocean.student.login.brandSub")}
+            </p>
+            <ol className="oa-steps" aria-label={t("journey.label")}>
+              <li>
+                <span className="oa-step-num" aria-hidden>
+                  1
+                </span>
+                {mode === "lecturer" ? t("ocean.student.login.lecturerStep1") : t("journey.upload")}
+              </li>
+              <li>
+                <span className="oa-step-num" aria-hidden>
+                  2
+                </span>
+                {mode === "lecturer" ? t("ocean.student.login.lecturerStep2") : t("journey.talk")}
+              </li>
+              <li>
+                <CheckBadge size={24} />
+                {mode === "lecturer" ? t("ocean.student.login.lecturerStep3") : t("journey.feedback")}
+              </li>
+            </ol>
+          </div>
+        </aside>
+      </div>
+    );
+  }
+
   return (
     <div className="screen" style={{ minHeight: "100vh", position: "relative" }}>
       <Blobs />
@@ -272,28 +435,7 @@ export function LoginClient({
           className="card-hero"
           style={{ width: "100%", maxWidth: 480, padding: 40 }}
         >
-          <div role="tablist" aria-label={t("auth.tabsLabel")} className="auth-tabs">
-            {MODES.map((m) => (
-              <button
-                key={m}
-                ref={(el) => {
-                  tabRefs.current[m] = el;
-                }}
-                type="button"
-                role="tab"
-                id={`auth-tab-${m}`}
-                aria-selected={mode === m}
-                aria-controls="auth-panel"
-                tabIndex={mode === m ? 0 : -1}
-                className="auth-tab"
-                disabled={pending && mode !== m}
-                onClick={() => selectMode(m)}
-                onKeyDown={onTabKeyDown}
-              >
-                {m === "lecturer" ? t("auth.tabLecturer") : t("auth.tabStudent")}
-              </button>
-            ))}
-          </div>
+          {tabs}
 
           <div
             role="tabpanel"

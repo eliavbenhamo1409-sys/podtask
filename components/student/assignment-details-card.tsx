@@ -3,7 +3,9 @@
 import { motion } from "framer-motion";
 import { useTranslations } from "next-intl";
 import { Badge, Chip } from "@/components/podtask/chip";
+import { CheckBadge } from "@/components/podtask/check-badge";
 import {
+  ArrowIcon,
   BulbIcon,
   ClockIcon,
   DocIcon,
@@ -12,19 +14,24 @@ import {
   MessageIcon,
   SparkIcon,
 } from "@/components/podtask/icons";
-import { useTheme } from "@/components/providers/theme-provider";
+import { useOcean, useTheme } from "@/components/providers/theme-provider";
+import { Link } from "@/lib/i18n/navigation";
 import type { StudentAssignment } from "@/lib/student/types";
 
 interface AssignmentDetailsCardProps {
   assignment: StudentAssignment;
+  /** Ocean only: repeats the upload action under the header on phones. */
+  uploadHref?: string;
 }
 
 export function AssignmentDetailsCard({
   assignment,
+  uploadHref,
 }: AssignmentDetailsCardProps) {
   const t = useTranslations();
   const { theme } = useTheme();
-  if (theme === "forest") return <ForestAssignmentDetails assignment={assignment} />;
+  if (theme === "forest")
+    return <ForestAssignmentDetails assignment={assignment} uploadHref={uploadHref} />;
   const dueLabel = assignment.dueLabelKey
     ? t(`due.${assignment.dueLabelKey}`)
     : "";
@@ -162,9 +169,11 @@ export function AssignmentDetailsCard({
  * Same data as the classic card; nothing here is assignment-specific copy
  * that the data does not carry.
  */
-function ForestAssignmentDetails({ assignment }: AssignmentDetailsCardProps) {
+function ForestAssignmentDetails({ assignment, uploadHref }: AssignmentDetailsCardProps) {
   const t = useTranslations();
   const tf = useTranslations("forestJourney.details");
+  // Ocean (DESIGN.md §3): a finished assignment carries the yellow check.
+  const ocean = useOcean();
   const dueLabel = assignment.dueLabelKey ? t(`due.${assignment.dueLabelKey}`) : "";
   // "submitted*" labels already read as a sentence ("Submitted Apr 28"); only
   // an upcoming due-* label gets the "Due {date}" prefix.
@@ -188,7 +197,11 @@ function ForestAssignmentDetails({ assignment }: AssignmentDetailsCardProps) {
         <p className="subtitle">{assignment.lecturerName}</p>
         <div className="jr-status-line">
           <span className={`jr-status jr-status-${status.tone}`}>
-            <span className="jr-dot" aria-hidden />
+            {ocean && status.tone === "ok" ? (
+              <CheckBadge size={20} />
+            ) : (
+              <span className="jr-dot" aria-hidden />
+            )}
             {status.label}
           </span>
           {dueLabel && (
@@ -199,6 +212,15 @@ function ForestAssignmentDetails({ assignment }: AssignmentDetailsCardProps) {
           )}
         </div>
       </header>
+
+      {ocean && uploadHref ? (
+        <Link href={uploadHref} className="btn btn-primary btn-lg oj-cta-phone">
+          {t("forestJourney.next.cta")}
+          <span className="icon-flip">
+            <ArrowIcon />
+          </span>
+        </Link>
+      ) : null}
 
       <dl className="card jr-facts">
         <div className="jr-fact">

@@ -14,8 +14,9 @@ import {
 } from "@/components/podtask/icons";
 import { getSubmissionLobby } from "@/lib/student/student-service-server";
 import { InterviewLanguagePicker } from "./interview-language-picker";
-import { getTheme } from "@/lib/theme/server";
+import { getSkin, getTheme } from "@/lib/theme/server";
 import { ForestLobby } from "./forest-lobby";
+import { OceanLobby } from "./ocean-lobby";
 
 interface LobbyPageProps {
   params: Promise<{ locale: string; submissionId: string }>;
@@ -65,9 +66,10 @@ export default async function LobbyPage({ params }: LobbyPageProps) {
     : `/student/submissions/${submissionId}/mic-test`;
 
   if ((await getTheme()) === "forest") {
+    const Lobby = (await getSkin()) === "ocean" ? OceanLobby : ForestLobby;
     return (
       <StudentAppShell blobsVariant="studio">
-        <ForestLobby
+        <Lobby
           locale={locale}
           submission={lobby.submission}
           assignment={lobby.assignment}

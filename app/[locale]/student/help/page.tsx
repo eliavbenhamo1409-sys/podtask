@@ -1,11 +1,14 @@
+import type { CSSProperties } from "react";
 import { setRequestLocale, getTranslations } from "next-intl/server";
 import type { Metadata } from "next";
 import { StudentAppShell } from "@/components/student/student-app-shell";
 import { Eyebrow } from "@/components/podtask/eyebrow";
+import { CheckBadge } from "@/components/podtask/check-badge";
 import {
   ArrowIcon,
   BarChartIcon,
   CameraIcon,
+  ChevronIcon,
   FileTextIcon,
   FileUpIcon,
   MessageIcon,
@@ -13,7 +16,7 @@ import {
   SparkIcon,
 } from "@/components/podtask/icons";
 import { Link } from "@/lib/i18n/navigation";
-import { getTheme } from "@/lib/theme/server";
+import { getSkin, getTheme } from "@/lib/theme/server";
 
 interface HelpPageProps {
   params: Promise<{ locale: string }>;
@@ -36,6 +39,8 @@ export default async function HelpPage({ params }: HelpPageProps) {
     { titleKey: "help.q3Title", bodyKey: "help.q3Body" },
     { titleKey: "help.q4Title", bodyKey: "help.q4Body" },
   ];
+
+  if ((await getSkin()) === "ocean") return <OceanHelp />;
 
   if ((await getTheme()) === "forest") {
     const questions = [
@@ -163,6 +168,111 @@ export default async function HelpPage({ params }: HelpPageProps) {
               </div>
             </div>
           ))}
+        </div>
+      </div>
+    </StudentAppShell>
+  );
+}
+
+/* ---------------------------------------------------------------------------
+   Ocean skin (DESIGN.md): the same answers as quiet disclosure rows (native
+   <details>, no client state), the first one open, beside the four stages
+   of a conversation ending in the yellow check.
+   Styles: styles/themes/ocean/student.css (.os-*).
+   --------------------------------------------------------------------------- */
+
+async function OceanHelp() {
+  const t = await getTranslations();
+  const questions = [
+    { id: "q1", Icon: MessageIcon },
+    { id: "q2", Icon: CameraIcon },
+    { id: "q3", Icon: FileTextIcon },
+    { id: "q4", Icon: BarChartIcon },
+    { id: "q5", Icon: FileUpIcon },
+  ];
+  const stages = [
+    { label: "journey.upload", body: "forestHome.help.howUpload" },
+    { label: "journey.prepare", body: "forestHome.help.howPrepare" },
+    { label: "journey.talk", body: "forestHome.help.howTalk" },
+    { label: "journey.feedback", body: "forestHome.help.howFeedback" },
+  ];
+
+  return (
+    <StudentAppShell>
+      <div className="page os os-help">
+        <header className="os-head oc-rise">
+          <h1 className="os-title">{t("forestHome.help.title")}</h1>
+          <p className="os-sub">{t("forestHome.help.subtitle")}</p>
+        </header>
+
+        <div className="os-grid">
+          <section
+            className="os-card os-faq oc-rise"
+            style={{ "--i": 1 } as CSSProperties}
+            aria-labelledby="os-help-faq"
+          >
+            <h2 id="os-help-faq" className="os-card-title">
+              {t("forestHome.help.faqTitle")}
+            </h2>
+            <div className="os-faq-list">
+              {questions.map(({ id, Icon }, i) => (
+                <details key={id} className="os-faq-item" open={i === 0}>
+                  <summary className="os-faq-q">
+                    <span className="os-faq-icon" aria-hidden>
+                      <Icon size={20} />
+                    </span>
+                    <span className="os-faq-text">{t(`forestHome.help.${id}Title`)}</span>
+                    <span className="os-faq-chev" aria-hidden>
+                      <ChevronIcon size={18} />
+                    </span>
+                  </summary>
+                  <div className="os-faq-a">
+                    <p>{t(`forestHome.help.${id}Body`)}</p>
+                    {id === "q5" ? (
+                      <Link href="/student/self/new" className="os-text-link">
+                        {t("forestHome.help.q5Cta")}
+                        <span className="icon-flip" aria-hidden>
+                          <ArrowIcon size={16} />
+                        </span>
+                      </Link>
+                    ) : null}
+                  </div>
+                </details>
+              ))}
+            </div>
+          </section>
+
+          <aside className="os-side">
+            <section
+              className="os-card os-how oc-rise"
+              style={{ "--i": 2 } as CSSProperties}
+              aria-labelledby="os-help-how"
+            >
+              <h2 id="os-help-how" className="os-card-title">
+                {t("forestHome.help.howTitle")}
+              </h2>
+              <ol className="os-how-list">
+                {stages.map((s, i) => {
+                  const last = i === stages.length - 1;
+                  return (
+                    <li key={s.label} className="os-how-row">
+                      {last ? (
+                        <CheckBadge size={30} className="os-how-check" />
+                      ) : (
+                        <span className="os-how-num" aria-hidden>
+                          {i + 1}
+                        </span>
+                      )}
+                      <div>
+                        <div className="os-how-title">{t(s.label)}</div>
+                        <p className="os-how-body">{t(s.body)}</p>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+            </section>
+          </aside>
         </div>
       </div>
     </StudentAppShell>

@@ -9,10 +9,12 @@ import {
   FileTextIcon,
   UsersIcon,
 } from "@/components/podtask/icons";
+import { CheckBadge } from "@/components/podtask/check-badge";
 import { NewCourseForm } from "@/components/lecturer/new-course-form";
 import { NewAssignmentForm } from "@/components/lecturer/new-assignment-form";
 import { AddStudentsForm } from "@/components/lecturer/add-students-form";
 import type { LecturerAssignmentSummary, LecturerDashboard } from "@/lib/lecturer/types";
+import { getSkin } from "@/lib/theme/server";
 import { ASSIGNMENT_STATUS_KEY, ASSIGNMENT_TONE, type Tone } from "./util";
 
 interface ForestDashboardProps {
@@ -20,10 +22,19 @@ interface ForestDashboardProps {
   locale: string;
 }
 
-export function StatusDot({ tone, children }: { tone: Tone; children: ReactNode }) {
+export function StatusDot({
+  tone,
+  check,
+  children,
+}: {
+  tone: Tone;
+  /** Ocean only: a done state, shown with the yellow check instead of a dot. */
+  check?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <span className="lxf-status" data-tone={tone}>
-      <i aria-hidden />
+    <span className="lxf-status" data-tone={tone} data-check={check ? "true" : undefined}>
+      {check ? <CheckBadge size={20} /> : <i aria-hidden />}
       {children}
     </span>
   );
@@ -74,6 +85,110 @@ export async function ForestDashboard({ dashboard, locale }: ForestDashboardProp
   const toReview: (LecturerAssignmentSummary & { courseName: string })[] = dashboard.courses.flatMap((c) =>
     c.assignments.filter((a) => a.needsReview > 0).map((a) => ({ ...a, courseName: c.name })),
   );
+  const ocean = (await getSkin()) === "ocean";
+  const count = (n: number) =>
+    ocean ? <span className="lxo-count">{n}</span> : <span className="lxf-count">({n})</span>;
+
+  if (ocean) {
+    const first = toReview[0];
+    return (
+      <div className="lxf-page lxo-dash">
+        {/* The one navy panel: what is waiting, the next step, the numbers. */}
+        <section className="lxo-hero" aria-labelledby="lxo-hero-title">
+          <div className="lxo-hero-main">
+            <div className="lxo-hero-text">
+              {dashboard.profile.fullName ? (
+                <span className="lxo-pill">{f("greeting", { name: dashboard.profile.fullName })}</span>
+              ) : null}
+              <h1 id="lxo-hero-title" className="lxo-hero-title">
+                {f("dashTitle")}
+              </h1>
+              <p className="lxo-hero-sub">
+                {totals.needsReview > 0 ? f("dashSubReview", { n: totals.needsReview }) : f("dashSubClear")}
+              </p>
+            </div>
+            <div className="lxo-hero-aside">
+              {first ? (
+                <>
+                  <Link href={`/lecturer/assignments/${first.id}`} className="btn btn-on-navy btn-lg lxo-hero-cta">
+                    {f("toReview")}
+                    <span className="icon-flip" aria-hidden>
+                      <ArrowIcon size={18} />
+                    </span>
+                  </Link>
+                  <span className="lxo-hero-caption">{first.title}</span>
+                </>
+              ) : (
+                <p className="lxo-hero-clear">
+                  <CheckBadge size={28} />
+                  {f("reviewEmpty")}
+                </p>
+              )}
+            </div>
+          </div>
+          <dl className="lxo-stats" aria-label={f("statsLabel")}>
+            <div className="lxo-stat">
+              <dt className="lxo-stat-num">{totals.courses}</dt>
+              <dd className="lxo-stat-label">{f("statCourses")}</dd>
+            </div>
+            <div className="lxo-stat">
+              <dt className="lxo-stat-num">{totals.assignments}</dt>
+              <dd className="lxo-stat-label">{f("statAssignments")}</dd>
+            </div>
+            <div className="lxo-stat">
+              <dt className="lxo-stat-num">{totals.students}</dt>
+              <dd className="lxo-stat-label">{f("statStudents")}</dd>
+            </div>
+            <div className="lxo-stat">
+              <dt className="lxo-stat-num">{totals.completed}</dt>
+              <dd className="lxo-stat-label">
+                {totals.completed > 0 ? <CheckBadge size={16} /> : null}
+                {f("statCompleted")}
+              </dd>
+            </div>
+            <div className="lxo-stat" data-tone={totals.needsReview > 0 ? "amber" : undefined}>
+              <dt className="lxo-stat-num">{totals.needsReview}</dt>
+              <dd className="lxo-stat-label">{f("statNeedsReview")}</dd>
+            </div>
+          </dl>
+        </section>
+
+        {toReview.length > 0 ? (
+          <section className="lxf-card" aria-labelledby="lxf-review-title">
+            <div className="lxf-card-head">
+              <div>
+                <h2 className="lxf-card-title" id="lxf-review-title">
+                  {f("reviewTitle")} {count(totals.needsReview)}
+                </h2>
+                <p className="lxf-card-sub">{f("reviewNote")}</p>
+              </div>
+            </div>
+            <ReviewTable rows={toReview} f={f} />
+          </section>
+        ) : null}
+
+        <div className="lxo-courses-head">
+          <h2 className="lxf-section-heading">{f("coursesTitle")}</h2>
+          <div className="lxo-courses-actions lxf-adds">
+            <NewCourseForm />
+          </div>
+        </div>
+
+        {dashboard.courses.length === 0 ? (
+          <section className="lxf-card lxf-empty-card">
+            <h3 className="lxf-card-title">{t("lecturer.emptyTitle")}</h3>
+            <p className="lxf-card-sub" style={{ marginInline: "auto" }}>
+              {t("lecturer.emptyBody")}
+            </p>
+          </section>
+        ) : null}
+
+        {dashboard.courses.map((course) => (
+          <CourseCard key={course.id} course={course} f={f} t={t} dateFmt={dateFmt} count={count} />
+        ))}
+      </div>
+    );
+  }
 
   return (
     <div className="lxf-page">
@@ -118,7 +233,7 @@ export async function ForestDashboard({ dashboard, locale }: ForestDashboardProp
         <div className="lxf-card-head">
           <div>
             <h2 className="lxf-card-title" id="lxf-review-title">
-              {f("reviewTitle")} <span className="lxf-count">({totals.needsReview})</span>
+              {f("reviewTitle")} {count(totals.needsReview)}
             </h2>
             <p className="lxf-card-sub">{f("reviewNote")}</p>
           </div>
@@ -131,49 +246,7 @@ export async function ForestDashboard({ dashboard, locale }: ForestDashboardProp
             {f("reviewEmpty")}
           </div>
         ) : (
-          <div className="lxf-table-wrap">
-            <table className="lxf-table">
-              <thead>
-                <tr>
-                  <th>{f("colAssignment")}</th>
-                  <th>{f("colCourse")}</th>
-                  <th>{f("colWaiting")}</th>
-                  <th>{f("colProgress")}</th>
-                  <th>{f("colAvg")}</th>
-                  <th className="lxf-th-action">
-                    <span className="lxf-sr">{f("colAction")}</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {toReview.map((a) => (
-                  <tr key={a.id}>
-                    <td className="lxf-td-main">
-                      <span className="lxf-cell">
-                        <span className="lxf-doc" aria-hidden>
-                          <FileTextIcon size={22} strokeWidth={1.5} />
-                        </span>
-                        <span className="lxf-td-title">{a.title}</span>
-                      </span>
-                    </td>
-                    <td data-label={f("colCourse")}>{a.courseName}</td>
-                    <td data-label={f("colWaiting")}>
-                      <StatusDot tone="amber">{f("waitingN", { n: a.needsReview })}</StatusDot>
-                    </td>
-                    <td data-label={f("colProgress")}>
-                      <Progress done={a.completed} total={a.invited} label={f("progressN", { done: a.completed, total: a.invited })} />
-                    </td>
-                    <td data-label={f("colAvg")} className="lxf-num">
-                      {a.averageScore ?? <span className="lxf-muted">–</span>}
-                    </td>
-                    <td className="lxf-td-action">
-                      <RowLink href={`/lecturer/assignments/${a.id}`}>{f("toReview")}</RowLink>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <ReviewTable rows={toReview} f={f} />
         )}
       </section>
 
@@ -187,78 +260,155 @@ export async function ForestDashboard({ dashboard, locale }: ForestDashboardProp
       )}
 
       {dashboard.courses.map((course) => (
-        <section key={course.id} className="lxf-card lxf-course" aria-label={course.name}>
-          <div className="lxf-card-head">
-            <div>
-              <h3 className="lxf-card-title">
-                {course.name} <span className="lxf-count">({course.assignments.length})</span>
-              </h3>
-              <ul className="lxf-meta">
-                <li>
-                  <bdi>{course.code}</bdi>
-                </li>
-                {course.semester ? <li>{course.semester}</li> : null}
-                <li>{t("lecturer.students", { count: course.studentCount })}</li>
-              </ul>
-            </div>
-            <div className="lxf-card-actions lxf-adds">
-              <AddStudentsForm courseId={course.id} />
-              <NewAssignmentForm courseId={course.id} courseName={course.name} />
-            </div>
-          </div>
-
-          {course.assignments.length === 0 ? (
-            <div className="lxf-empty-row lxf-empty-row-muted">{t("lecturer.noAssignments")}</div>
-          ) : (
-            <div className="lxf-table-wrap">
-              <table className="lxf-table">
-                <thead>
-                  <tr>
-                    <th>{f("colAssignment")}</th>
-                    <th>{f("colDue")}</th>
-                    <th>{f("colProgress")}</th>
-                    <th>{f("colAvg")}</th>
-                    <th>{f("colStatus")}</th>
-                    <th className="lxf-th-action">
-                      <span className="lxf-sr">{f("colAction")}</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {course.assignments.map((a) => (
-                    <tr key={a.id}>
-                      <td className="lxf-td-main">
-                        <span className="lxf-cell">
-                          <span className="lxf-doc" aria-hidden>
-                            <FileTextIcon size={22} strokeWidth={1.5} />
-                          </span>
-                          <span className="lxf-td-title">{a.title}</span>
-                        </span>
-                      </td>
-                      <td data-label={f("colDue")}>
-                        {a.dueAt ? <bdi>{dateFmt.format(new Date(a.dueAt))}</bdi> : <span className="lxf-muted">{f("noDue")}</span>}
-                      </td>
-                      <td data-label={f("colProgress")}>
-                        <Progress done={a.completed} total={a.invited} label={f("progressN", { done: a.completed, total: a.invited })} />
-                      </td>
-                      <td data-label={f("colAvg")} className="lxf-num">
-                        {a.averageScore ?? <span className="lxf-muted">–</span>}
-                      </td>
-                      <td data-label={f("colStatus")}>
-                        <StatusDot tone={ASSIGNMENT_TONE[a.status]}>{t(ASSIGNMENT_STATUS_KEY[a.status])}</StatusDot>
-                      </td>
-                      <td className="lxf-td-action">
-                        <RowLink href={`/lecturer/assignments/${a.id}`}>{f("openAssignment")}</RowLink>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </section>
+        <CourseCard key={course.id} course={course} f={f} t={t} dateFmt={dateFmt} count={count} />
       ))}
     </div>
+  );
+}
+
+type Translate = Awaited<ReturnType<typeof getTranslations>>;
+type ForestT = (key: string, values?: Record<string, string | number>) => string;
+
+/** Assignments with interviews waiting for review (shared by both layouts). */
+function ReviewTable({
+  rows: toReview,
+  f,
+}: {
+  rows: (LecturerAssignmentSummary & { courseName: string })[];
+  f: ForestT;
+}) {
+  return (
+    <div className="lxf-table-wrap">
+      <table className="lxf-table">
+        <thead>
+          <tr>
+            <th>{f("colAssignment")}</th>
+            <th>{f("colCourse")}</th>
+            <th>{f("colWaiting")}</th>
+            <th>{f("colProgress")}</th>
+            <th>{f("colAvg")}</th>
+            <th className="lxf-th-action">
+              <span className="lxf-sr">{f("colAction")}</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {toReview.map((a) => (
+            <tr key={a.id}>
+              <td className="lxf-td-main">
+                <span className="lxf-cell">
+                  <span className="lxf-doc" aria-hidden>
+                    <FileTextIcon size={22} strokeWidth={1.5} />
+                  </span>
+                  <span className="lxf-td-title">{a.title}</span>
+                </span>
+              </td>
+              <td data-label={f("colCourse")}>{a.courseName}</td>
+              <td data-label={f("colWaiting")}>
+                <StatusDot tone="amber">{f("waitingN", { n: a.needsReview })}</StatusDot>
+              </td>
+              <td data-label={f("colProgress")}>
+                <Progress done={a.completed} total={a.invited} label={f("progressN", { done: a.completed, total: a.invited })} />
+              </td>
+              <td data-label={f("colAvg")} className="lxf-num">
+                {a.averageScore ?? <span className="lxf-muted">–</span>}
+              </td>
+              <td className="lxf-td-action">
+                <RowLink href={`/lecturer/assignments/${a.id}`}>{f("toReview")}</RowLink>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** One course: its meta, the add actions and its assignments. */
+function CourseCard({
+  course,
+  f,
+  t,
+  dateFmt,
+  count,
+}: {
+  course: LecturerDashboard["courses"][number];
+  f: ForestT;
+  t: Translate;
+  dateFmt: Intl.DateTimeFormat;
+  count: (n: number) => ReactNode;
+}) {
+  return (
+    <section className="lxf-card lxf-course" aria-label={course.name}>
+      <div className="lxf-card-head">
+        <div>
+          <h3 className="lxf-card-title">
+            {course.name} {count(course.assignments.length)}
+          </h3>
+          <ul className="lxf-meta">
+            <li>
+              <bdi>{course.code}</bdi>
+            </li>
+            {course.semester ? <li>{course.semester}</li> : null}
+            <li>{t("lecturer.students", { count: course.studentCount })}</li>
+          </ul>
+        </div>
+        <div className="lxf-card-actions lxf-adds">
+          <AddStudentsForm courseId={course.id} />
+          <NewAssignmentForm courseId={course.id} courseName={course.name} />
+        </div>
+      </div>
+
+      {course.assignments.length === 0 ? (
+        <div className="lxf-empty-row lxf-empty-row-muted">{t("lecturer.noAssignments")}</div>
+      ) : (
+        <div className="lxf-table-wrap">
+          <table className="lxf-table">
+            <thead>
+              <tr>
+                <th>{f("colAssignment")}</th>
+                <th>{f("colDue")}</th>
+                <th>{f("colProgress")}</th>
+                <th>{f("colAvg")}</th>
+                <th>{f("colStatus")}</th>
+                <th className="lxf-th-action">
+                  <span className="lxf-sr">{f("colAction")}</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {course.assignments.map((a) => (
+                <tr key={a.id}>
+                  <td className="lxf-td-main">
+                    <span className="lxf-cell">
+                      <span className="lxf-doc" aria-hidden>
+                        <FileTextIcon size={22} strokeWidth={1.5} />
+                      </span>
+                      <span className="lxf-td-title">{a.title}</span>
+                    </span>
+                  </td>
+                  <td data-label={f("colDue")}>
+                    {a.dueAt ? <bdi>{dateFmt.format(new Date(a.dueAt))}</bdi> : <span className="lxf-muted">{f("noDue")}</span>}
+                  </td>
+                  <td data-label={f("colProgress")}>
+                    <Progress done={a.completed} total={a.invited} label={f("progressN", { done: a.completed, total: a.invited })} />
+                  </td>
+                  <td data-label={f("colAvg")} className="lxf-num">
+                    {a.averageScore ?? <span className="lxf-muted">–</span>}
+                  </td>
+                  <td data-label={f("colStatus")}>
+                    <StatusDot tone={ASSIGNMENT_TONE[a.status]}>{t(ASSIGNMENT_STATUS_KEY[a.status])}</StatusDot>
+                  </td>
+                  <td className="lxf-td-action">
+                    <RowLink href={`/lecturer/assignments/${a.id}`}>{f("openAssignment")}</RowLink>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
   );
 }
 
