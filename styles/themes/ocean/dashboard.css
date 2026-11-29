@@ -115,6 +115,7 @@
 }
 [data-skin="ocean"] .od-plan {
   color: #bccad3;
+  margin-inline-start: 6px;
 }
 [data-skin="ocean"] .od-links {
   display: flex;

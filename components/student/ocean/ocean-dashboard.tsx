@@ -124,7 +124,6 @@ export async function OceanDashboard({ firstName, items, history }: OceanDashboa
                   </>
                 ) : null}
                 <span className="od-plan mono">
-                  {hero.topics.length > 0 ? "· " : ""}
                   {t("plan", {
                     questions: PLANNED_QUESTIONS,
                     minutes: hero.estimatedInterviewMinutes || 12,
