@@ -116,7 +116,10 @@ interview room, data layer, known issues). Edge functions: `supabase/functions/R
 ## Student flow (routes under `/[locale]/student`)
 dashboard → assignment details → upload → `submissions/:id/processing`
 (invokes `prepare-submission`, subscribes/polls) → lobby → consent (integrity
-notice, recorded server-side) → mic-test (mic + camera check) →
+notice, recorded server-side) → mic-test (mic + camera check; for he/ar
+interviews also "how should Aria address you", masculine / feminine, kept in
+sessionStorage and sent to the host as a note on both engines:
+`lib/student/address-form.ts`, `addressFormRule` in `host-directives.ts`) →
 `interviews/:id` (page calls `interview-control` start; WebRTC to OpenAI
 Realtime, 5 planned questions chosen server-side from a pool of 12, host
 announces the ordinal, calls `finish_interview` only after saying goodbye;

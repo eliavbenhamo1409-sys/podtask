@@ -562,7 +562,8 @@
   margin-top: 22px;
 }
 /* Segmented control, the same vocabulary as the home's queue tabs. */
-[data-skin="ocean"] .ol-setup .fp-seg {
+[data-skin="ocean"] .ol-setup .fp-seg,
+[data-skin="ocean"] .fp-page .fp-address .fp-seg {
   display: flex;
   width: 100%;
   margin-top: 10px;
@@ -572,7 +573,8 @@
   border-radius: 14px;
   background: rgb(var(--bg));
 }
-[data-skin="ocean"] .ol-setup .fp-seg-btn {
+[data-skin="ocean"] .ol-setup .fp-seg-btn,
+[data-skin="ocean"] .fp-page .fp-address .fp-seg-btn {
   flex: 1 1 0;
   min-width: 0;
   min-height: 46px;
@@ -588,11 +590,13 @@
     color 0.18s var(--ease),
     box-shadow 0.18s var(--ease);
 }
-[data-skin="ocean"] .ol-setup .fp-seg-btn:hover {
+[data-skin="ocean"] .ol-setup .fp-seg-btn:hover,
+[data-skin="ocean"] .fp-page .fp-address .fp-seg-btn:hover {
   color: rgb(var(--ink));
   background: rgb(var(--white));
 }
-[data-skin="ocean"] .ol-setup .fp-seg-btn.is-on {
+[data-skin="ocean"] .ol-setup .fp-seg-btn.is-on,
+[data-skin="ocean"] .fp-page .fp-address .fp-seg-btn.is-on {
   background: rgb(var(--navy));
   color: #fff;
   box-shadow: 0 6px 14px -8px rgba(32, 59, 80, 0.7);

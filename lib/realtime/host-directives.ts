@@ -17,6 +17,8 @@
  * supabase/functions/_shared/realtime-instructions.ts.
  */
 
+import type { AddressForm } from "../student/address-form";
+
 export type FarewellReason = "tool" | "watchdog" | "student_end" | "skipped_last";
 
 /** Prefixes every directive starts with, in either script. */
@@ -125,6 +127,8 @@ export interface FarewellContext {
    * neutral (no recap) and never guesses at a cause.
    */
   studentSpoke: boolean;
+  /** How the student asked to be addressed (mic-test screen), when they chose. */
+  addressForm?: AddressForm | null;
 }
 
 /**
@@ -151,7 +155,10 @@ export function buildFarewellInstructions(
       ? "משפט ההערכה מתבסס אך ורק על דברים שהסטודנט/ית אמר/ה בפועל בשיחה הזו; אם את לא בטוחה, השאירי אותו כללי. אל תזכירי נושאים, מטלות או שיחות אחרות."
       : "בשיחה הזו לא נקלטה אף תשובה מהסטודנט/ית. אל תעמידי פנים שהתקיימה שיחה, אל תזכירי שום תוכן ואל תנחשי למה (אל תזכירי מיקרופון או תקלה): אמרי בעדינות שלא יצא לך לשמוע הפעם את המחשבות שלו/ה, הודי על הזמן, ואחלי בהצלחה.";
     return [
-      "את מנחת הפודקאסט האקדמי Podtask, מדברת בעברית בלבד, בקול חם, טבעי ואנושי, בגוף שני נקבה כברירת מחדל.",
+      context.addressForm
+        ? "את מנחת הפודקאסט האקדמי Podtask, מדברת בעברית בלבד, בקול חם, טבעי ואנושי."
+        : "את מנחת הפודקאסט האקדמי Podtask, מדברת בעברית בלבד, בקול חם, טבעי ואנושי, בגוף שני נקבה כברירת מחדל.",
+      context.addressForm ? addressFormRule(language, context.addressForm) : "",
       title ? `הראיון עסק בעבודה "${title}".` : "",
       situation,
       context.studentSpoke
@@ -175,6 +182,7 @@ export function buildFarewellInstructions(
     : "No usable answer from the student was captured in this conversation. Do not pretend a conversation took place, do not mention any content, and do not guess at a reason (no mention of microphones or technical problems): say gently that you did not get to hear their thoughts this time, thank them for their time, and wish them well.";
   return [
     `You are the host of the academic podcast Podtask, speaking warm, natural, human ${lang} and nothing but ${lang}.`,
+    context.addressForm ? addressFormRule(language, context.addressForm) : "",
     title ? `The interview was about the submission "${title}".` : "",
     situation,
     context.studentSpoke
@@ -270,4 +278,73 @@ export function buildResumeDirective(
     `Do not start over and do not repeat questions that were already answered. Say one short, warm sentence in ${lang} about being back, then continue from question ${questionNumber} of the plan (announcing its ordinal), or from the one after it if ${questionNumber} was already answered.`,
     "Do not mention problems or technology beyond that one sentence, and do not read this note aloud.",
   ].join(" ");
+}
+
+// ---------------------------------------------------------------------------
+// Address form (asked on the mic-test screen). The session prompts default to
+// the feminine second person; when the student chose, the room tells the host
+// at the start of every session (fresh, resumed, Live or Realtime) and
+// repeats the rule on every later note, because several notes and prompt
+// examples are worded in the feminine ("קחי את הזמן") and the host tends to
+// echo them. English interviews get nothing: no gendered second person.
+// ---------------------------------------------------------------------------
+
+/** One sentence the host can follow, or "" when the language has no gendered "you". */
+export function addressFormRule(language: string, form: AddressForm): string {
+  if (language === "en") return "";
+  if (language === "he") {
+    return form === "masculine"
+      ? "הסטודנט ביקש שתפני אליו בלשון זכר: דברי אליו בגוף שני זכר (אתה, תוכל, קח, תסביר) לאורך כל השיחה, גם כשדוגמה או משפט שהוכן מראש כתובים בלשון נקבה."
+      : "הסטודנטית ביקשה שתפני אליה בלשון נקבה: דברי אליה בגוף שני נקבה (את, תוכלי, קחי, תסבירי) לאורך כל השיחה.";
+  }
+  const lang = languageName(language);
+  return form === "masculine"
+    ? `The student asked to be addressed in the masculine: use masculine second-person forms in ${lang} for the whole conversation, even where an example or a prepared line uses another form.`
+    : `The student asked to be addressed in the feminine: use feminine second-person forms in ${lang} for the whole conversation, even where an example or a prepared line uses another form.`;
+}
+
+/**
+ * The note that tells the host how to address the student, sent when a
+ * session opens.
+ *   - "opening" (Realtime, fresh start): it is also the kick, so it asks for
+ *     the usual opening right after (one `response.create`, not two).
+ *   - "live" (GPT-Live): an appended instruction; the greeting is already
+ *     part of the session, so the note asks for nothing to be said.
+ * Returns "" when there is nothing to say (English).
+ */
+export function buildAddressFormDirective(
+  language: string,
+  form: AddressForm,
+  mode: "opening" | "live",
+): string {
+  const rule = addressFormRule(language, form);
+  if (!rule) return "";
+  if (language === "he") {
+    return [
+      `[הודעת מערכת] ${rule}`,
+      mode === "opening"
+        ? "פתחי עכשיו את הראיון בדיוק כפי שמוגדר בהנחיות שלך: קבלת פנים חמה, משפט מרגיע אחד, והשאלה הראשונה מהרשימה."
+        : "זה חל גם על הפתיח וגם על כל משפט שמוכן עבורך: התאימי את לשון הפנייה לפני שאת אומרת אותו. אין צורך לומר דבר בעקבות ההודעה הזו ואין להתנצל על משפט קודם; פשוט המשיכי בשיחה כרגיל.",
+      "אל תתייחסי להודעה הזו ואל תקריאי אותה בקול.",
+    ].join(" ");
+  }
+  const lang = languageName(language);
+  return [
+    `[SYSTEM NOTE] ${rule}`,
+    mode === "opening"
+      ? `Now open the interview exactly as your instructions describe, in ${lang}: a warm welcome, one reassuring line, then the first question of the plan.`
+      : "This applies to the greeting and to every line prepared for you: adjust the form of address before you say it. Say nothing because of this note and do not apologise for an earlier line; just carry on.",
+    "Do not respond to this note and do not read it aloud.",
+  ].join(" ");
+}
+
+/** A room note with the address rule added, so the host keeps it on every turn it is steered. */
+export function withAddressForm(
+  text: string,
+  language: string,
+  form: AddressForm | null | undefined,
+): string {
+  if (!form) return text;
+  const rule = addressFormRule(language, form);
+  return rule ? `${text} ${rule}` : text;
 }

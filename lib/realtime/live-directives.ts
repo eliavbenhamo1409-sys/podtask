@@ -11,7 +11,7 @@
  * prompt in supabase/functions/_shared/live-instructions.ts. Every note
  * stays far below the 500-token limit of an appended instruction.
  */
-import type { FarewellContext, FarewellReason } from "./host-directives";
+import { addressFormRule, type FarewellContext, type FarewellReason } from "./host-directives";
 
 function languageName(language: string): string {
   return language === "he" ? "Hebrew" : "English";
@@ -118,7 +118,10 @@ export function buildLiveFarewellDirective(
         ? "אמרי עכשיו פרידה קצרה ואנושית, שלושה עד ארבעה משפטים: משפט חם ואישי על משהו שבאמת נאמר בשיחה (בלי ציון ובלי משוב על נכונות; אם אינך בטוחה, השאירי אותו כללי), תודה מפורשת על ההשתתפות, ומשפט פרידה ברור שהראיון הסתיים, עם איחול להמשך."
         : "בשיחה הזו לא נקלטה אף תשובה. אל תעמידי פנים שהתקיימה שיחה, אל תזכירי תוכן ואל תנחשי למה: אמרי בעדינות שלא יצא לך לשמוע הפעם את המחשבות שלו/ה, הודי על הזמן, ואמרי שהראיון הסתיים עם איחול להמשך.",
       "אל תשאלי שאלות, אל תחכי לתשובה ואל תוסיפי דבר אחרי הפרידה. אל תקריאי את ההודעה הזו.",
-    ].join(" ");
+      context.addressForm ? addressFormRule(language, context.addressForm) : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
   }
   const situation =
     reason === "student_end"
@@ -132,5 +135,8 @@ export function buildLiveFarewellDirective(
       ? "Say a short, human goodbye now, three to four sentences: one warm, personal line about something that was really said in this conversation (no grade, no correctness feedback; if unsure, keep it general), an explicit thank-you for taking part, and a clear farewell line that the interview is over, with a good wish."
       : "No answer was captured in this conversation. Do not pretend a conversation took place, do not mention any content and do not guess why: say gently that you did not get to hear their thoughts this time, thank them for their time, and say that the interview is over, with a good wish.",
     `Speak only ${languageName(language)}. Ask nothing, wait for nothing, and add nothing after the goodbye. Do not read this note aloud.`,
-  ].join(" ");
+    context.addressForm ? addressFormRule(language, context.addressForm) : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
 }

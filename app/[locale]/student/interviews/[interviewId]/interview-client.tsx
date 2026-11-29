@@ -81,6 +81,7 @@ import {
 import { MOCK_INTERVIEW_QUESTIONS } from "@/lib/student/mock-data";
 import { REALTIME_ADAPTER } from "@/lib/env";
 import {
+  buildAddressFormDirective,
   buildFarewellInstructions,
   buildOwnWordsDirective,
   buildReplaceDirective,
@@ -89,9 +90,11 @@ import {
   buildSkipDirective,
   buildUnintelligibleDirective,
   isHostDirective,
+  withAddressForm,
   type FarewellReason,
   type UnintelligibleKind,
 } from "@/lib/realtime/host-directives";
+import { readAddressForm, type AddressForm } from "@/lib/student/address-form";
 import {
   getDocumentText,
   recordDisconnect,
@@ -414,6 +417,12 @@ export function InterviewRoomClient({
   useEffect(() => {
     hostLangRef.current = interviewLanguage;
   }, [interviewLanguage]);
+  // How the student asked to be addressed (mic-test screen, this tab only).
+  // Null = not asked (English) or not chosen: the prompts' default applies.
+  const addressFormRef = useRef<AddressForm | null>(null);
+  useEffect(() => {
+    addressFormRef.current = readAddressForm(interviewId);
+  }, [interviewId]);
   // Prompt the transcription model was given; an utterance that merely
   // echoes it is noise (see student-text-guard.ts).
   const transcriptionHintRef = useRef<string | null>(null);
@@ -851,6 +860,7 @@ export function InterviewRoomClient({
       const farewellContext = {
         assignmentTitle,
         studentSpoke: studentAnswerCountRef.current > 0,
+        addressForm: addressFormRef.current,
       };
       const instructions =
         engineRef.current === "live"
@@ -972,7 +982,7 @@ export function InterviewRoomClient({
         return;
       }
       try {
-        adapter.sendUserText(text);
+        adapter.sendUserText(withAddressForm(text, hostLangRef.current, addressFormRef.current));
       } catch {
         /* data channel closed; nothing to do */
       }
@@ -1331,18 +1341,32 @@ export function InterviewRoomClient({
             // the question the conversation was on.
             // Live needs no kick: its greeting (or its resume line, with the
             // earlier conversation as history) is part of the session.
+            // How to address the student (mic-test screen) goes in first, on
+            // every session: Realtime gets it inside the kick (the opening or
+            // the resume note, so still one response.create), Live as an
+            // appended instruction that asks for nothing to be said.
             try {
               const live = engineRef.current === "live";
+              const lang = hostLangRef.current;
+              const addressForm = addressFormRef.current;
+              const addressNote = addressForm
+                ? buildAddressFormDirective(lang, addressForm, live ? "live" : "opening")
+                : "";
+              if (live && addressNote) adapter.sendUserText(addressNote);
               if (!live) adapter.cancelActiveResponse();
               const r = resumeRef.current;
               if (r.lastQuestionIndex >= 0) {
                 sessionRef.current.setQuestionIndex(r.lastQuestionIndex);
                 if (!live) {
                   adapter.sendUserText(
-                    buildResumeDirective(
-                      hostLangRef.current,
-                      r.lastQuestionIndex + 1,
-                      r.answeredQuestionIds.length,
+                    withAddressForm(
+                      buildResumeDirective(
+                        lang,
+                        r.lastQuestionIndex + 1,
+                        r.answeredQuestionIds.length,
+                      ),
+                      lang,
+                      addressForm,
                     ),
                   );
                 }
@@ -1353,7 +1377,8 @@ export function InterviewRoomClient({
                   payload: { attempt },
                 });
               } else if (!live) {
-                kickRealtime?.();
+                if (addressNote) adapter.sendUserText(addressNote);
+                else kickRealtime?.();
               }
             } catch {
               /* data channel may be racing; the next user audio will trigger anyway */

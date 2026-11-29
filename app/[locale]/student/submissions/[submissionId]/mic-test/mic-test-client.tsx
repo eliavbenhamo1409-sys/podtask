@@ -16,7 +16,7 @@ import { useTranslations } from "next-intl";
 import { motion } from "framer-motion";
 import { useRouter, Link } from "@/lib/i18n/navigation";
 import { StudentAppShell } from "@/components/student/student-app-shell";
-import { Badge } from "@/components/podtask/chip";
+import { Badge, Chip } from "@/components/podtask/chip";
 import { Eyebrow } from "@/components/podtask/eyebrow";
 import { MicButton } from "@/components/podtask/mic-button";
 import { Waveform } from "@/components/podtask/waveform";
@@ -51,6 +51,12 @@ import {
   ForestReadyCard,
 } from "./forest-mic-parts";
 import type { InterviewLanguage } from "@/lib/student/interview-language";
+import {
+  ADDRESS_FORMS,
+  addressFormApplies,
+  saveAddressForm,
+  type AddressForm,
+} from "@/lib/student/address-form";
 
 interface MicTestClientProps {
   submissionId: string;
@@ -121,6 +127,10 @@ export function MicTestClient({
   const [clipUrl, setClipUrl] = useState<string | null>(null);
   const [activating, setActivating] = useState(false);
   const activatingRef = useRef(false);
+  // How the host should address the student. Asked for interviews in a
+  // language with a gendered "you" (not English); the room tells the host.
+  const askAddress = addressFormApplies(language);
+  const [addressForm, setAddressForm] = useState<AddressForm | null>(null);
 
   const streamRef = useRef<MediaStream | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
@@ -308,6 +318,11 @@ export function MicTestClient({
     setExemptionState(ok ? "done" : "error");
   }
 
+  function chooseAddressForm(form: AddressForm) {
+    setAddressForm(form);
+    saveAddressForm(interviewId, form);
+  }
+
   // Release everything on unmount (back link, cancel, navigation).
   useEffect(() => {
     return () => {
@@ -458,9 +473,10 @@ export function MicTestClient({
   const recording = phase === "recording";
   const recorded = phase === "recorded";
   const cameraGate = cameraMode !== "required" || cam === "on" || exemptionState === "done";
-  const canStart = (recorded || unsupported) && cameraGate;
+  const addressGate = !askAddress || addressForm !== null;
+  const canStart = (recorded || unsupported) && cameraGate && addressGate;
   // What still stands between the student and the room (forest footer).
-  const need: "mic" | "devices" | "recording" | "camera" | null =
+  const need: "mic" | "devices" | "recording" | "camera" | "address" | null =
     perm !== "permission_granted"
       ? cameraMode === "off"
         ? "mic"
@@ -469,7 +485,9 @@ export function MicTestClient({
         ? "recording"
         : !cameraGate
           ? "camera"
-          : null;
+          : !addressGate
+            ? "address"
+            : null;
   const lobbyHref = `/student/submissions/${submissionId}/lobby`;
 
   return (
@@ -1090,7 +1108,39 @@ export function MicTestClient({
             questionCount={questionCount}
             minutes={estimatedMinutes}
             language={language ?? null}
+            address={askAddress ? { value: addressForm, onChange: chooseAddressForm } : null}
           />
+        ) : null}
+
+        {!forest && askAddress ? (
+          <div className="card" style={{ padding: 28, marginTop: 24 }}>
+            <div id="mic-address-title" style={{ fontWeight: 800, fontSize: 17 }}>
+              {t("micTest.addressTitle")}
+            </div>
+            <div
+              className="row"
+              role="group"
+              aria-labelledby="mic-address-title"
+              style={{ gap: 8, marginTop: 14, flexWrap: "wrap" }}
+            >
+              {ADDRESS_FORMS.map((form) => (
+                <Chip
+                  key={form}
+                  asButton
+                  variant={form === addressForm ? "active" : "default"}
+                  ariaPressed={form === addressForm}
+                  onClick={() => chooseAddressForm(form)}
+                >
+                  {form === "masculine"
+                    ? t("micTest.addressMasculine")
+                    : t("micTest.addressFeminine")}
+                </Chip>
+              ))}
+            </div>
+            <div className="text-muted" style={{ fontSize: 13, marginTop: 10, lineHeight: 1.5 }}>
+              {t("micTest.addressHint")}
+            </div>
+          </div>
         ) : null}
 
         {forest ? (

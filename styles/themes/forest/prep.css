@@ -793,6 +793,18 @@
 [data-theme="forest"] .fp-ready-card .fp-meta {
   margin-top: 18px;
 }
+/* How the host addresses the student: a two-way segmented switch */
+[data-theme="forest"] .fp-ready-card .fp-address {
+  margin-top: 18px;
+}
+[data-theme="forest"] .fp-address .fp-seg {
+  display: flex;
+}
+[data-theme="forest"] .fp-address .fp-seg-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  padding-inline: 8px;
+}
 
 /* Camera half of the setup card: the stage row is flattened so its pieces can be ordered */
 [data-theme="forest"] .fp-cam-card {

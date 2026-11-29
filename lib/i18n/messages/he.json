@@ -246,7 +246,11 @@
     "exemptionSubmit": "רישום והמשך",
     "exemptionError": "לא הצלחנו לרשום את הבקשה. נסי שוב.",
     "exemptionDone": "נרשמה בקשת חריגה למצלמה",
-    "exemptionDoneBody": "אפשר להתחיל את הראיון. המרצה יראה שהראיון התקיים ללא מצלמה ואת הסיבה שציינת."
+    "exemptionDoneBody": "אפשר להתחיל את הראיון. המרצה יראה שהראיון התקיים ללא מצלמה ואת הסיבה שציינת.",
+    "addressTitle": "איך אריה תפנה אליך?",
+    "addressMasculine": "בלשון זכר",
+    "addressFeminine": "בלשון נקבה",
+    "addressHint": "כך אריה תדבר אליך לאורך כל השיחה."
   },
   "interview": {
     "live": "ראיון חי",
@@ -944,7 +948,8 @@
     "checkStatePending": "עוד לא הושלם",
     "checkStateWarn": "דורש תשומת לב",
     "readyTestSilent": "לא זיהינו קול בהקלטת הבדיקה",
-    "readyOptional": "{label} (לא חובה)"
+    "readyOptional": "{label} (לא חובה)",
+    "needAddress": "כדי להמשיך, יש לבחור איך אריה תפנה אליך."
   },
   "forestJourney": {
     "back": {

@@ -27,6 +27,7 @@ import {
 } from "@/components/podtask/icons";
 
 import type { InterviewLanguage } from "@/lib/student/interview-language";
+import { ADDRESS_FORMS, type AddressForm } from "@/lib/student/address-form";
 
 type Tone = "ok" | "idle" | "amber" | "danger" | "rec";
 
@@ -341,7 +342,7 @@ export function ForestMicFooter({
 }: {
   backHref: string;
   canStart: boolean;
-  need: "mic" | "devices" | "recording" | "camera" | null;
+  need: "mic" | "devices" | "recording" | "camera" | "address" | null;
   onStart: () => void;
 }) {
   const t = useTranslations("forestPrep");
@@ -354,7 +355,9 @@ export function ForestMicFooter({
         ? t("needRecording")
         : need === "camera"
           ? t("needCamera")
-          : t("readyAll");
+          : need === "address"
+            ? t("needAddress")
+            : t("readyAll");
   return (
     <div className="card fp-actionbar">
       <p className="fp-actionbar-note" role="status">
@@ -371,6 +374,41 @@ export function ForestMicFooter({
           </span>
         </button>
       </div>
+    </div>
+  );
+}
+
+/**
+ * How the host should address the student (masculine / feminine second
+ * person). Only shown for interviews in a language with a gendered "you".
+ */
+export function ForestAddressChoice({
+  value,
+  onChange,
+}: {
+  value: AddressForm | null;
+  onChange: (form: AddressForm) => void;
+}) {
+  const t = useTranslations("micTest");
+  return (
+    <div className="fp-address">
+      <div className="fp-section-title" id="fp-address-title">
+        {t("addressTitle")}
+      </div>
+      <div className="fp-seg" role="group" aria-labelledby="fp-address-title">
+        {ADDRESS_FORMS.map((form) => (
+          <button
+            key={form}
+            type="button"
+            className={form === value ? "fp-seg-btn is-on" : "fp-seg-btn"}
+            aria-pressed={form === value}
+            onClick={() => onChange(form)}
+          >
+            {form === "masculine" ? t("addressMasculine") : t("addressFeminine")}
+          </button>
+        ))}
+      </div>
+      <p className="fp-hint">{t("addressHint")}</p>
     </div>
   );
 }
@@ -401,6 +439,7 @@ export function ForestReadyCard({
   questionCount,
   minutes,
   language,
+  address,
 }: {
   mic: ReadyState;
   test: ReadyTest;
@@ -408,6 +447,8 @@ export function ForestReadyCard({
   questionCount: number;
   minutes: number;
   language: InterviewLanguage | null;
+  /** The address-form question; null when it is not asked (English interviews). */
+  address: { value: AddressForm | null; onChange: (form: AddressForm) => void } | null;
 }) {
   const t = useTranslations();
   const ocean = useOcean();
@@ -475,6 +516,7 @@ export function ForestReadyCard({
           </li>
         ))}
       </ul>
+      {address ? <ForestAddressChoice value={address.value} onChange={address.onChange} /> : null}
       {questionCount > 0 || minutes > 0 || language ? (
         <div className="fp-meta">
           {questionCount > 0 ? (

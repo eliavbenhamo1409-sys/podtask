@@ -246,7 +246,11 @@
     "exemptionSubmit": "Record and continue",
     "exemptionError": "We could not record the request. Please try again.",
     "exemptionDone": "Camera exemption recorded",
-    "exemptionDoneBody": "You can start the interview. The lecturer will see that it ran without a camera and the reason you gave."
+    "exemptionDoneBody": "You can start the interview. The lecturer will see that it ran without a camera and the reason you gave.",
+    "addressTitle": "How should Aria address you?",
+    "addressMasculine": "Masculine",
+    "addressFeminine": "Feminine",
+    "addressHint": "Aria will use this form throughout the conversation."
   },
   "interview": {
     "live": "Live interview",
@@ -944,7 +948,8 @@
     "checkStatePending": "not done yet",
     "checkStateWarn": "needs attention",
     "readyTestSilent": "No sound detected in the test recording",
-    "readyOptional": "{label} (optional)"
+    "readyOptional": "{label} (optional)",
+    "needAddress": "To continue, choose how Aria should address you."
   },
   "forestJourney": {
     "back": {
