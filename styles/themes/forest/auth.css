@@ -9,7 +9,9 @@
    and carries many inline styles, so this file reaches it structurally and
    uses !important only where an inline value has to give way. It is written
    for both the current card and the restructured one with the student /
-   lecturer tabs (.auth-tabs / .auth-tab).
+   lecturer tabs (.auth-tabs / .auth-tab). The "or" divider and the guest
+   button carry class hooks (.auth-divider / .auth-guest), so removing a
+   line of the form never re-targets these rules at a neighbour.
    ========================================================================== */
 
 /* ---- Login: page frame ------------------------------------------------- */
@@ -43,11 +45,6 @@
 }
 [data-theme="forest"] .screen:has(input[type="password"]) .wordmark {
   font-size: 34px;
-}
-/* The letter-spaced "Student Studio" line: the forest shell names areas in
-   the top bar instead, and the tabs already say which entrance this is. */
-[data-theme="forest"] .screen:has(input[type="password"]) .wordmark + div {
-  display: none;
 }
 /* The eyebrow repeated the title word for word ("Welcome back" twice). */
 [data-theme="forest"] .screen:has(input[type="password"]) .card-hero .eyebrow {
@@ -172,20 +169,11 @@
   padding: 13px 24px;
 }
 
-/* Hints under the button (accounts, guest, lecturer): quiet, readable. */
-[data-theme="forest"] .screen:has(input[type="password"]) form > .btn-primary ~ div:not(:has(*)) {
-  margin-top: 12px !important;
-  font-size: 13px !important;
-  line-height: 1.55;
-  color: rgb(var(--muted)) !important;
-  text-wrap: balance;
-}
-
 /* "or" divider */
-[data-theme="forest"] .screen:has(input[type="password"]) form > div:has(> span) {
+[data-theme="forest"] .screen:has(input[type="password"]) .auth-divider {
   margin: 26px 0 18px !important;
 }
-[data-theme="forest"] .screen:has(input[type="password"]) form > div:has(> span) > span {
+[data-theme="forest"] .screen:has(input[type="password"]) .auth-divider > span {
   font-size: 13px !important;
   font-weight: 500 !important;
   letter-spacing: 0 !important;
@@ -193,7 +181,7 @@
 }
 
 /* Guest entrance: a full-width secondary button, not a bare link. */
-[data-theme="forest"] .screen:has(input[type="password"]) form > div:has(> span) + .btn-ghost {
+[data-theme="forest"] .screen:has(input[type="password"]) .auth-guest {
   padding: 13px 24px;
   border: 1px solid rgb(var(--ink) / 0.42);
   border-radius: 6px;
@@ -202,21 +190,9 @@
   font-size: 16px;
   font-weight: 600 !important;
 }
-[data-theme="forest"] .screen:has(input[type="password"]) form > div:has(> span) + .btn-ghost:hover {
+[data-theme="forest"] .screen:has(input[type="password"]) .auth-guest:hover {
   background: rgb(var(--surface-2));
   border-color: rgb(var(--ink) / 0.7);
-}
-
-/* Student / lecturer switch link of the card without tabs. */
-[data-theme="forest"] .screen:has(input[type="password"]) form > .btn-ghost:last-child {
-  margin-top: 18px !important;
-  padding: 10px 16px;
-  color: rgb(var(--cyan)) !important;
-  font-size: 15px;
-  font-weight: 600 !important;
-}
-[data-theme="forest"] .screen:has(input[type="password"]) form > .btn-ghost:last-child:hover {
-  color: rgb(var(--accent-hover)) !important;
 }
 
 /* ---- Not-found (forest markup in app/[locale]/not-found.tsx) ----------- */

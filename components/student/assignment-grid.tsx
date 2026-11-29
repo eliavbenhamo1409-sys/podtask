@@ -226,69 +226,72 @@ function AssignmentTable({ title, style, filter, onFilter, counts, visible }: As
       {visible.length === 0 ? (
         <p className="fh-empty">{t("forestHome.table.empty")}</p>
       ) : (
-        <table className="fh-table" role="table">
-          <thead role="rowgroup">
-            <tr role="row">
-              <th role="columnheader" scope="col" className="fh-c-title">
-                {t("forestHome.table.colTitle")}
-              </th>
-              <th role="columnheader" scope="col" className="fh-c-course">
-                {t("forestHome.table.colCourse")}
-              </th>
-              <th role="columnheader" scope="col" className="fh-c-date">
-                {t("forestHome.table.colDue")}
-              </th>
-              <th role="columnheader" scope="col" className="fh-c-status">
-                {t("forestHome.table.colStatus")}
-              </th>
-              <th role="columnheader" scope="col" className="fh-c-action">
-                {t("forestHome.table.colAction")}
-              </th>
-            </tr>
-          </thead>
-          <tbody role="rowgroup">
-            {visible.map(({ assignment: a, href }) => {
-              const actionKey = actionOf(a, href);
-              // An interview that is still open wins over the derived status,
-              // so the row never says "completed" next to "back to the conversation".
-              const status =
-                actionKey === "resume" ? { key: "inInterview", tone: "amber" as Tone } : statusOf(a);
-              const action = t(`forestHome.action.${actionKey}`);
-              const due = formatDate(a.dueAt, locale);
-              return (
-                <tr key={a.id} role="row" className="fh-row">
-                  <td role="cell" className="fh-c-title">
-                    <span className="fh-doc" aria-hidden>
-                      <FileTextIcon size={24} />
-                    </span>
-                    <span className="fh-row-title">{a.title}</span>
-                  </td>
-                  <td role="cell" className="fh-c-course">
-                    {a.courseName || "—"}
-                  </td>
-                  <td role="cell" className="fh-c-date">
-                    <CalendarIcon size={15} className="fh-m-only" aria-hidden />
-                    <bdi>{due ?? "—"}</bdi>
-                  </td>
-                  <td role="cell" className="fh-c-status">
-                    <span className={cn("fh-status", `tone-${status.tone}`)}>
-                      <span className="fh-dot" aria-hidden />
-                      {t(`forestHome.status.${status.key}`)}
-                    </span>
-                  </td>
-                  <td role="cell" className="fh-c-action">
-                    <Link href={href} className="fh-link" aria-label={`${action}: ${a.title}`}>
-                      {action}
-                      <span className="icon-flip fh-arrow" aria-hidden>
-                        <ArrowIcon size={20} />
+        // fh-table-card is unstyled except on the dashboard (.fh-dash), where it is the raised surface.
+        <div className="fh-table-card">
+          <table className="fh-table" role="table">
+            <thead role="rowgroup">
+              <tr role="row">
+                <th role="columnheader" scope="col" className="fh-c-title">
+                  {t("forestHome.table.colTitle")}
+                </th>
+                <th role="columnheader" scope="col" className="fh-c-course">
+                  {t("forestHome.table.colCourse")}
+                </th>
+                <th role="columnheader" scope="col" className="fh-c-date">
+                  {t("forestHome.table.colDue")}
+                </th>
+                <th role="columnheader" scope="col" className="fh-c-status">
+                  {t("forestHome.table.colStatus")}
+                </th>
+                <th role="columnheader" scope="col" className="fh-c-action">
+                  {t("forestHome.table.colAction")}
+                </th>
+              </tr>
+            </thead>
+            <tbody role="rowgroup">
+              {visible.map(({ assignment: a, href }) => {
+                const actionKey = actionOf(a, href);
+                // An interview that is still open wins over the derived status,
+                // so the row never says "completed" next to "back to the conversation".
+                const status =
+                  actionKey === "resume" ? { key: "inInterview", tone: "amber" as Tone } : statusOf(a);
+                const action = t(`forestHome.action.${actionKey}`);
+                const due = formatDate(a.dueAt, locale);
+                return (
+                  <tr key={a.id} role="row" className="fh-row">
+                    <td role="cell" className="fh-c-title">
+                      <span className="fh-doc" aria-hidden>
+                        <FileTextIcon size={24} />
                       </span>
-                    </Link>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+                      <span className="fh-row-title">{a.title}</span>
+                    </td>
+                    <td role="cell" className="fh-c-course">
+                      {a.courseName || "—"}
+                    </td>
+                    <td role="cell" className="fh-c-date">
+                      <CalendarIcon size={15} className="fh-m-only" aria-hidden />
+                      <bdi>{due ?? "—"}</bdi>
+                    </td>
+                    <td role="cell" className="fh-c-status">
+                      <span className={cn("fh-status", `tone-${status.tone}`)}>
+                        <span className="fh-dot" aria-hidden />
+                        {t(`forestHome.status.${status.key}`)}
+                      </span>
+                    </td>
+                    <td role="cell" className="fh-c-action">
+                      <Link href={href} className="fh-link" aria-label={`${action}: ${a.title}`}>
+                        {action}
+                        <span className="icon-flip fh-arrow" aria-hidden>
+                          <ArrowIcon size={20} />
+                        </span>
+                      </Link>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       )}
     </section>
   );

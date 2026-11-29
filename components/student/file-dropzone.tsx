@@ -93,6 +93,7 @@ export function FileDropzone({
         style={{ padding: 24, marginTop: 32 }}
         role="status"
         aria-live="polite"
+        aria-busy={!done}
       >
         <div className="row" style={{ gap: 16 }}>
           <div
@@ -326,6 +327,7 @@ function ForestSelectedFile({
       className="jr-file"
       role="status"
       aria-live="polite"
+      aria-busy={!done}
     >
       <span className="jr-file-icon" aria-hidden>
         <FileTextIcon size={30} />

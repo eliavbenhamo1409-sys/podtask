@@ -7,7 +7,6 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { useRouter } from "@/lib/i18n/navigation";
 import { Blobs } from "@/components/podtask/blobs";
 import { BrandMark } from "@/components/podtask/brand-mark";
-import { ArrowIcon } from "@/components/podtask/icons";
 import { clearCachedProfileInitial } from "@/lib/student/profile-initial";
 import { signInEmailFor } from "@/lib/auth/username";
 import { MOCK_MODE } from "@/lib/env";
@@ -206,6 +205,15 @@ export function LoginClient({
         body: { locale },
       });
 
+      // 429 = this network used up its guest logins for the hour. Say so,
+      // and do not fall back to anonymous sign-in: that would sidestep the
+      // limit (and is disabled on the project, so it only hid the real cause).
+      const invokeContext = (invokeError as { context?: unknown } | null)?.context;
+      if (invokeContext instanceof Response && invokeContext.status === 429) {
+        setError(t("auth.errorGuestRateLimited"));
+        return;
+      }
+
       if (invokeError || !data?.ok || !data.email || !data.password) {
         // Fall back to native anonymous sign-in if the function path failed
         // (e.g. function not deployed yet on a fresh environment). If both
@@ -302,17 +310,6 @@ export function LoginClient({
               }}
             >
               <BrandMark size={88} />
-              <div
-                style={{
-                  fontSize: 11,
-                  color: "rgb(var(--muted))",
-                  letterSpacing: "0.18em",
-                  textTransform: "uppercase",
-                  fontWeight: 600,
-                }}
-              >
-                {mode === "lecturer" ? t("lecturer.brand") : t("brand.tagline")}
-              </div>
             </div>
 
             <div style={{ textAlign: "center" }}>
@@ -339,7 +336,6 @@ export function LoginClient({
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   className="input"
-                  placeholder="noa.levi"
                 />
               </label>
 
@@ -356,7 +352,6 @@ export function LoginClient({
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="input"
-                  placeholder="••••••••"
                 />
               </label>
 
@@ -389,24 +384,12 @@ export function LoginClient({
                 disabled={pending}
               >
                 {t("auth.signIn")}
-                <span className="icon-flip">
-                  <ArrowIcon />
-                </span>
               </button>
-              <div
-                style={{
-                  textAlign: "center",
-                  fontSize: 12,
-                  color: "rgb(var(--muted))",
-                  marginTop: 10,
-                }}
-              >
-                {t("auth.accountsHint")}
-              </div>
 
-              {mode === "student" ? (
+              {mode === "student" && (
                 <>
                   <div
+                    className="auth-divider"
                     style={{
                       display: "flex",
                       alignItems: "center",
@@ -443,7 +426,7 @@ export function LoginClient({
                   <button
                     type="button"
                     onClick={() => void handleGuest()}
-                    className="btn btn-ghost"
+                    className="btn btn-ghost auth-guest"
                     disabled={pending}
                     style={{
                       width: "100%",
@@ -453,32 +436,8 @@ export function LoginClient({
                     }}
                   >
                     {t("auth.continueAsGuest")}
-                    <span className="icon-flip">
-                      <ArrowIcon size={16} />
-                    </span>
                   </button>
-                  <div
-                    style={{
-                      textAlign: "center",
-                      fontSize: 12,
-                      color: "rgb(var(--muted))",
-                      marginTop: 4,
-                    }}
-                  >
-                    {t("auth.guestHint")}
-                  </div>
                 </>
-              ) : (
-                <div
-                  style={{
-                    textAlign: "center",
-                    fontSize: 12,
-                    color: "rgb(var(--muted))",
-                    marginTop: 16,
-                  }}
-                >
-                  {t("auth.lecturerHint")}
-                </div>
               )}
             </form>
           </div>

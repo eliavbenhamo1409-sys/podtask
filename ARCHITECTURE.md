@@ -162,7 +162,12 @@ rendering. Rules that keep pages fast:
    card routes through mock-data lookups that return `undefined` for UUIDs.
 7. **`create-guest-session` is unauthenticated** and creates real auth users;
    rate limited since 2026-10-14 (6 per address per hour, 150 global), still
-   no CAPTCHA.
+   no CAPTCHA. Guests are enrolled (trigger on `profiles` insert, guest e-mail
+   patterns) in three invented demo courses in the Demo sandbox
+   (`DEMO-PSY101`, `DEMO-ECO102`, `DEMO-WRT100`, one published assignment
+   each; migration `20260520000001_guest_demo_assignments.sql`), so a new
+   guest's dashboard shows those three. Retire them by archiving the
+   assignments.
 8. **Visible-but-small UI bugs:** the student avatar initial in the room is
    sliced from a translated greeting (blank in Hebrew); `Link` wrapping
    `button` in two cards is invalid HTML; `animation: pulse` references a
@@ -172,6 +177,10 @@ rendering. Rules that keep pages fast:
 10. `_shared/providers.ts` is dormant mock code; `podtask 2/` is the static
     design prototype. (`evaluate-answer` / `generate-report` are thin
     re-queue wrappers since §9.)
+11. **PERSONAL assignments have no owner column**, so RLS lets every member
+    of an institution read all of its PERSONAL course's published titles. The
+    student list hides PERSONAL rows without the caller's own submission
+    (`loadAssignmentsSb`); the by-id path and the raw API still expose them.
 
 ## 8. Integrity system and lecturer dashboard (2026-10-14)
 
@@ -278,17 +287,21 @@ Built on the telemetry above; nothing here changes the knowledge score.
 - **Live warning sign** (`lib/integrity/live-warning.ts`,
   `LiveWarningMonitor`, fed by `CameraMonitor`): an amber frame + short
   text on the self-view, with a soft two-note chime
-  (`warning-chime.ts`), only on reasonable suspicion: head or eyes off the
-  screen for 5 s in a row (`look_away`), 12 s off the screen across ≥ 3
-  looks within 30 s (`glances`), a `multiple_faces` or `face_missing`
-  interval open. "Off the screen" is measured against the student's own
+  (`warning-chime.ts`), only on reasonable suspicion: one look off the
+  screen lasting 25 s (`look_away`; a return under 2.5 s or a tracking drop
+  under 3 s does not break the look, so reading with quick glances up is
+  one look), looks of ≥ 2 s adding up to 54 s of the last 90 s over ≥ 2
+  looks (`glances`, reading in chunks), a `multiple_faces` or
+  `face_missing` interval open. A few seconds down or to the side and any
+  look up (head or eyes) never show a sign. Smoothing is time-aware, so a
+  slow device (2 s samples) does not stretch looks. "Off the screen" is measured against the student's own
   running-median baseline (learned only from on-screen samples after a
   15-sample warm-up); eyes alone count only while the head is near its
   baseline, a moderately turned head plus eyes further the SAME way counts
   (`PITCH_DOWN_SIGN`, `YAW_EYE_SAME_SIGN` encode the sign conventions),
-  eyes counter-rotating against the head never do, looking up is ignored,
+  eyes counter-rotating against the head never do,
   and a nearly closed eye (blink ≥ 0.8) is skipped rather than read. Each
-  appearance is stored once per reason per 20 s as `integrity_warning`
+  appearance is stored once per reason per 60 s as `integrity_warning`
   (payload `reason`, `cue` head/eyes/both, `away_ms`, `episodes`) and the
   lecturer sees it as "needs a check". `?proctorDebug=1` prints the raw
   readings under the self-view.
@@ -296,7 +309,7 @@ Built on the telemetry above; nothing here changes the knowledge score.
   `lib/lecturer/exam-integrity.ts`): "Exam Integrity" panel with counts,
   away time, camera state / exemption, a three-lane timeline with question
   marks, and every event classified technical / monitoring / needs a check
-  (hidden ≥ 10 s, no face ≥ 20 s, head away ≥ 10 s, any multiple faces, or
+  (hidden ≥ 10 s, no face ≥ 20 s, head away ≥ 30 s, any multiple faces, or
   an interval that never closed). Copy insists on a human check.
 - **Privacy**: no frames, landmarks or embeddings leave the worker; no
   video is recorded; students cannot read any events (no select policy);

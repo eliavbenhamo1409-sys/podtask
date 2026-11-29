@@ -335,6 +335,20 @@ async function loadAssignmentsSb(
     interviews.map((i) => [i.assignment_id, i] as const),
   );
 
+  // Every member of an institution's shared PERSONAL course can read all of
+  // its published assignments (there is no owner column), so the list would
+  // show everyone's self-practice uploads. A personal assignment is created
+  // and uploaded to in one step, so "has my submission" is "is mine". The
+  // single-assignment path stays unfiltered: the self-upload, lobby and
+  // upload pages resolve by id.
+  if (!opts.assignmentId) {
+    assignments = assignments.filter((a) => {
+      const courseRaw = a.course;
+      const course = Array.isArray(courseRaw) ? courseRaw[0] : courseRaw;
+      return !isPersonalCourseCode(course?.code) || subByAssignment.has(a.id);
+    });
+  }
+
   return assignments.map((a) => {
     const courseRaw = a.course;
     const course = Array.isArray(courseRaw) ? courseRaw[0] : courseRaw;

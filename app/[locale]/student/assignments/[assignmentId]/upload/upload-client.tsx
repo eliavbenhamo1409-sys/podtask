@@ -12,6 +12,7 @@ import {
 } from "@/components/student/file-dropzone";
 import { JourneySteps } from "@/components/student/journey-steps";
 import { useTheme } from "@/components/providers/theme-provider";
+import { useSmoothProgress } from "@/lib/hooks/use-smooth-progress";
 import { Steps } from "@/components/podtask/steps";
 import { Eyebrow } from "@/components/podtask/eyebrow";
 import {
@@ -36,6 +37,8 @@ export function UploadAssignmentClient({ assignment }: UploadAssignmentClientPro
   const [selected, setSelected] = useState<SelectedFile | null>(null);
   const [progress, setProgress] = useState(0);
   const [uploading, setUploading] = useState(false);
+  // The service reports a real upload in a few coarse steps; show it climbing.
+  const shownProgress = useSmoothProgress(progress, uploading);
 
   const stepLabels = [
     t("details.stepUpload"),
@@ -72,7 +75,7 @@ export function UploadAssignmentClient({ assignment }: UploadAssignmentClientPro
     }
   }
 
-  const continueDisabled = !selected || progress < 100;
+  const continueDisabled = !selected || shownProgress < 100;
   const backHref = `/student/assignments/${assignment.id}`;
 
   return (
@@ -128,7 +131,7 @@ export function UploadAssignmentClient({ assignment }: UploadAssignmentClientPro
           <FileDropzone
             onFile={handleFileSelected}
             selected={selected}
-            progress={progress}
+            progress={shownProgress}
             uploading={uploading}
           />
         </div>

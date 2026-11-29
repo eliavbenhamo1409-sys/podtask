@@ -1,5 +1,6 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import { motion } from "framer-motion";
 import { useTranslations } from "next-intl";
 import { Link } from "@/lib/i18n/navigation";
@@ -17,15 +18,39 @@ import {
   UploadIcon,
 } from "@/components/podtask/icons";
 
+// Resting heights (% of the strip) of the band's sound-wave watermark: the
+// brand motif, centred bars, tallest in the middle third.
+const BAND_WAVE = [
+  18, 34, 52, 70, 44, 86, 60, 30, 72, 94, 56, 38, 66, 82, 48, 26, 58, 76, 40,
+  22, 50, 68, 36, 20, 14,
+];
+// Three slightly different speeds so the loop never lines up visibly.
+const BAND_WAVE_SPEED = [1, 1.18, 0.86];
+
 export function SelfInitiatedHero() {
   const t = useTranslations();
   const { theme } = useTheme();
 
   if (theme === "forest") {
     // Quiet band: what self practice is, one primary action, one way back
-    // to past conversations. No orb, no motion.
+    // to past conversations. No orb; the only motion is the faint wave
+    // breathing slowly behind the text (styled on the dashboard only).
     return (
       <section className="fh-band" aria-labelledby="fh-band-title">
+        <span className="fh-band-wave" aria-hidden="true">
+          {BAND_WAVE.map((h, i) => (
+            <span
+              key={i}
+              style={
+                {
+                  "--h": h,
+                  "--k": BAND_WAVE_SPEED[i % BAND_WAVE_SPEED.length],
+                  "--p": ((i * 0.11) % 1).toFixed(2),
+                } as CSSProperties
+              }
+            />
+          ))}
+        </span>
         <div className="fh-band-text">
           <div className="eyebrow">{t("forestHome.self.eyebrow")}</div>
           <h2 id="fh-band-title" className="fh-band-title">

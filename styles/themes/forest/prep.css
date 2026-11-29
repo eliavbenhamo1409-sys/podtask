@@ -538,15 +538,15 @@
   color: rgb(var(--muted));
 }
 
-/* ---- Mic-test: page grid (the cards stay siblings, CSS places them) ---- */
+/* ---- Mic-test: page grid. The microphone and the camera share ONE setup
+   card (.fp-dev-card), turned on by one button; the readiness summary sits
+   beside it and the action bar under both. ---- */
 [data-theme="forest"] .fp-mic {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: auto auto 1fr auto;
+  grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr);
   grid-template-areas:
     "head head"
-    "mic cam"
-    "sum cam"
+    "dev sum"
     "bar bar";
   gap: 16px;
   align-items: stretch;
@@ -554,11 +554,8 @@
 [data-theme="forest"] .fp-mic > .fp-head {
   grid-area: head;
 }
-[data-theme="forest"] .fp-mic > .fp-mic-card {
-  grid-area: mic;
-}
-[data-theme="forest"] .fp-mic > .fp-cam-card {
-  grid-area: cam;
+[data-theme="forest"] .fp-mic > .fp-dev-card {
+  grid-area: dev;
 }
 [data-theme="forest"] .fp-mic > .fp-ready-card {
   grid-area: sum;
@@ -569,12 +566,37 @@
 [data-theme="forest"] .fp-mic.fp-mic-solo {
   max-width: 980px;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: none;
   grid-template-areas:
     "head"
-    "mic"
+    "dev"
     "sum"
     "bar";
+}
+
+/* Setup card: before access, one permission block for both devices; after,
+   the microphone and the camera side by side, split by a hairline. */
+[data-theme="forest"] .fp-dev-card {
+  display: flex;
+  flex-direction: column;
+}
+[data-theme="forest"] .fp-dev-card > .fp-mic-card {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+[data-theme="forest"] .fp-dev-card.is-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+}
+[data-theme="forest"] .fp-dev-card.is-split > .fp-mic-card {
+  padding-inline-end: 28px;
+}
+[data-theme="forest"] .fp-dev-card.is-split > .fp-cam-card {
+  padding-inline-start: 28px;
+  border-inline-start: 1px solid rgb(var(--line));
+  align-self: stretch;
 }
 [data-theme="forest"] .fp-card-head {
   margin-bottom: 22px;
@@ -723,19 +745,41 @@
 [data-theme="forest"] .fp-mic-perm .fp-btn-row {
   margin-top: 10px;
 }
+[data-theme="forest"] .fp-mic-perm-icons {
+  display: inline-flex;
+  gap: 10px;
+  margin-bottom: 6px;
+}
 [data-theme="forest"] .fp-mic-perm-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 52px;
   height: 52px;
-  margin-bottom: 6px;
   border-radius: 50%;
   background: rgb(var(--accent-bg));
   color: rgb(var(--cyan));
 }
+/* Both devices: the block is the whole card, centred in it. */
+[data-theme="forest"] .fp-mic-perm.is-both {
+  align-items: center;
+  margin-block: auto;
+  padding-block: 36px;
+  text-align: center;
+}
+[data-theme="forest"] .fp-mic-perm.is-both .fp-card-sub {
+  max-width: 520px;
+}
+[data-theme="forest"] .fp-mic-perm.is-both .fp-btn-row {
+  justify-content: center;
+}
+[data-theme="forest"] .fp-btn-icons {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
 
-/* Readiness summary under the microphone card */
+/* Readiness summary beside the setup card */
 [data-theme="forest"] .fp-ready-list {
   margin-top: 14px;
   border-bottom: 1px solid rgb(var(--line));
@@ -750,7 +794,7 @@
   margin-top: 18px;
 }
 
-/* Camera card: the stage row is flattened so its pieces can be ordered */
+/* Camera half of the setup card: the stage row is flattened so its pieces can be ordered */
 [data-theme="forest"] .fp-cam-card {
   display: flex;
   flex-wrap: wrap;
@@ -872,6 +916,15 @@
     flex-direction: column;
     gap: 22px;
   }
+  /* The setup card takes the full width (still split), the summary goes under it. */
+  [data-theme="forest"] .fp-mic {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "head"
+      "dev"
+      "sum"
+      "bar";
+  }
   [data-theme="forest"] .fp-steps {
     flex: none;
     width: 100%;
@@ -883,14 +936,19 @@
   [data-theme="forest"] .fp-mic {
     grid-template-columns: minmax(0, 1fr);
   }
-  [data-theme="forest"] .fp-mic {
-    grid-template-rows: none;
-    grid-template-areas:
-      "head"
-      "mic"
-      "cam"
-      "sum"
-      "bar";
+  /* Microphone above the camera, in the same card. */
+  [data-theme="forest"] .fp-dev-card.is-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  [data-theme="forest"] .fp-dev-card.is-split > .fp-mic-card {
+    padding-inline-end: 0;
+  }
+  [data-theme="forest"] .fp-dev-card.is-split > .fp-cam-card {
+    margin-top: 26px;
+    padding-top: 24px;
+    padding-inline-start: 0;
+    border-inline-start: 0;
+    border-top: 1px solid rgb(var(--line));
   }
   [data-theme="forest"] .fp-disclosure.is-wide .fp-disclosure-body {
     grid-template-columns: minmax(0, 1fr);
