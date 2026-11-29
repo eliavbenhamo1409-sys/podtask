@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import type { SkinId } from "@/lib/theme/skin";
 import {
   DEFAULT_THEME,
   THEME_COOKIE,
@@ -14,11 +15,14 @@ import {
 interface ThemeContextValue {
   theme: ThemeId;
   setTheme: (theme: ThemeId) => void;
+  /** The Ocean opt-in (lib/theme/skin.ts); fixed for the page's lifetime. */
+  skin: SkinId;
 }
 
 const ThemeContext = createContext<ThemeContextValue>({
   theme: DEFAULT_THEME,
   setTheme: () => {},
+  skin: "default",
 });
 
 /**
@@ -30,7 +34,15 @@ const ThemeContext = createContext<ThemeContextValue>({
  * `?theme=<id>` in any URL switches too, which makes a theme easy to share.
  * The live interview room is never refreshed or switched (see isLiveRoomPath).
  */
-export function ThemeProvider({ initial, children }: { initial: ThemeId; children: ReactNode }) {
+export function ThemeProvider({
+  initial,
+  skin = "default",
+  children,
+}: {
+  initial: ThemeId;
+  skin?: SkinId;
+  children: ReactNode;
+}) {
   const router = useRouter();
   const [theme, setThemeState] = useState<ThemeId>(initial);
   // Follow the server: after a refresh the layout passes the cookie's theme.
@@ -61,7 +73,8 @@ export function ThemeProvider({ initial, children }: { initial: ThemeId; childre
   useEffect(() => {
     // `?theme=` only on first load; the state follows through `initial`
     // once the refresh lands. Later navigations keep the visitor's pick.
-    if (isLiveRoomPath(window.location.pathname)) return;
+    // Ocean runs the forest layouts only; no theme switching underneath it.
+    if (skin === "ocean" || isLiveRoomPath(window.location.pathname)) return;
     const fromUrl = new URLSearchParams(window.location.search).get("theme");
     if (isThemeId(fromUrl) && fromUrl !== initial) applyTheme(fromUrl);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -71,7 +84,7 @@ export function ThemeProvider({ initial, children }: { initial: ThemeId; childre
     // Another tab may have switched the theme (same cookie): catch up when
     // this tab is shown again, so its client and server parts never mix.
     const sync = () => {
-      if (document.visibilityState !== "visible") return;
+      if (skin === "ocean" || document.visibilityState !== "visible") return;
       if (isLiveRoomPath(window.location.pathname)) return;
       const fromCookie = document.cookie
         .split("; ")
@@ -88,12 +101,17 @@ export function ThemeProvider({ initial, children }: { initial: ThemeId; childre
       window.removeEventListener("focus", sync);
       document.removeEventListener("visibilitychange", sync);
     };
-  }, [theme, router]);
+  }, [theme, router, skin]);
 
-  const value = useMemo(() => ({ theme, setTheme }), [theme, setTheme]);
+  const value = useMemo(() => ({ theme, setTheme, skin }), [theme, setTheme, skin]);
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 
 export function useTheme(): ThemeContextValue {
   return useContext(ThemeContext);
+}
+
+/** True when this browser runs the Ocean skin (DESIGN.md). */
+export function useOcean(): boolean {
+  return useContext(ThemeContext).skin === "ocean";
 }

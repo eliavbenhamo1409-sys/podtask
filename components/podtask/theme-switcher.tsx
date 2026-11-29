@@ -41,7 +41,13 @@ interface ThemeSwitcherProps {
 }
 
 /** Menu button that picks the visual theme (WAI-ARIA menu button pattern). */
-export function ThemeSwitcher({ className, showLabel = true, placement = "down" }: ThemeSwitcherProps) {
+export function ThemeSwitcher(props: ThemeSwitcherProps) {
+  // Ocean browsers run one identity: no picker.
+  if (useTheme().skin === "ocean") return null;
+  return <ThemeSwitcherMenu {...props} />;
+}
+
+function ThemeSwitcherMenu({ className, showLabel = true, placement = "down" }: ThemeSwitcherProps) {
   const t = useTranslations("theme");
   const { theme, setTheme } = useTheme();
   const [open, setOpen] = useState(false);

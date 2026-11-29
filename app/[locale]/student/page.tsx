@@ -4,7 +4,9 @@ import { StudentAppShell } from "@/components/student/student-app-shell";
 import { WelcomeHeader } from "@/components/student/welcome-header";
 import { SelfInitiatedHero } from "@/components/student/self-initiated-hero";
 import { AssignmentGrid } from "@/components/student/assignment-grid";
-import { getStudentDashboard } from "@/lib/student/student-service-server";
+import { getStudentDashboard, getStudentHistory } from "@/lib/student/student-service-server";
+import { OceanDashboard } from "@/components/student/ocean/ocean-dashboard";
+import { getSkin } from "@/lib/theme/server";
 import { nextRouteForAssignment } from "@/lib/student/routing";
 import {
   findMockSubmission,
@@ -26,8 +28,26 @@ export default async function DashboardPage({ params }: DashboardPageProps) {
   setRequestLocale(locale);
 
   const t = await getTranslations();
-  const dashboard = await getStudentDashboard();
+  const skin = await getSkin();
+  // One round trip: the Ocean home also lists recent conversations.
+  const [dashboard, history] = await Promise.all([
+    getStudentDashboard(),
+    skin === "ocean" ? getStudentHistory() : Promise.resolve([]),
+  ]);
   const firstName = dashboard.profile.fullName.split(/[\s/]+/)[0] ?? "";
+
+  if (skin === "ocean") {
+    const items = dashboard.assignments.map((a) => {
+      const submission = a.submissionId ? findMockSubmission(a.submissionId) : undefined;
+      const interview = a.interviewId ? findMockInterview(a.interviewId) : undefined;
+      return { assignment: a, href: nextRouteForAssignment(a, submission, interview) };
+    });
+    return (
+      <StudentAppShell studentInitial={dashboard.profile.avatarInitial}>
+        <OceanDashboard firstName={firstName} items={items} history={history} />
+      </StudentAppShell>
+    );
+  }
   const lecturerAssignments = dashboard.assignments.filter(
     (a) => !a.id.startsWith("self-"),
   );
