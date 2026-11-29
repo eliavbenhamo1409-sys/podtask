@@ -606,3 +606,62 @@ a real voice), how natural her Hebrew sounds to a human ear, Arabic on Live
 (by design it stays on Realtime), the concurrency limit beyond 5, sessions
 longer than about 6 minutes, and the Vercel preview in a browser (it is
 behind Vercel login).
+
+## 11. The Ocean skin (opt-in visual identity, 2026-11-29)
+
+The new Podtask look (palette navy / teal / sand / cream, the neural-network
+"mind", the yellow check) lives next to the existing look as an opt-in
+**skin**, gated like the Live engine. Rules and rationale: `DESIGN.md`.
+
+### Who sees it
+
+`lib/theme/skin.ts` → `resolveSkin(cookie)`:
+
+| Visitor | Skin |
+| --- | --- |
+| Opened `/test` (cookie `pt_skin=ocean`) | Ocean |
+| Opened `/test?off` (cookie `pt_skin=off`) | default |
+| No cookie, `VERCEL_ENV` is not `production` (test.podtask.org, local dev) | Ocean |
+| No cookie on podtask.org | default (forest/classic, unchanged) |
+
+`app/[locale]/test/voice-engine-switch.tsx` writes the cookie together with
+the voice-engine override and then does a full page load, so the server
+renders the skin from the first byte.
+
+### How it is built
+
+- `<html data-skin="ocean|default">` from the root layout (`getSkin()`).
+  An Ocean browser always runs the **forest** layouts underneath
+  (`getTheme()` returns `forest`, the theme pickers hide).
+- CSS: `styles/themes/ocean/*.css`, imported after the forest files; every
+  selector starts with `[data-skin="ocean"]`, so default browsers never match.
+- Markup: Ocean-only branches behind `useOcean()` (client, from
+  `ThemeProvider`) or `(await getSkin()) === "ocean"` (server). Ocean-only
+  components: `components/student/ocean/*` (home), `ocean-processing.tsx`,
+  `ocean-lobby.tsx`, `ocean-report.tsx`, the Ocean branches of
+  `ForestStage`/`ForestProgress`, the lecturer `forest/*` pages and login.
+- `components/podtask/neural-mind.tsx`: the brand canvas (530 nodes, shell +
+  core). Inputs: `state` (`idle|listening|thinking|speaking`), `level` (raw
+  host audio level, read every frame from a ref), `tone` (`night` on navy,
+  `day` on cream), `ambient`, `stage`. Pauses offscreen and on hidden tabs,
+  one still frame under reduced motion, DPR capped at 1.5, glyph sizes scale
+  with the sphere. In the room it gets `hostOrbState` and, in live sessions,
+  `hostLevel` (both engines report it: `onAssistantAudioLevel`).
+- `components/podtask/check-badge.tsx`: the yellow check for every done state.
+- Speed: `NavProgress` (top line from the click until the URL commits),
+  pending pills in the top bar (`useLinkStatus`), a neutral route skeleton
+  for the student area and a new `app/[locale]/lecturer/loading.tsx`.
+- Fonts: Frank Ruhl Libre (dates) and IBM Plex Mono (meta) are loaded with
+  `preload: false`, so default browsers never fetch them.
+
+### Caveats
+
+- `app/[locale]/lecturer/loading.tsx` applies to **both** skins: lecturer
+  navigation now streams, so a `notFound()` on a missing assignment or
+  interview probably answers HTTP 200 with the not-found page instead of 404.
+- Under Ocean the consent screen shows the "no automatic verdict" sentence
+  as a visible band instead of inside the disclosure (same wording, shown once).
+- Not verified: a live voice run with the mind on real audio, and the
+  report's ready state with a real report (mock mode only reaches "scoring").
+- Promotion to `main` keeps default browsers on the current look, but
+  local dev of the main repo would default to Ocean (no `VERCEL_ENV`).
