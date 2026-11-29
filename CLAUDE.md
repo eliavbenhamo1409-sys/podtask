@@ -39,10 +39,15 @@
 > 3. Delete this folder.
 >
 > **Promote the experiment into the main product** (only when the user asks):
-> do it from `../podtask`, not from here. Merge `origin/test` into `main`
-> **without** this folder's podtask-only files (`CLAUDE.md`,
-> `MCP_DEPLOY_POLICY.md`, `scripts/deploy.sh`): restore those three from
-> `main` before committing, then deploy main as usual.
+> never from this folder (the hook blocks `main`). Use a fresh clone in the
+> scratchpad (not `../podtask`, other sessions work there), merge
+> `origin/test` into `main` **without** this folder's podtask-only files
+> (`CLAUDE.md`, `MCP_DEPLOY_POLICY.md`, `scripts/deploy.sh`: restore those
+> three from `main` before committing), gate, then main's `scripts/deploy.sh`.
+> Done once on 2026-11-29 (4aa9ac1): the Live engine is now in podtask.org
+> too, **opt-in** at podtask.org/test (stored per browser, `/test?off`
+> switches back); everyone else stays on Realtime. When merging `main` back
+> into `test`, keep this folder's three files (git takes main's copies).
 >
 > **Delete the main product instead** is a much bigger, user-confirmed step
 > (domain, Vercel project, Supabase); never do it from a short instruction.

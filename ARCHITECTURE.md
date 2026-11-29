@@ -469,9 +469,10 @@ not from a measured burst); grading accuracy against lecturer ratings (no
 human-labelled set yet; a verbatim-read Arabic answer scored 93 on knowledge,
 which the integrity overlap flag reports separately).
 
-## 10. The GPT-Live voice engine (podtask2 experiment, 2026-11-28)
+## 10. The GPT-Live voice engine (opt-in via podtask.org/test, 2026-11-28)
 
-A second voice engine for the interview room, next to the Realtime one. The
+Built in the podtask2 experiment (branch `test`) and merged into `main` on
+2026-11-29. A second voice engine for the interview room, next to the Realtime one. The
 Realtime path (`create-realtime-session`, `OpenAIRealtimeAdapter`) is
 unchanged and is what the room falls back to.
 
