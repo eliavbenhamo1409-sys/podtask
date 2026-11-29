@@ -361,6 +361,9 @@ export function NeuralMind({
       const cx = W / 2 + M.tx * (W * 0.065);
       const cy = H * (stg ? 0.44 : 0.5) + M.ty * (H * 0.04);
       const R = H * (stg ? 0.29 : 0.3) * (1 + E * 0.035);
+      // Glows and dots were tuned for a ~400px box (R ≈ 120). Scale them with
+      // the sphere so a small mind stays crisp instead of a white blob.
+      const SZ = Math.min(1.35, Math.max(0.38, R / 120));
       const ry = M.rot + M.tx * 0.8;
       const rx = 0.3 + M.ty * 0.5 + Math.sin(t * 0.19) * 0.05;
       const ryc = -M.rot * 1.7 + M.tx * 0.4;
@@ -483,7 +486,7 @@ export function NeuralMind({
       const drawSat = (front: boolean) => {
         for (const q of sq) {
           if (q[2] >= 0.5 !== front) continue;
-          const sz = (2.2 + 3.4 * q[2]) * q[3];
+          const sz = (2.2 + 3.4 * q[2]) * q[3] * SZ;
           g.globalAlpha = (0.08 + 0.42 * q[2]) * (0.3 + 0.7 * q[4]) * (K < 1 ? 0.8 : 1);
           g.drawImage(SI, q[0] - sz / 2, q[1] - sz / 2, sz, sz);
         }
@@ -513,7 +516,7 @@ export function NeuralMind({
       for (let b = 0; b < B; b++) {
         const w = (b + 0.5) / B;
         g.strokeStyle = `rgba(${mix(w)},${(0.04 + 0.34 * Math.pow(w, 1.6)).toFixed(3)})`;
-        g.lineWidth = 0.45 + 0.7 * w;
+        g.lineWidth = (0.45 + 0.7 * w) * Math.max(0.6, SZ);
         g.beginPath();
         for (const e of paths[b]) {
           const ax = px[e.a];
@@ -552,7 +555,7 @@ export function NeuralMind({
         const life = Math.sin(Math.PI * Math.max(0, u));
         g.globalAlpha = s.str * 0.32 * life * (0.25 + 0.75 * w);
         g.strokeStyle = P.line;
-        g.lineWidth = 0.9 + w * 0.6;
+        g.lineWidth = (0.9 + w * 0.6) * Math.max(0.6, SZ);
         g.beginPath();
         g.moveTo(ax, ay);
         g.quadraticCurveTo(qx, qy, bx, by);
@@ -563,7 +566,7 @@ export function NeuralMind({
           const o = 1 - uu;
           const x = o * o * ax + 2 * o * uu * qx + uu * uu * bx;
           const y = o * o * ay + 2 * o * uu * qy + uu * uu * by;
-          const sz = (5 + 6 * s.str) * (0.55 + 0.6 * w) * (1 - m * 0.2);
+          const sz = (5 + 6 * s.str) * (0.55 + 0.6 * w) * (1 - m * 0.2) * SZ;
           g.globalAlpha =
             (0.2 + 0.6 * w) * (1 - m * 0.28) * Math.min(1, s.str * 1.1) * life;
           g.drawImage(SW, x - sz / 2, y - sz / 2, sz, sz);
@@ -578,7 +581,7 @@ export function NeuralMind({
         const w = clamp01((pz[i] + 1.05) / 2.1);
         const core = n.L === 1;
         const blur = Math.min(1, Math.abs(w - 0.78) * 1.6);
-        const base = (core ? 0.7 : 1) * (0.7 + 1.7 * w) * (n.hub ? 1.7 : 1);
+        const base = (core ? 0.7 : 1) * (0.7 + 1.7 * w) * (n.hub ? 1.7 : 1) * SZ;
         const sz = base * (3.2 + blur * 7);
         g.globalAlpha = (core ? 0.26 : 0.38) * (0.25 + 0.75 * w) * (1 - blur * 0.55);
         g.drawImage(core ? SC : SI, px[i] - sz / 2, py[i] - sz / 2, sz, sz);

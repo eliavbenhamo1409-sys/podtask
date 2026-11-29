@@ -725,7 +725,7 @@
   gap: 10px;
 }
 [data-skin="ocean"] .jr-page .jr-actions .btn-primary:disabled {
-  background: rgb(var(--line));
+  background: rgb(var(--surface-2));
   color: rgb(var(--muted));
   box-shadow: none;
   opacity: 1;
