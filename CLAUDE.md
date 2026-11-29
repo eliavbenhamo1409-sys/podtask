@@ -127,6 +127,9 @@ Integrity design and trust model: `ARCHITECTURE.md` §8. Also
 institution), history, profile, help.
 
 ## Working rules
+- Visual identity: `DESIGN.md` (the Ocean skin, opt-in via `/test`, default on
+  test.podtask.org). Ocean changes must never alter what default-skin
+  browsers see; mechanics in `ARCHITECTURE.md` §11.
 - Gates: `npm run check` (tsc + eslint) and `npm run build`. The grading
   engine and its migration have tests: `cd tests && npm install && npm test`
   (node --test + pglite). `bench/` (grading accuracy / model comparison) and
