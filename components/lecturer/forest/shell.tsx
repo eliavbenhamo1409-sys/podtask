@@ -4,6 +4,7 @@ import { Link } from "@/lib/i18n/navigation";
 import { getLecturerProfile } from "@/lib/lecturer/lecturer-service-server";
 import { ForestSidebar } from "./sidebar";
 import { ForestHelpButton } from "./help-button";
+import { TestBadge } from "@/components/podtask/test-badge";
 import { initialsOf, roleKey, type Crumb } from "./util";
 
 interface ForestLecturerShellProps {
@@ -49,6 +50,7 @@ export async function ForestLecturerShell({ children, crumbs }: ForestLecturerSh
               })}
             </ol>
           </nav>
+          <TestBadge className="lxf-test" />
           <ForestHelpButton />
         </header>
         <main className="lxf-main">{children}</main>

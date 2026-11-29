@@ -8,6 +8,7 @@ import { Link, usePathname, useRouter } from "@/lib/i18n/navigation";
 import { useTheme } from "@/components/providers/theme-provider";
 import { BrandMark } from "./brand-mark";
 import { ThemeSwitcher } from "./theme-switcher";
+import { TestBadge } from "./test-badge";
 import { ClockIcon, FilePlusIcon, GlobeIcon, GridIcon, HomeIcon, QuestionIcon } from "./icons";
 import { cn } from "@/lib/utils";
 import type { Locale } from "@/lib/i18n/config";
@@ -116,6 +117,7 @@ export function TopBar({ studentInitial }: TopBarProps) {
           <Link href="/student" className="tb-brand" aria-label={t("brand.name")}>
             <BrandMark size={50} />
           </Link>
+          <TestBadge />
           <span className="tb-divider" aria-hidden />
           <span className="tb-area">{t("brand.studentArea")}</span>
           <nav className="tb-nav" aria-label={t("nav.primary")}>

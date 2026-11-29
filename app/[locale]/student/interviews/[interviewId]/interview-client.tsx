@@ -61,6 +61,7 @@ import { useTheme } from "@/components/providers/theme-provider";
 import { Blobs } from "@/components/podtask/blobs";
 import { Badge, Chip } from "@/components/podtask/chip";
 import { BrandMark } from "@/components/podtask/brand-mark";
+import { TestBadge } from "@/components/podtask/test-badge";
 import { Eyebrow } from "@/components/podtask/eyebrow";
 import type { OrbState } from "@/components/podtask/glow-orb";
 import { MicButton } from "@/components/podtask/mic-button";
@@ -2223,6 +2224,7 @@ export function InterviewRoomClient({
         <header className="topbar fr-top">
           <div className="fr-top-start">
             <BrandMark size={56} />
+            <TestBadge />
             <span className="tb-divider fr-top-sep" aria-hidden />
             <span className="fr-top-area">{t("forestRoom.area")}</span>
           </div>
