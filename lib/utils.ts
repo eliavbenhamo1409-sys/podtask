@@ -26,3 +26,16 @@ export function formatTime(seconds: number) {
   const s = (seconds % 60).toString().padStart(2, "0");
   return `${m}:${s}`;
 }
+
+/**
+ * "28.04.2026": the one date format of the Ocean skin (DESIGN.md §4), the
+ * same in Hebrew and English, matching the top bar. UTC, so the server and
+ * the client always agree.
+ */
+export function formatDotDate(value: string | number | Date): string | null {
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return null;
+  const dd = String(d.getUTCDate()).padStart(2, "0");
+  const mm = String(d.getUTCMonth() + 1).padStart(2, "0");
+  return `${dd}.${mm}.${d.getUTCFullYear()}`;
+}

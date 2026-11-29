@@ -5,7 +5,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/lib/i18n/navigation";
 import { Chip } from "@/components/podtask/chip";
 import { ArrowIcon, CalendarIcon, FileTextIcon } from "@/components/podtask/icons";
-import { useTheme } from "@/components/providers/theme-provider";
+import { CheckBadge } from "@/components/podtask/check-badge";
+import { useOcean, useTheme } from "@/components/providers/theme-provider";
 import { cn } from "@/lib/utils";
 import { AssignmentCard } from "./assignment-card";
 import type { StudentAssignment } from "@/lib/student/types";
@@ -199,6 +200,8 @@ interface AssignmentTableProps {
 function AssignmentTable({ title, style, filter, onFilter, counts, visible }: AssignmentTableProps) {
   const t = useTranslations();
   const locale = useLocale();
+  // Ocean marks a finished assignment with the yellow check instead of a dot.
+  const ocean = useOcean();
 
   return (
     <section className="fh-assign" style={style}>
@@ -274,7 +277,11 @@ function AssignmentTable({ title, style, filter, onFilter, counts, visible }: As
                     </td>
                     <td role="cell" className="fh-c-status">
                       <span className={cn("fh-status", `tone-${status.tone}`)}>
-                        <span className="fh-dot" aria-hidden />
+                        {ocean && status.key === "completed" ? (
+                          <CheckBadge size={18} />
+                        ) : (
+                          <span className="fh-dot" aria-hidden />
+                        )}
                         {t(`forestHome.status.${status.key}`)}
                       </span>
                     </td>

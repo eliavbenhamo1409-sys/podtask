@@ -32,6 +32,10 @@ export interface ForestReportHead {
   dateLabel: string;
   /** A self-practice assignment: there is no lecturer to mention. */
   personal: boolean;
+  /** Ocean header only: the course, the topics and a dd.mm.yyyy date. */
+  courseName?: string;
+  topics?: string[];
+  dateMono?: string;
 }
 
 export interface ForestMoment {
@@ -40,17 +44,17 @@ export interface ForestMoment {
 }
 
 /** Rubric criteria are scored 0..5 by the grading engine. */
-const RUBRIC_MAX = 5;
+export const RUBRIC_MAX = 5;
 const MAX_MOMENTS = 2;
 
-const CRITERIA = [
+export const CRITERIA = [
   { key: "conceptual", labelKey: "critConceptual" },
   { key: "reasoning", labelKey: "critReasoning" },
   { key: "communication", labelKey: "critCommunication" },
   { key: "evidence", labelKey: "critEvidence" },
 ] as const;
 
-const LEVEL_KEYS = {
+export const LEVEL_KEYS = {
   low: "complete.levelLow",
   medium: "complete.levelMedium",
   medium_high: "complete.levelMediumHigh",
@@ -81,7 +85,7 @@ export function pickMoments(
 }
 
 /** True when the grading engine marked the report for a lecturer's look. */
-function needsLecturerReview(report: StudentReport): boolean {
+export function needsLecturerReview(report: StudentReport): boolean {
   const rubric = report.rubric as Record<string, unknown> | null;
   return rubric?.requires_human_review === true;
 }
@@ -91,7 +95,7 @@ function needsLecturerReview(report: StudentReport): boolean {
  * item reads as a bold point with a muted explanation. A one-sentence item
  * stays whole.
  */
-function splitLead(text: string): { lead: string; rest: string } {
+export function splitLead(text: string): { lead: string; rest: string } {
   const m = /^(.+?[.!?])\s+(\S.*)$/s.exec(text.trim());
   if (!m || m[1].length < 12) return { lead: text.trim(), rest: "" };
   return { lead: m[1], rest: m[2] };

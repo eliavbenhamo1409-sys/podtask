@@ -10,6 +10,8 @@ import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/lib/i18n/navigation";
 import { JourneySteps } from "@/components/student/journey-steps";
+import { CheckBadge } from "@/components/podtask/check-badge";
+import { useOcean } from "@/components/providers/theme-provider";
 import {
   ArrowIcon,
   CameraIcon,
@@ -43,9 +45,15 @@ function clock(seconds: number): string {
 }
 
 export function ForestStatus({ tone, children }: { tone: Tone; children: ReactNode }) {
+  // Ocean: a passed check wears the yellow check (DESIGN.md §3), not a dot.
+  const ocean = useOcean();
   return (
     <span className={`fp-status is-${tone}`}>
-      <span className="fp-dot" aria-hidden="true" />
+      {ocean && tone === "ok" ? (
+        <CheckBadge size={18} />
+      ) : (
+        <span className="fp-dot" aria-hidden="true" />
+      )}
       <span>{children}</span>
     </span>
   );
@@ -402,6 +410,7 @@ export function ForestReadyCard({
   language: InterviewLanguage | null;
 }) {
   const t = useTranslations();
+  const ocean = useOcean();
   const rows: { key: string; label: string; state: ReadyState }[] = [
     { key: "mic", label: t("forestPrep.readyMic"), state: mic },
   ];
@@ -449,9 +458,13 @@ export function ForestReadyCard({
             key={row.key}
             className={`fp-check ${row.state === "done" ? "is-ready" : row.state === "warn" ? "is-warn" : "is-pending"}`}
           >
-            <span className="fp-check-mark" aria-hidden="true">
-              {row.state === "done" ? <CheckIcon size={13} /> : null}
-            </span>
+            {ocean && row.state === "done" ? (
+              <CheckBadge size={22} />
+            ) : (
+              <span className="fp-check-mark" aria-hidden="true">
+                {row.state === "done" ? <CheckIcon size={13} /> : null}
+              </span>
+            )}
             <span>
               {row.label}
               <span className="sr-only">

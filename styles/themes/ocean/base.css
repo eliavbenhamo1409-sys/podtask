@@ -40,6 +40,9 @@ html[data-skin="ocean"] {
   --sun-hex: #f8c163;
   --navy-hex: #203b50;
   --accent-hover: 20 106 111;
+  /* Teal for TEXT on light surfaces: #187D83 is 4.5:1 on cream and 4.2:1 on
+     the teal wash (below AA for small text); this is 5.8:1 / 5.5:1. */
+  --accent-ink: 20 106 111;
   --accent-bg: 228 241 240;
   --surface-2: 243 241 236;
   --border-strong: 216 212 202;
@@ -390,7 +393,7 @@ html[data-skin="ocean"] {
   font-weight: 600;
   letter-spacing: 0;
   text-transform: none;
-  color: rgb(var(--cyan));
+  color: rgb(var(--accent-ink));
 }
 [data-skin="ocean"] .eyebrow .dot {
   display: none;
@@ -449,7 +452,7 @@ html[data-skin="ocean"] {
   box-shadow: 0 10px 22px -10px rgba(24, 125, 131, 0.8);
 }
 [data-skin="ocean"] .btn-secondary {
-  color: rgb(var(--cyan));
+  color: rgb(var(--accent-ink));
   background: rgb(var(--white));
   border: 1.5px solid rgb(var(--cyan));
   box-shadow: none;
@@ -479,7 +482,7 @@ html[data-skin="ocean"] {
   background: rgb(var(--bg));
 }
 [data-skin="ocean"] .btn-ghost {
-  color: rgb(var(--cyan));
+  color: rgb(var(--accent-ink));
   font-weight: 600;
 }
 [data-skin="ocean"] .btn-ghost:hover {
@@ -523,7 +526,7 @@ html[data-skin="ocean"] {
 }
 [data-skin="ocean"] .badge-mint {
   background: rgb(var(--accent-bg));
-  color: rgb(var(--cyan));
+  color: rgb(var(--accent-ink));
 }
 [data-skin="ocean"] .badge-amber {
   background: rgb(var(--sand));
@@ -553,7 +556,7 @@ html[data-skin="ocean"] {
 [data-skin="ocean"] .chip-active {
   background: rgb(var(--accent-bg));
   border-color: rgb(var(--cyan-soft));
-  color: rgb(var(--cyan));
+  color: rgb(var(--accent-ink));
 }
 [data-skin="ocean"] .chip-pink {
   background: rgb(var(--danger-bg));
@@ -716,4 +719,16 @@ html[data-skin="ocean"] {
   [data-skin="ocean"] .tb .wordmark-text {
     display: none;
   }
+}
+
+/* One disabled look for the primary button everywhere (upload, consent,
+   mic-test, the room dock): grey, never a faded teal that still reads as
+   the main action. */
+[data-skin="ocean"] .btn-primary:disabled,
+[data-skin="ocean"] .btn-primary[aria-disabled="true"] {
+  opacity: 1;
+  background: rgb(var(--surface-2));
+  color: rgb(var(--muted));
+  box-shadow: none;
+  cursor: not-allowed;
 }

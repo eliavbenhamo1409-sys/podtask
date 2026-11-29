@@ -11,7 +11,7 @@ import {
   type SelectedFile,
 } from "@/components/student/file-dropzone";
 import { JourneySteps } from "@/components/student/journey-steps";
-import { useTheme } from "@/components/providers/theme-provider";
+import { useOcean, useTheme } from "@/components/providers/theme-provider";
 import { useSmoothProgress } from "@/lib/hooks/use-smooth-progress";
 import { Steps } from "@/components/podtask/steps";
 import { Eyebrow } from "@/components/podtask/eyebrow";
@@ -33,6 +33,8 @@ export function UploadAssignmentClient({ assignment }: UploadAssignmentClientPro
   // Forest swaps the presentational parts around the same dropzone; the
   // FileDropzone element keeps its place in the tree in both themes.
   const forest = theme === "forest";
+  // Ocean (DESIGN.md) only adds a meta line to the forest header.
+  const ocean = useOcean();
   const router = useRouter();
   const [selected, setSelected] = useState<SelectedFile | null>(null);
   const [progress, setProgress] = useState(0);
@@ -111,6 +113,23 @@ export function UploadAssignmentClient({ assignment }: UploadAssignmentClientPro
             <div className="eyebrow">{assignment.courseName}</div>
             <h1 className="display">{assignment.title}</h1>
             <p className="subtitle">{t("forestJourney.upload.subtitle")}</p>
+            {ocean && (assignment.lecturerName || assignment.dueLabelKey) ? (
+              <p className="oj-meta">
+                {assignment.lecturerName ? <span>{assignment.lecturerName}</span> : null}
+                {assignment.lecturerName && assignment.dueLabelKey ? (
+                  <span className="oj-meta-sep" aria-hidden />
+                ) : null}
+                {assignment.dueLabelKey ? (
+                  <span>
+                    {assignment.dueLabelKey.startsWith("submitted")
+                      ? t(`due.${assignment.dueLabelKey}`)
+                      : t("forestJourney.details.due", {
+                          date: t(`due.${assignment.dueLabelKey}`),
+                        })}
+                  </span>
+                ) : null}
+              </p>
+            ) : null}
           </header>
         ) : (
           <motion.div

@@ -1,1 +1,1308 @@
-/* Ocean skin: journey. Every rule is scoped under [data-skin="ocean"] (DESIGN.md). */
+/* ==========================================================================
+   Ocean skin: journey (DESIGN.md). Assignment details, assignment upload,
+   self-practice upload and processing, plus the shared journey stepper
+   (components/student/journey-steps.tsx, also shown on lobby / consent /
+   mic-test).
+
+   Markup: the forest `jr-*` layouts (restyled here) and `oj-*` for the few
+   Ocean-only parts (dropzone inner, chosen file, self-practice guide, the
+   processing stage in processing/ocean-processing.tsx).
+
+   Every rule is scoped under [data-skin="ocean"]. Page rules also carry
+   `.jr-page`, so they outrank the forest rules *including their media
+   queries*; every responsive value they override is re-declared below.
+   ========================================================================== */
+
+/* ==========================================================================
+   Journey stepper: upload → prepare → talk → feedback.
+   Done = yellow disc with a navy check, active = teal, pending = hairline.
+   ========================================================================== */
+[data-skin="ocean"] .journey-steps .steps {
+  justify-content: flex-start;
+  align-items: flex-start;
+}
+[data-skin="ocean"] .journey-steps .step {
+  gap: 9px;
+  min-width: 0;
+}
+[data-skin="ocean"] .journey-steps .step-num {
+  width: 30px;
+  height: 30px;
+  font-size: 13px;
+  font-weight: 700;
+  background: rgb(var(--white));
+  color: rgb(var(--muted));
+  box-shadow: inset 0 0 0 1.5px rgb(var(--border-strong));
+  transition:
+    background-color 0.24s var(--ease),
+    box-shadow 0.24s var(--ease);
+}
+[data-skin="ocean"] .journey-steps .step.active .step-num {
+  background: rgb(var(--cyan));
+  color: #fff;
+  box-shadow: 0 0 0 4px rgb(var(--accent-bg));
+}
+[data-skin="ocean"] .journey-steps .step.done .step-num {
+  background: rgb(var(--sun));
+  color: rgb(var(--navy));
+  box-shadow: none;
+}
+/* The same check weight as CheckBadge (2.5 on a 24 grid). */
+[data-skin="ocean"] .journey-steps .step.done .step-num svg {
+  stroke-width: 2.8;
+}
+/* Every label stays visible on phones too (globals.css keeps only the
+   active one); four short words fit at 390px in both languages. */
+[data-skin="ocean"] .journey-steps .step-label {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+  color: rgb(var(--muted));
+  white-space: nowrap;
+}
+[data-skin="ocean"] .journey-steps .step.done .step-label {
+  color: rgb(var(--ink-2));
+}
+[data-skin="ocean"] .journey-steps .step.active .step-label {
+  color: rgb(var(--ink));
+  font-weight: 700;
+  text-decoration: none;
+}
+[data-skin="ocean"] .journey-steps .step-line,
+[data-skin="ocean"] .journey-steps .step-line.done {
+  flex: 1 1 0;
+  height: 2px;
+  min-width: 24px;
+  max-width: 132px;
+  margin: 14px 10px 0;
+  border-radius: 2px;
+  background: rgb(var(--line));
+}
+[data-skin="ocean"] .journey-steps .step-line.done {
+  background: rgb(var(--sand));
+}
+
+/* ==========================================================================
+   Shared page bits
+   ========================================================================== */
+[data-skin="ocean"] .jr-page {
+  padding-top: 28px;
+}
+[data-skin="ocean"] .jr-page .jr-back {
+  gap: 8px;
+  padding: 6px 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: rgb(var(--accent-ink));
+  transition: color 0.16s var(--ease);
+}
+[data-skin="ocean"] .jr-page .jr-back:hover {
+  color: rgb(var(--accent-hover));
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 6px;
+}
+[data-skin="ocean"] .jr-page .display {
+  margin: 0;
+  font-size: clamp(30px, 1.6vw + 18px, 44px);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+[data-skin="ocean"] .jr-page .subtitle {
+  max-width: 640px;
+  margin: 14px 0 0;
+  font-size: 17px;
+  line-height: 1.6;
+  color: rgb(var(--muted));
+}
+[data-skin="ocean"] .jr-page .jr-h2 {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.012em;
+  line-height: 1.3;
+}
+[data-skin="ocean"] .jr-page .jr-muted {
+  margin-top: 6px;
+  font-size: 15px;
+  line-height: 1.55;
+}
+[data-skin="ocean"] .jr-page .jr-card {
+  padding: 32px 36px;
+}
+
+/* Stepper row: the stepper at the start, the way back at the end. */
+[data-skin="ocean"] .jr-page .jr-topline {
+  gap: 24px;
+  padding-bottom: 24px;
+  margin-bottom: 36px;
+  border-bottom: 1px solid rgb(var(--line));
+}
+[data-skin="ocean"] .jr-page .jr-topline .jr-stepper {
+  flex: 0 1 600px;
+}
+
+/* Numbered lists (what happens now, before you start): a quiet timeline. */
+[data-skin="ocean"] .jr-page .jr-numbered {
+  gap: 20px;
+}
+[data-skin="ocean"] .jr-page .jr-numbered > li {
+  position: relative;
+  gap: 14px;
+}
+[data-skin="ocean"] .jr-page .jr-numbered > li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: 15px;
+  top: 40px;
+  bottom: -14px;
+  width: 2px;
+  border-radius: 2px;
+  background: rgb(var(--line-2));
+}
+[data-skin="ocean"] .jr-page .jr-num {
+  width: 32px;
+  height: 32px;
+  font-size: 14px;
+  font-weight: 800;
+  background: rgb(var(--accent-bg));
+  color: rgb(var(--accent-ink));
+}
+[data-skin="ocean"] .jr-page .jr-num-title {
+  margin-top: 4px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+[data-skin="ocean"] .jr-page .jr-numbered p {
+  margin-top: 3px;
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+/* Entrances: fade up once, staggered (DESIGN.md §7). */
+[data-skin="ocean"] .jr-page.jr-details > *,
+[data-skin="ocean"] .jr-page .jr-detail > *,
+[data-skin="ocean"] .jr-page.jr-upload > * {
+  animation: oc-rise 0.45s var(--ease) both;
+}
+[data-skin="ocean"] .jr-page .jr-detail > :nth-child(2),
+[data-skin="ocean"] .jr-page.jr-upload > :nth-child(2) {
+  animation-delay: 40ms;
+}
+[data-skin="ocean"] .jr-page .jr-detail > :nth-child(3),
+[data-skin="ocean"] .jr-page.jr-upload > :nth-child(3) {
+  animation-delay: 80ms;
+}
+[data-skin="ocean"] .jr-page .jr-detail > :nth-child(4),
+[data-skin="ocean"] .jr-page.jr-upload > :nth-child(4),
+[data-skin="ocean"] .jr-page .jr-next {
+  animation-delay: 120ms;
+}
+[data-skin="ocean"] .jr-page.jr-upload > :nth-child(5) {
+  animation-delay: 160ms;
+}
+
+/* ==========================================================================
+   Assignment details
+   ========================================================================== */
+[data-skin="ocean"] .jr-page.jr-details > .jr-back {
+  margin-bottom: 20px;
+}
+[data-skin="ocean"] .jr-page .jr-details-grid {
+  grid-template-columns: minmax(0, 1fr) minmax(340px, 410px);
+  gap: 40px;
+}
+[data-skin="ocean"] .jr-page .jr-detail {
+  gap: 20px;
+}
+[data-skin="ocean"] .jr-page .jr-head {
+  padding-bottom: 6px;
+}
+[data-skin="ocean"] .jr-page .jr-head .eyebrow {
+  margin-bottom: 10px;
+}
+[data-skin="ocean"] .jr-page .jr-head .subtitle {
+  margin-top: 10px;
+  font-size: 16px;
+}
+
+/* Status: teal "next", neutral "scheduled", the yellow check for "done". */
+[data-skin="ocean"] .jr-page .jr-status-line {
+  gap: 8px 12px;
+  margin-top: 18px;
+  font-size: 14px;
+  color: rgb(var(--muted));
+}
+[data-skin="ocean"] .jr-page .jr-status-line > span:last-child:not(.jr-status) {
+  font-variant-numeric: tabular-nums;
+}
+[data-skin="ocean"] .jr-page .jr-status {
+  gap: 7px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+}
+[data-skin="ocean"] .jr-page .jr-status .jr-dot {
+  display: none;
+}
+[data-skin="ocean"] .jr-page .jr-status-amber {
+  background: rgb(var(--cyan));
+  color: #fff;
+}
+[data-skin="ocean"] .jr-page .jr-status-muted {
+  background: rgb(var(--surface-2));
+  color: rgb(var(--ink-2));
+}
+[data-skin="ocean"] .jr-page .jr-status-ok {
+  padding: 0;
+  gap: 8px;
+  background: none;
+  color: rgb(var(--ink));
+  font-size: 14px;
+}
+[data-skin="ocean"] .jr-page .jr-sep {
+  width: 4px;
+  height: 4px;
+  background: rgb(var(--border-strong));
+}
+
+/* Facts strip: icon tiles, small label, strong value. */
+[data-skin="ocean"] .jr-page .jr-fact {
+  padding-block: 22px;
+  /* 24px edge + 40px tile + 14px gap */
+  padding-inline: 78px 24px;
+}
+[data-skin="ocean"] .jr-page .jr-fact + .jr-fact {
+  border-color: rgb(var(--line));
+}
+[data-skin="ocean"] .jr-page .jr-fact dt > svg {
+  top: 22px;
+  inset-inline-start: 24px;
+  width: 40px;
+  height: 40px;
+  padding: 9px;
+  box-sizing: border-box;
+  border-radius: 12px;
+  background: rgb(var(--accent-bg));
+  color: rgb(var(--accent-ink));
+}
+[data-skin="ocean"] .jr-page .jr-fact dt {
+  font-size: 13px;
+  font-weight: 500;
+  color: rgb(var(--muted));
+}
+[data-skin="ocean"] .jr-page .jr-fact dd {
+  margin-top: 3px;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.005em;
+  color: rgb(var(--ink));
+}
+[data-skin="ocean"] .jr-page .jr-fact-sub {
+  margin-top: 3px;
+  font-family: var(--font-mono-stack);
+  font-size: 12px;
+  font-weight: 500;
+  color: rgb(var(--muted));
+}
+
+/* Instructions and topics. */
+[data-skin="ocean"] .jr-page .jr-card-sec + .jr-card-sec {
+  margin-top: 28px;
+  padding-top: 28px;
+  border-top-color: rgb(var(--line-2));
+}
+[data-skin="ocean"] .jr-page .jr-body {
+  max-width: 70ch;
+  margin-top: 12px;
+  font-size: 16px;
+  line-height: 1.75;
+  color: rgb(var(--ink-2));
+}
+/* Topics as quiet numbered tiles (01, 02, ...) in two columns. */
+[data-skin="ocean"] .jr-page .jr-rows {
+  counter-reset: oj-topic;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 18px;
+}
+[data-skin="ocean"] .jr-page .jr-row,
+[data-skin="ocean"] .jr-page .jr-row:last-child {
+  counter-increment: oj-topic;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid rgb(var(--line));
+  border-radius: 14px;
+  background: rgb(var(--bg));
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: rgb(var(--ink));
+}
+[data-skin="ocean"] .jr-page .jr-row::before {
+  content: counter(oj-topic, decimal-leading-zero);
+  flex: none;
+  font-family: var(--font-mono-stack);
+  font-size: 12px;
+  font-weight: 500;
+  color: rgb(var(--sand-ink));
+}
+[data-skin="ocean"] .jr-page .jr-row > svg {
+  display: none;
+}
+
+/* Conversation tip: a warm sand wash, never a warning. */
+[data-skin="ocean"] .jr-page .jr-note {
+  gap: 14px;
+  padding: 20px 24px;
+  background: rgb(var(--sand-bg));
+  border: 1px solid rgb(var(--sand) / 0.3);
+  border-radius: var(--radius-card);
+}
+[data-skin="ocean"] .jr-page .jr-note > svg {
+  color: rgb(var(--sand-ink));
+}
+[data-skin="ocean"] .jr-page .jr-note-title {
+  font-size: 15px;
+  font-weight: 700;
+}
+[data-skin="ocean"] .jr-page .jr-note p {
+  margin-top: 4px;
+  font-size: 15px;
+  line-height: 1.65;
+  color: rgb(var(--ink-2));
+}
+
+/* Phones only: the one action right under the header, so it is not two
+   screens down below the instructions (the aside keeps its own CTA). */
+[data-skin="ocean"] .jr-page .oj-cta-phone {
+  display: none;
+}
+
+/* What happens now: the four stages and the one teal action. */
+[data-skin="ocean"] .jr-page .jr-next {
+  position: sticky;
+  top: 100px;
+  padding: 30px 32px 26px;
+}
+[data-skin="ocean"] .jr-page .jr-next .jr-numbered {
+  margin-top: 24px;
+}
+[data-skin="ocean"] .jr-page .jr-next li.current .jr-num {
+  background: rgb(var(--cyan));
+  color: #fff;
+  box-shadow: 0 0 0 4px rgb(var(--accent-bg));
+}
+[data-skin="ocean"] .jr-page .jr-next li.current .jr-num-title {
+  color: rgb(var(--ink));
+}
+[data-skin="ocean"] .jr-page .jr-cta {
+  width: 100%;
+  margin-top: 28px;
+  justify-content: center;
+  gap: 10px;
+}
+[data-skin="ocean"] .jr-page .jr-fine {
+  margin-top: 12px;
+  font-size: 13px;
+  color: rgb(var(--muted));
+}
+
+/* ==========================================================================
+   Upload (assignment + self practice). DOM order inside .jr-upload:
+   topline, header, dropzone wrapper, guide, actions. The guide becomes a
+   card beside the flow; continue sits right under the dropzone.
+   ========================================================================== */
+[data-skin="ocean"] .jr-page.jr-upload {
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
+  grid-template-rows: auto auto auto 1fr;
+  grid-template-areas:
+    "top     top"
+    "head    guide"
+    "drop    guide"
+    "actions guide";
+  column-gap: 48px;
+}
+[data-skin="ocean"] .jr-page.jr-upload > .jr-upload-head,
+[data-skin="ocean"] .jr-page.jr-upload > .jr-drop {
+  padding-inline-end: 0;
+}
+[data-skin="ocean"] .jr-page.jr-upload > .jr-guide {
+  align-self: start;
+  margin-top: 0;
+  padding: 28px 28px 24px;
+  background: rgb(var(--white));
+  border: 1px solid rgb(var(--line));
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+[data-skin="ocean"] .jr-page.jr-upload > .jr-actions {
+  align-self: start;
+  padding-inline-start: 0;
+  padding-top: 24px;
+}
+
+/* Header */
+[data-skin="ocean"] .jr-page .jr-upload-head .eyebrow {
+  margin-bottom: 10px;
+}
+[data-skin="ocean"] .jr-page .oj-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin: 14px 0 0;
+  font-size: 14px;
+  color: rgb(var(--muted));
+}
+[data-skin="ocean"] .jr-page .oj-meta > span {
+  font-variant-numeric: tabular-nums;
+}
+[data-skin="ocean"] .jr-page .oj-meta-sep {
+  flex: none;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: rgb(var(--border-strong));
+}
+/* Self practice: who sees it, said once and plainly. */
+[data-skin="ocean"] .jr-page .oj-self-head .subtitle {
+  max-width: 600px;
+}
+[data-skin="ocean"] .jr-page .oj-private {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 18px 0 0;
+  padding: 7px 14px;
+  padding-inline-start: 12px;
+  border-radius: 999px;
+  background: rgb(var(--accent-bg));
+  color: rgb(var(--ink));
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+[data-skin="ocean"] .jr-page .oj-private > svg {
+  flex: none;
+  color: rgb(var(--accent-ink));
+}
+
+/* Dropzone (components/student/file-dropzone.tsx) */
+[data-skin="ocean"] .jr-page .jr-dropzone {
+  justify-content: center;
+  min-height: 300px;
+  margin-top: 28px;
+  padding: 44px 24px 36px;
+  background: rgb(var(--white));
+  border: 1.5px dashed rgb(var(--border-strong));
+  border-radius: var(--radius-card);
+  box-shadow: none;
+  transition:
+    border-color 0.2s var(--ease),
+    background-color 0.2s var(--ease),
+    box-shadow 0.2s var(--ease);
+}
+[data-skin="ocean"] .jr-page .jr-dropzone:hover {
+  border-color: rgb(var(--cyan) / 0.55);
+  background: rgb(var(--white));
+  box-shadow: var(--shadow-card);
+}
+[data-skin="ocean"] .jr-page .jr-dropzone.drag {
+  border-color: rgb(var(--cyan));
+  background: rgb(var(--accent-bg) / 0.6);
+  box-shadow: 0 0 0 4px rgb(var(--cyan) / 0.1);
+}
+[data-skin="ocean"] .jr-page .oj-dz-icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: rgb(var(--accent-bg));
+  color: rgb(var(--accent-ink));
+  transition:
+    transform 0.24s var(--ease),
+    background-color 0.2s var(--ease),
+    color 0.2s var(--ease);
+}
+[data-skin="ocean"] .jr-page .jr-dropzone.drag .oj-dz-icon {
+  transform: translateY(-3px);
+  background: rgb(var(--cyan));
+  color: #fff;
+}
+[data-skin="ocean"] .jr-page .jr-dz-title {
+  margin-top: 18px;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: rgb(var(--ink));
+}
+[data-skin="ocean"] .jr-page .jr-dz-btn {
+  min-width: 200px;
+  margin-top: 20px;
+}
+[data-skin="ocean"] .jr-page .oj-dz-formats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 22px;
+}
+[data-skin="ocean"] .jr-page .oj-dz-format {
+  padding: 3px 10px;
+  border: 1px solid rgb(var(--line));
+  border-radius: 999px;
+  background: rgb(var(--bg));
+  font-family: var(--font-mono-stack);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: rgb(var(--ink-2));
+}
+[data-skin="ocean"] .jr-page .oj-dz-size {
+  margin-inline-start: 4px;
+  font-size: 13px;
+  color: rgb(var(--muted));
+}
+[data-skin="ocean"] .jr-page .jr-dz-error {
+  margin-top: 14px;
+  padding: 14px 18px;
+  border: 1px solid rgb(var(--danger) / 0.2);
+  border-radius: var(--radius-md);
+  background: rgb(var(--danger-bg));
+  color: rgb(var(--pink-rose));
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* The chosen file: a tile with its extension, then the yellow check. */
+[data-skin="ocean"] .jr-page .jr-file {
+  gap: 16px;
+  margin-top: 28px;
+  padding: 18px 20px;
+  background: rgb(var(--white));
+  border: 1px solid rgb(var(--line));
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+[data-skin="ocean"] .jr-page .oj-file .jr-file-icon {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 52px;
+  height: 58px;
+  border: 1px solid rgb(var(--line));
+  border-radius: 12px;
+  background: rgb(var(--bg));
+  color: rgb(var(--ink-2));
+}
+[data-skin="ocean"] .jr-page .oj-file-ext {
+  font-family: var(--font-mono-stack);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: rgb(var(--muted));
+}
+[data-skin="ocean"] .jr-page .jr-file-name {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+[data-skin="ocean"] .jr-page .jr-file-sub {
+  margin-top: 4px;
+  font-size: 14px;
+  color: rgb(var(--muted));
+}
+[data-skin="ocean"] .jr-page .jr-file-sub .mono {
+  font-size: 13px;
+}
+[data-skin="ocean"] .jr-page .oj-file-ready {
+  color: rgb(var(--ink));
+  font-weight: 600;
+}
+[data-skin="ocean"] .jr-page .oj-ring {
+  position: relative;
+  flex: none;
+  width: 32px;
+  height: 32px;
+}
+[data-skin="ocean"] .jr-page .oj-ring-svg {
+  display: block;
+  transform: rotate(-90deg);
+}
+@keyframes oj-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+[data-skin="ocean"] .jr-page .oj-ring-check {
+  display: block;
+  animation: oj-pop 0.32s var(--ease) both;
+}
+[data-skin="ocean"] .jr-page .jr-file-sep {
+  height: 32px;
+}
+[data-skin="ocean"] .jr-page .jr-link {
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+}
+
+/* Guide card: before you start (assignment) / how it works (self). */
+[data-skin="ocean"] .jr-page .jr-guide-title {
+  margin: 0 0 22px;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+[data-skin="ocean"] .jr-page .jr-guide .jr-numbered {
+  padding-bottom: 24px;
+  border-bottom: 1px solid rgb(var(--line-2));
+}
+[data-skin="ocean"] .jr-page .oj-how-check {
+  margin-top: 0;
+}
+[data-skin="ocean"] .jr-page .oj-tip {
+  margin-top: 20px;
+}
+[data-skin="ocean"] .jr-page .oj-tip-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: rgb(var(--ink));
+}
+[data-skin="ocean"] .jr-page .oj-tip p {
+  margin: 3px 0 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: rgb(var(--muted));
+}
+[data-skin="ocean"] .jr-page .jr-privacy {
+  gap: 12px;
+  margin-top: 20px;
+  padding: 16px 18px;
+  background: rgb(var(--surface-2));
+  border: 0;
+  border-radius: var(--radius-md);
+}
+[data-skin="ocean"] .jr-page .jr-privacy > svg {
+  width: 22px;
+  height: 22px;
+  color: rgb(var(--accent-ink));
+}
+[data-skin="ocean"] .jr-page .jr-privacy-title {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+[data-skin="ocean"] .jr-page .jr-privacy p {
+  margin-top: 3px;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+/* Actions: quiet exit, then the one teal step (grey until a file is in). */
+[data-skin="ocean"] .jr-page .jr-actions {
+  justify-content: flex-end;
+  gap: 12px 18px;
+}
+[data-skin="ocean"] .jr-page .jr-actions .btn-primary {
+  min-width: 220px;
+  gap: 10px;
+}
+[data-skin="ocean"] .jr-page .jr-actions .btn-primary:disabled {
+  background: rgb(var(--line));
+  color: rgb(var(--muted));
+  box-shadow: none;
+  opacity: 1;
+  cursor: not-allowed;
+}
+[data-skin="ocean"] .jr-page .jr-exit {
+  padding-inline: 4px;
+  font-size: 15px;
+  font-weight: 600;
+  color: rgb(var(--ink-2));
+}
+[data-skin="ocean"] .jr-page .jr-exit:hover {
+  color: rgb(var(--ink));
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 6px;
+}
+
+/* ==========================================================================
+   Processing: Aria's stage (processing/ocean-processing.tsx)
+   ========================================================================== */
+[data-skin="ocean"] .oj-proc {
+  padding-top: 28px;
+}
+[data-skin="ocean"] .oj-proc-top {
+  display: flex;
+  align-items: center;
+  margin-bottom: 24px;
+}
+[data-skin="ocean"] .oj-proc-top .jr-stepper {
+  flex: 0 1 600px;
+  min-width: 0;
+}
+
+[data-skin="ocean"] .oj-proc-hero {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  color: #fff;
+  background: var(--hero-gradient);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-hero);
+}
+[data-skin="ocean"] .oj-proc-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(600px 300px at 88% 0%, rgba(24, 125, 131, 0.28), transparent 70%),
+    radial-gradient(420px 260px at 70% 110%, rgba(214, 166, 108, 0.1), transparent 70%);
+  pointer-events: none;
+}
+[data-skin="ocean"] .oj-proc-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  gap: 40px;
+  align-items: center;
+  padding: 48px 52px 36px;
+}
+[data-skin="ocean"] .oj-proc-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  min-width: 0;
+}
+[data-skin="ocean"] .oj-proc-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 6px 14px;
+  padding-inline-start: 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #f6f5f1;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+[data-skin="ocean"] .oj-proc-pill > svg {
+  flex: none;
+  color: #f0dcc0;
+}
+[data-skin="ocean"] .oj-proc-doc {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-skin="ocean"] .oj-proc-size {
+  flex: none;
+  font-size: 12px;
+  color: #bccad3;
+  white-space: nowrap;
+}
+@keyframes oj-live {
+  0% {
+    box-shadow: 0 0 0 0 rgba(154, 211, 202, 0.7);
+  }
+  100% {
+    box-shadow: 0 0 0 10px rgba(154, 211, 202, 0);
+  }
+}
+[data-skin="ocean"] .oj-live {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #9ad3ca;
+  animation: oj-live 1.8s ease-out infinite;
+}
+[data-skin="ocean"] .oj-proc-title {
+  margin: 4px 0 0;
+  font-size: clamp(36px, 2.6vw + 16px, 60px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.04;
+  color: #fff;
+  text-wrap: balance;
+}
+[data-skin="ocean"] .oj-proc-lead {
+  margin: 0;
+  max-width: 560px;
+  font-size: 17px;
+  line-height: 1.6;
+  color: #d4dde3;
+}
+/* "You don't have to wait here": an editorial aside, not an alert. */
+[data-skin="ocean"] .oj-proc-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  max-width: 540px;
+  margin-top: 6px;
+  padding-inline-start: 14px;
+  border-inline-start: 2px solid rgba(214, 166, 108, 0.75);
+  font-size: 15px;
+  line-height: 1.6;
+  color: #e3e9ed;
+  text-wrap: pretty;
+  /* Two lines reserved, so the stage does not jump when "ready" replaces it. */
+  min-height: 3.2em;
+}
+[data-skin="ocean"] .oj-proc-note[data-ready="true"] {
+  align-items: center;
+  padding-inline-start: 0;
+  border-inline-start: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: #fff;
+}
+[data-skin="ocean"] .oj-proc-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 14px;
+  margin-top: 6px;
+  color: #f0dcc0;
+  font-size: 15px;
+  font-weight: 600;
+}
+[data-skin="ocean"] .oj-proc-error > .btn {
+  margin-inline-start: 6px;
+}
+[data-skin="ocean"] .oj-proc-mind {
+  position: relative;
+  width: 380px;
+  height: 380px;
+  margin: -36px 0 -24px;
+}
+
+/* The preparation steps, as the stage's bottom strip. */
+[data-skin="ocean"] .oj-proc-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(0, 0, 0, 0.1);
+}
+[data-skin="ocean"] .oj-proc-step {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 18px 24px 20px;
+  font-size: 15px;
+  line-height: 1.35;
+  color: #9fb3c0;
+  transition:
+    color 0.24s var(--ease),
+    background-color 0.24s var(--ease);
+}
+[data-skin="ocean"] .oj-proc-step:first-child {
+  padding-inline-start: 52px;
+}
+[data-skin="ocean"] .oj-proc-step + .oj-proc-step {
+  border-inline-start: 1px solid rgba(255, 255, 255, 0.12);
+}
+[data-skin="ocean"] .oj-proc-step[data-state="done"] {
+  color: #d4dde3;
+}
+[data-skin="ocean"] .oj-proc-step[data-state="active"] {
+  color: #fff;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.04);
+  box-shadow: inset 0 -2px 0 rgb(var(--sand));
+}
+[data-skin="ocean"] .oj-proc-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+}
+[data-skin="ocean"] .oj-proc-step[data-state="pending"] .oj-proc-mark {
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.28);
+}
+@keyframes oj-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+[data-skin="ocean"] .oj-proc-step[data-state="active"] .oj-proc-mark {
+  border: 2px solid rgba(255, 255, 255, 0.18);
+  border-top-color: #9ad3ca;
+  animation: oj-spin 0.9s linear infinite;
+}
+[data-skin="ocean"] .oj-proc-mark .check-badge {
+  animation: oj-pop 0.32s var(--ease) both;
+}
+
+/* What comes next, under the stage. */
+[data-skin="ocean"] .oj-proc-next {
+  display: grid;
+  grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+  margin-top: 16px;
+  padding: 28px 32px;
+  background: rgb(var(--white));
+  border: 1px solid rgb(var(--line));
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+[data-skin="ocean"] .oj-h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.012em;
+  line-height: 1.3;
+  color: rgb(var(--ink));
+}
+[data-skin="ocean"] .oj-muted {
+  margin: 6px 0 0;
+  font-size: 15px;
+  line-height: 1.55;
+  color: rgb(var(--muted));
+}
+[data-skin="ocean"] .oj-proc-next-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+[data-skin="ocean"] .oj-proc-next-list > li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+[data-skin="ocean"] .oj-num {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgb(var(--accent-bg));
+  color: rgb(var(--accent-ink));
+  font-size: 14px;
+  font-weight: 800;
+}
+[data-skin="ocean"] .oj-num-title {
+  margin-top: 4px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: rgb(var(--ink));
+}
+[data-skin="ocean"] .oj-proc-next-list p {
+  margin: 3px 0 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: rgb(var(--muted));
+}
+
+/* ==========================================================================
+   Narrower desktops
+   ========================================================================== */
+@media (max-width: 1240px) {
+  [data-skin="ocean"] .oj-proc-main {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    padding: 40px 40px 32px;
+  }
+  [data-skin="ocean"] .oj-proc-mind {
+    width: 320px;
+    height: 320px;
+    margin: -24px 0 -12px;
+  }
+  [data-skin="ocean"] .oj-proc-step:first-child {
+    padding-inline-start: 40px;
+  }
+  [data-skin="ocean"] .oj-proc-next {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+  }
+}
+
+@media (max-width: 1100px) {
+  [data-skin="ocean"] .jr-page.jr-upload {
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 340px);
+    column-gap: 32px;
+  }
+  [data-skin="ocean"] .jr-page.jr-upload > .jr-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 6px;
+  }
+  [data-skin="ocean"] .jr-page .jr-actions .btn-primary {
+    width: 100%;
+    min-width: 0;
+  }
+  [data-skin="ocean"] .jr-page .jr-details-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
+    gap: 28px;
+  }
+  [data-skin="ocean"] .oj-proc-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  [data-skin="ocean"] .oj-proc-step:nth-child(3) {
+    border-inline-start: 0;
+    padding-inline-start: 40px;
+  }
+  [data-skin="ocean"] .oj-proc-step:nth-child(n + 3) {
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+  }
+}
+
+/* ==========================================================================
+   Tablets
+   ========================================================================== */
+@media (max-width: 960px) {
+  [data-skin="ocean"] .oj-proc-main {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  [data-skin="ocean"] .oj-proc-mind {
+    order: -1;
+    justify-self: center;
+    width: 260px;
+    height: 260px;
+    margin: -28px 0 -20px;
+  }
+  [data-skin="ocean"] .oj-proc-text {
+    align-items: center;
+    text-align: center;
+  }
+  [data-skin="ocean"] .oj-proc-note {
+    text-align: start;
+  }
+  [data-skin="ocean"] .oj-proc-next-list {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+}
+
+@media (max-width: 900px) {
+  [data-skin="ocean"] .jr-page.jr-upload {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas:
+      "top"
+      "head"
+      "drop"
+      "actions"
+      "guide";
+  }
+  [data-skin="ocean"] .jr-page.jr-upload > .jr-guide {
+    margin-top: 32px;
+  }
+  [data-skin="ocean"] .jr-page .jr-details-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  [data-skin="ocean"] .jr-page .jr-next {
+    position: static;
+  }
+  [data-skin="ocean"] .jr-page .oj-cta-phone {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+  }
+  /* The phone CTA under the header is the primary; the one at the end of
+     the "what happens now" card becomes its quiet repeat (one primary). */
+  [data-skin="ocean"] .jr-page .jr-next .jr-cta {
+    background: rgb(var(--white));
+    color: rgb(var(--accent-ink));
+    border: 1.5px solid rgb(var(--cyan));
+    box-shadow: none;
+  }
+}
+
+/* ==========================================================================
+   Phones
+   ========================================================================== */
+@media (max-width: 760px) {
+  [data-skin="ocean"] .journey-steps .step-num {
+    width: 28px;
+    height: 28px;
+    font-size: 12px;
+  }
+  [data-skin="ocean"] .journey-steps .step-label {
+    font-size: 13px;
+  }
+  [data-skin="ocean"] .journey-steps .step-line,
+  [data-skin="ocean"] .journey-steps .step-line.done {
+    min-width: 10px;
+    margin: 13px 4px 0;
+  }
+
+  [data-skin="ocean"] .jr-page {
+    padding-top: 20px;
+  }
+  [data-skin="ocean"] .jr-page .jr-topline {
+    gap: 16px;
+    padding-bottom: 20px;
+    margin-bottom: 24px;
+  }
+  [data-skin="ocean"] .jr-page .jr-topline .jr-stepper {
+    flex: none;
+  }
+  [data-skin="ocean"] .jr-page .subtitle {
+    font-size: 16px;
+  }
+  [data-skin="ocean"] .jr-page .jr-card,
+  [data-skin="ocean"] .jr-page .jr-next {
+    padding: 22px 20px;
+  }
+  [data-skin="ocean"] .jr-page .jr-rows {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  [data-skin="ocean"] .jr-page .jr-note {
+    padding: 18px 18px;
+  }
+  [data-skin="ocean"] .jr-page .jr-fact {
+    padding-block: 18px;
+    padding-inline: 72px 20px;
+  }
+  [data-skin="ocean"] .jr-page .jr-fact dt > svg {
+    top: 18px;
+    inset-inline-start: 20px;
+  }
+
+  [data-skin="ocean"] .jr-page .jr-dropzone {
+    min-height: 0;
+    margin-top: 22px;
+    padding: 32px 18px 28px;
+  }
+  [data-skin="ocean"] .jr-page .oj-dz-icon {
+    width: 56px;
+    height: 56px;
+  }
+  [data-skin="ocean"] .jr-page .jr-dz-title {
+    margin-top: 14px;
+    font-size: 18px;
+  }
+  [data-skin="ocean"] .jr-page .jr-dz-btn {
+    width: 100%;
+    max-width: 280px;
+    min-width: 0;
+  }
+  [data-skin="ocean"] .jr-page .jr-file {
+    flex-wrap: wrap;
+    gap: 12px 14px;
+    margin-top: 22px;
+    padding: 16px;
+  }
+  [data-skin="ocean"] .jr-page .jr-file-meta {
+    flex: 1 1 0;
+  }
+  [data-skin="ocean"] .jr-page .jr-file-sep {
+    display: none;
+  }
+  [data-skin="ocean"] .jr-page .jr-file .jr-link {
+    flex-basis: 100%;
+    text-align: start;
+    padding-inline-start: 66px;
+  }
+  [data-skin="ocean"] .jr-page.jr-upload > .jr-guide {
+    margin-top: 28px;
+    padding: 22px 20px 20px;
+  }
+  [data-skin="ocean"] .jr-page.jr-upload > .jr-actions {
+    padding-top: 20px;
+  }
+  [data-skin="ocean"] .jr-page .jr-guide-title {
+    margin-bottom: 18px;
+    font-size: 20px;
+  }
+  [data-skin="ocean"] .jr-page .jr-num {
+    width: 32px;
+    height: 32px;
+    font-size: 14px;
+  }
+  [data-skin="ocean"] .jr-page .jr-num-title {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 640px) {
+  [data-skin="ocean"] .oj-proc {
+    padding-top: 20px;
+  }
+  [data-skin="ocean"] .oj-proc-top {
+    margin-bottom: 18px;
+  }
+  [data-skin="ocean"] .oj-proc-hero {
+    border-radius: 22px;
+  }
+  [data-skin="ocean"] .oj-proc-main {
+    padding: 8px 20px 24px;
+  }
+  [data-skin="ocean"] .oj-proc-mind {
+    width: 220px;
+    height: 220px;
+    margin: -8px 0 -20px;
+  }
+  [data-skin="ocean"] .oj-proc-text {
+    gap: 12px;
+  }
+  [data-skin="ocean"] .oj-proc-title {
+    font-size: 34px;
+  }
+  [data-skin="ocean"] .oj-proc-lead {
+    font-size: 16px;
+  }
+  [data-skin="ocean"] .oj-proc-note {
+    font-size: 14px;
+  }
+  [data-skin="ocean"] .oj-proc-steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  [data-skin="ocean"] .oj-proc-step,
+  [data-skin="ocean"] .oj-proc-step:first-child,
+  [data-skin="ocean"] .oj-proc-step:nth-child(3) {
+    padding: 14px 20px;
+    border-inline-start: 0;
+  }
+  [data-skin="ocean"] .oj-proc-step + .oj-proc-step {
+    border-inline-start: 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  [data-skin="ocean"] .oj-proc-step[data-state="active"] {
+    box-shadow: inset 2px 0 0 rgb(var(--sand));
+  }
+  [data-skin="ocean"][dir="rtl"] .oj-proc-step[data-state="active"] {
+    box-shadow: inset -2px 0 0 rgb(var(--sand));
+  }
+  [data-skin="ocean"] .oj-proc-next {
+    padding: 22px 20px;
+  }
+}

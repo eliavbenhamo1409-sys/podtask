@@ -11,13 +11,14 @@ import {
   type SelectedFile,
 } from "@/components/student/file-dropzone";
 import { JourneySteps } from "@/components/student/journey-steps";
-import { useTheme } from "@/components/providers/theme-provider";
+import { useOcean, useTheme } from "@/components/providers/theme-provider";
 import { useSmoothProgress } from "@/lib/hooks/use-smooth-progress";
 import { Steps } from "@/components/podtask/steps";
 import { Eyebrow } from "@/components/podtask/eyebrow";
 import {
   ArrowIcon,
   BackIcon,
+  ShieldIcon,
   SparkIcon,
 } from "@/components/podtask/icons";
 import { uploadSelfInitiatedFile } from "@/lib/student/student-service";
@@ -28,6 +29,8 @@ export function SelfInitiatedUploadClient() {
   // Forest swaps the presentational parts around the same dropzone; the
   // FileDropzone element keeps its place in the tree in both themes.
   const forest = theme === "forest";
+  // Ocean (DESIGN.md): the header explains what self practice is and who sees it.
+  const ocean = useOcean();
   const router = useRouter();
   const [selected, setSelected] = useState<SelectedFile | null>(null);
   const [progress, setProgress] = useState(0);
@@ -96,7 +99,17 @@ export function SelfInitiatedUploadClient() {
           </div>
         )}
 
-        {forest ? (
+        {forest && ocean ? (
+          <header className="jr-upload-head oj-self-head">
+            <div className="eyebrow">{t("forestJourney.upload.selfEyebrow")}</div>
+            <h1 className="display">{t("forestJourney.upload.selfTitle")}</h1>
+            <p className="subtitle">{t("ocean.home.practice.body")}</p>
+            <p className="oj-private">
+              <ShieldIcon size={18} aria-hidden />
+              {t("ocean.home.practice.private")}
+            </p>
+          </header>
+        ) : forest ? (
           <header className="jr-upload-head">
             <div className="eyebrow">{t("forestJourney.upload.selfEyebrow")}</div>
             <h1 className="display">{t("forestJourney.upload.selfTitle")}</h1>

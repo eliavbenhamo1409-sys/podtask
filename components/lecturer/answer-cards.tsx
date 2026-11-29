@@ -1,5 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { Badge, Chip } from "@/components/podtask/chip";
+import { CheckBadge } from "@/components/podtask/check-badge";
+import { getSkin } from "@/lib/theme/server";
 import type { ReportEvaluation, ReportFlag, ReportMessage } from "@/lib/lecturer/types";
 import { isHostDirective } from "@/lib/realtime/host-directives";
 
@@ -43,6 +45,128 @@ const SCORE_KEYS = [
 export async function AnswerCards({ questions, messages, evaluations, flags }: AnswerCardsProps) {
   const t = await getTranslations();
   const evalByQ = new Map(evaluations.map((e) => [e.questionId, e]));
+
+  if ((await getSkin()) === "ocean") {
+    // Ocean: the same content as below, set for reading. An answered
+    // question carries the yellow check; the student's words sit on cream.
+    return (
+      <ol className="lxo-answers">
+        {questions.map((q, i) => {
+          const answers = messages.filter(
+            (m) => m.planQuestionId === q.id && m.speaker === "student" && !isHostDirective(m.content),
+          );
+          const ev = evalByQ.get(q.id);
+          const qFlags = flags.filter((f) => f.planQuestionId === q.id);
+          const level = ev?.understandingLevel as keyof typeof LEVEL_KEY | null | undefined;
+          return (
+            <li key={q.id} className="lxo-answer">
+              <div className="lxo-answer-head">
+                <span className="lxo-answer-mark">
+                  {answers.length ? <CheckBadge size={28} /> : <span aria-hidden>{i + 1}</span>}
+                </span>
+                <p className="lxo-answer-kicker">
+                  {t("lecturer.questionN", { n: i + 1 })} · {q.topic}
+                </p>
+                <div className="lxo-answer-badges">
+                  {level && LEVEL_KEY[level] ? (
+                    <span className="lxo-level" data-level={level}>
+                      {t(LEVEL_KEY[level])}
+                    </span>
+                  ) : null}
+                  {qFlags.length ? (
+                    <span className="lxo-flag-count">{t("lecturer.flagsN", { n: qFlags.length })}</span>
+                  ) : null}
+                </div>
+                <h3 className="lxo-answer-q" dir="auto">
+                  {q.question || q.topic}
+                </h3>
+              </div>
+
+              <div className="lxo-answer-body">
+                {answers.length === 0 ? (
+                  <p className="lxo-answer-none">{t("lecturer.noAnswer")}</p>
+                ) : (
+                  answers.map((a) => {
+                    const latency = typeof a.metadata.latency_ms === "number" ? a.metadata.latency_ms : null;
+                    return (
+                      <blockquote key={a.id} className="lxo-quote" dir="auto">
+                        {a.content}
+                        {latency !== null && latency >= 15_000 ? (
+                          <span className="lxo-quote-note">
+                            {t("lecturer.pauseBefore", { seconds: Math.round(latency / 1000) })}
+                          </span>
+                        ) : null}
+                      </blockquote>
+                    );
+                  })
+                )}
+
+                {ev ? (
+                  <div className="lxo-eval">
+                    <div className="lxo-scores">
+                      {SCORE_KEYS.map((k) => {
+                        const v = ev.scores[k];
+                        if (typeof v !== "number") return null;
+                        return (
+                          <div key={k} className="lxo-scorerow">
+                            <span>{t(`lecturer.score_${k}`)}</span>
+                            <span className="lxo-scorebar" aria-hidden>
+                              <i style={{ width: `${Math.round((v / 5) * 100)}%` }} />
+                            </span>
+                            <span className="lxo-scoreval">
+                              <bdi>{v}</bdi>
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                    {ev.summary ? <p className="lxo-eval-summary">{ev.summary}</p> : null}
+                    {ev.evidence.length || ev.gaps.length ? (
+                      <div className="lxo-eval-lists">
+                        {ev.evidence.length ? (
+                          <div>
+                            <h4 className="lxo-eval-title">{t("lecturer.evidence")}</h4>
+                            <ul className="lxf-list">
+                              {ev.evidence.map((e) => (
+                                <li key={e}>{e}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        ) : null}
+                        {ev.gaps.length ? (
+                          <div>
+                            <h4 className="lxo-eval-title">{t("lecturer.gaps")}</h4>
+                            <ul className="lxf-list">
+                              {ev.gaps.map((g) => (
+                                <li key={g}>{g}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        ) : null}
+                      </div>
+                    ) : null}
+                  </div>
+                ) : answers.length ? (
+                  <p className="lxo-eval-none">{t("lecturer.evaluationNone")}</p>
+                ) : null}
+
+                {qFlags.length ? (
+                  <div className="lxo-flags">
+                    {qFlags.map((f) => (
+                      <div key={f.id} className="lxo-flag">
+                        <span className="lxo-flag-chip">{t(`lecturer.cat_${f.category}`)}</span>
+                        <span>{f.source === "host_tool" ? t("lecturer.flagHost") : t("lecturer.flagServer")}</span>
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    );
+  }
 
   return (
     <div style={{ marginTop: 12 }}>

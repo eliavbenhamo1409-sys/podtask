@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/lib/i18n/navigation";
 import { JourneySteps } from "@/components/student/journey-steps";
+import { useOcean } from "@/components/providers/theme-provider";
 import {
   ArrowIcon,
   BulbIcon,
@@ -47,6 +48,9 @@ export function ForestConsent({
   onAccept,
 }: ForestConsentProps) {
   const t = useTranslations();
+  // Ocean says the no-automatic-verdict promise out loud above the
+  // confirmation instead of inside the collapsed disclosure (same sentence).
+  const ocean = useOcean();
   const [acknowledged, setAcknowledged] = useState(false);
   const monitored = cameraOn || activityMonitoring;
 
@@ -88,7 +92,7 @@ export function ForestConsent({
             <p className="fp-body">{t("consent.retentionBody")}</p>
           </div>
           <div>
-            <p className="fp-body fp-body-strong">{t("consent.noAutoVerdict")}</p>
+            {ocean ? null : <p className="fp-body fp-body-strong">{t("consent.noAutoVerdict")}</p>}
             <p className="fp-fine">
               {t("consent.legalNote")}{" "}
               <Link href="/student/help" className="fp-link">
@@ -167,6 +171,15 @@ export function ForestConsent({
 
       {monitored ? disclosure : null}
 
+      {ocean ? (
+        <p className="fp-promise">
+          <span className="fp-promise-icon" aria-hidden="true">
+            <ShieldIcon size={20} />
+          </span>
+          <span>{t("consent.noAutoVerdict")}</span>
+        </p>
+      ) : null}
+
       {error ? (
         <div role="alert" className="fp-alert">
           {error}
@@ -188,7 +201,12 @@ export function ForestConsent({
             <span className="fp-ack-text">
               {monitored ? t("forestPrep.ackMonitored") : t("forestPrep.ackPlain")}
             </span>
-            <span className="fp-ack-note">{t("forestPrep.ackNote", { version })}</span>
+            <span className="fp-ack-note">
+              {t("forestPrep.ackNote", {
+                // Ocean: non-breaking hyphens, so "2026-10-14" never splits.
+                version: ocean ? version.replace(/-/g, "\u2011") : version,
+              })}
+            </span>
           </span>
         </label>
         <div className="fp-actionbar-btns">

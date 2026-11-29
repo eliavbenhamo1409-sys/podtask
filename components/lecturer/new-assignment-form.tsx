@@ -5,8 +5,9 @@ import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "@/lib/i18n/navigation";
 import { createAssignment } from "@/lib/lecturer/lecturer-service";
 import type { CameraMode } from "@/lib/integrity/settings";
-import { useTheme } from "@/components/providers/theme-provider";
+import { useOcean, useTheme } from "@/components/providers/theme-provider";
 import { CalendarIcon } from "@/components/podtask/icons";
+import { CheckBadge } from "@/components/podtask/check-badge";
 
 interface NewAssignmentFormProps {
   courseId: string;
@@ -23,6 +24,7 @@ export function NewAssignmentForm({ courseId, courseName }: NewAssignmentFormPro
   const router = useRouter();
   const locale = useLocale();
   const { theme } = useTheme();
+  const ocean = useOcean();
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -243,7 +245,7 @@ export function NewAssignmentForm({ courseId, courseName }: NewAssignmentFormPro
                   </span>
                 </li>
                 <li>
-                  <span className="lxf-preview-n">3</span>
+                  <span className="lxf-preview-n">{ocean ? <CheckBadge size={26} /> : "3"}</span>
                   <span>
                     <b>{f("previewStep3Title")}</b>
                     <span>{f("previewStep3Body")}</span>

@@ -312,7 +312,7 @@
   height: 26px;
   border-radius: 50%;
   background: rgb(var(--accent-bg));
-  color: rgb(var(--cyan));
+  color: rgb(var(--accent-ink));
   font-size: 13px;
   font-weight: 800;
 }
@@ -353,7 +353,7 @@
   gap: 6px;
   font-size: 15px;
   font-weight: 700;
-  color: rgb(var(--cyan));
+  color: rgb(var(--accent-ink));
   text-decoration: none;
 }
 [data-skin="ocean"] .od-more:hover {
@@ -545,7 +545,7 @@
 [data-skin="ocean"] .od-badge[data-kind="ready"],
 [data-skin="ocean"] .od-badge[data-kind="inInterview"] {
   background: rgb(var(--accent-bg));
-  color: rgb(var(--cyan));
+  color: rgb(var(--accent-ink));
 }
 [data-skin="ocean"] .od-badge[data-kind="micTest"] {
   background: rgb(var(--sand-bg));

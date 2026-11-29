@@ -63,6 +63,9 @@ const mono = IBM_Plex_Mono({
   variable: "--font-mono",
   display: "swap",
   preload: false,
+  // No metric fallback face: it is a local Courier that would catch the
+  // Hebrew glyphs. Without it Hebrew falls through to Heebo (--font-mono-stack).
+  adjustFontFallback: false,
 });
 
 // Ocean browsers get the new mark (a document with the yellow check);
