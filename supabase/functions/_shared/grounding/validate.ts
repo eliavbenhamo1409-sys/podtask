@@ -86,6 +86,12 @@ const WORK_REFERENCE: RegExp[] = [
   /\b(your (work|paper|essay|book|project|research|chapter)|you wrote|you describe|in chapter)\b/i,
 ];
 
+/** True when the text asks for knowledge beyond the work and does not refer back to it (used by the grading scope audit). */
+export function hasExternalMarker(text: string): boolean {
+  if (!EXTERNAL_MARKERS.some((re) => re.test(text))) return false;
+  return !WORK_REFERENCE.some((re) => re.test(text));
+}
+
 /** The model's raw candidate after light normalisation, before validation. */
 export interface CandidateQuestion {
   id: string;

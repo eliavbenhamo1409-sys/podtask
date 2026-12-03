@@ -24,6 +24,7 @@
 import { CORS_HEADERS, errorResponse, jsonResponse } from "../_shared/cors.ts";
 import { serviceClient, userClient } from "../_shared/supabase.ts";
 import { buildLivePrompts, type LiveLanguage } from "../_shared/live-instructions.ts";
+import { scopeFromPlan } from "../_shared/interview-scope.ts";
 import {
   isGuestIdentity,
   isPersonalCourseCode,
@@ -358,6 +359,12 @@ Deno.serve(async (req) => {
         kind: typeof obj.kind === "string" ? obj.kind : undefined,
         anchor: typeof obj.anchor === "string" ? obj.anchor.trim() : undefined,
         keyPoints: asStringArray(obj.key_points),
+        // Grounded plans only (absent in legacy plans, so their prompt is unchanged).
+        purpose: typeof obj.purpose === "string" && obj.purpose.trim() ? obj.purpose.trim() : undefined,
+        section:
+          obj.source && typeof obj.source === "object" && typeof (obj.source as { sectionTitle?: unknown }).sectionTitle === "string"
+            ? ((obj.source as { sectionTitle: string }).sectionTitle.trim() || undefined)
+            : undefined,
       };
     })
     .filter((q) => q.question.length > 0)
@@ -455,6 +462,7 @@ Deno.serve(async (req) => {
     },
     resume,
     studentFirstName,
+    scope: scopeFromPlan(plan?.plan ?? null),
   });
 
   const tools: Record<string, unknown>[] = [];

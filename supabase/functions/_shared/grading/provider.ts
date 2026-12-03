@@ -25,7 +25,7 @@ import type {
 } from "./types.ts";
 import { applicableCriteria } from "./rubric.ts";
 
-export type ProviderOperation = "evaluate" | "verify" | "narrative";
+export type ProviderOperation = "evaluate" | "verify" | "narrative" | "pedagogy";
 
 export interface ProviderRequest {
   operation: ProviderOperation;
@@ -36,7 +36,7 @@ export interface ProviderRequest {
   temperature?: number;
   maxOutputTokens?: number;
   /** Side information the mock provider uses; ignored by OpenAI. */
-  meta?: { caseId?: string; material?: QuestionMaterial; pass?: 1 | 2 };
+  meta?: { caseId?: string; material?: QuestionMaterial; pass?: 1 | 2; criteria?: { active: string[]; targeted: string[] } };
 }
 
 export interface ProviderResponse<T> {
@@ -277,6 +277,35 @@ export function mockEvaluate(material: QuestionMaterial): ModelEvaluation {
   };
 }
 
+/**
+ * Deterministic pedagogy judgments: targeted criteria get evidence from the
+ * first student sentence (verbatim, so it verifies) at a level derived from
+ * key-point coverage; untargeted criteria are "absent". Host lines carrying
+ * an outside-knowledge marker are reported off-scope by the pipeline itself.
+ */
+export function mockPedagogy(material: QuestionMaterial, criteria: { active: string[]; targeted: string[] }) {
+  const text = material.studentTurns.map((t) => t.content).join(" ");
+  const wordCount = tokenize(text).length;
+  const { ratio } = keyPointCoverage(text, material.question.keyPoints);
+  const first = material.studentTurns[0]?.content ?? "";
+  const quote = first.split(/(?<=[.!?。])\s+/)[0]?.split(/\s+/).slice(0, 12).join(" ") ?? "";
+  return {
+    criteria: criteria.active.map((key) => {
+      const present = criteria.targeted.includes(key) && wordCount >= 5 && quote.length > 0;
+      return {
+        key,
+        evidence: present ? "present" : "absent",
+        level: present ? Math.max(1, Math.round(ratio * 4)) : 0,
+        rationale: present ? `mock: ${Math.round(ratio * 100)}% of key points` : "mock: no evidence in this answer",
+        quotes: present ? [quote] : [],
+        strengths: present && ratio >= 0.5 ? ["mock strength"] : [],
+        improvements: present && ratio < 1 ? ["mock improvement"] : [],
+      };
+    }),
+    off_scope_host_lines: [] as string[],
+  };
+}
+
 export function createMockProvider(opts: MockProviderOptions = {}): GradingProvider {
   const sleep = opts.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
   return {
@@ -289,7 +318,11 @@ export function createMockProvider(opts: MockProviderOptions = {}): GradingProvi
         throw new ProviderError("mock_failure", 503, "simulated outage", 1000);
       }
       let parsed: unknown;
-      if (req.operation === "narrative") {
+      if (req.operation === "pedagogy") {
+        const material = req.meta?.material;
+        if (!material) throw new ProviderError("mock_missing_material", 400, "meta.material is required");
+        parsed = mockPedagogy(material, req.meta?.criteria ?? { active: [], targeted: [] });
+      } else if (req.operation === "narrative") {
         const n: Narrative = {
           summary: "mock summary",
           strengths: ["mock strength"],

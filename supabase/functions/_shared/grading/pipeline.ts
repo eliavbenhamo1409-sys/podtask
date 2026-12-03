@@ -9,6 +9,9 @@
  *   4. evaluate every answered question (pass 1), verify evidence, score
  *   5. selective, independent second pass; material disagreement -> human review
  *   6. compute the final score (pure), write the narrative (explains only)
+ *   6b. interviews planned with a published assignment rubric only: one
+ *      per-criterion judgment call per answered question (pedagogy.ts), quotes
+ *      verified, aggregated deterministically into rubric_result.pedagogy
  *   7. persist atomically through the store
  *
  * The pipeline knows nothing about Supabase or Deno: it talks to a
@@ -37,6 +40,14 @@ import {
   questionScoreFromCriteria,
 } from "./score.ts";
 import { buildMaterial, type TranscriptMaterial } from "./transcript.ts";
+import {
+  PEDAGOGY_PROMPT_VERSION,
+  activeCriteriaOf,
+  buildPedagogyBlock,
+  buildPedagogyMessages,
+  judgmentsFromResponse,
+  pedagogySchema,
+} from "./pedagogy.ts";
 import type {
   Confidence,
   Criterion,
@@ -373,6 +384,8 @@ export async function gradeInterview(store: GradingStore, interviewId: string, o
     assignmentTitle: bundle.assignmentTitle,
     analysis: bundle.analysis,
     technical: bundle.technical,
+    // Legacy interviews: undefined, dropped by the canonical hash (unchanged input).
+    pedagogy: bundle.pedagogy ? { config: bundle.pedagogy, promptVersion: PEDAGOGY_PROMPT_VERSION } : undefined,
     questions: material.questions.map((m) => ({
       question: m.question,
       coverage: m.coverage,
@@ -403,6 +416,7 @@ export async function gradeInterview(store: GradingStore, interviewId: string, o
         narrative: reusable.narrative,
         narrativeSource: "model",
       });
+      if (bundle.pedagogy) reportRow.rubric_result.pedagogy = buildPedagogyBlock(bundle.pedagogy, reusable.evaluations);
       const finishedAt = new Date();
       await store.persistResult({
         runId: reusable.id,
@@ -565,6 +579,35 @@ export async function gradeInterview(store: GradingStore, interviewId: string, o
     );
     if (secondPassTargets.length) await store.checkpoint(runId, evaluations);
 
+    // ---- pedagogy judgments (published-rubric interviews only) -------------
+    const pedagogy = bundle.pedagogy ?? null;
+    if (pedagogy) {
+      const active = activeCriteriaOf(pedagogy);
+      let judged = 0;
+      await Promise.all(
+        material.questions.map(async (m, i) => {
+          const e = evaluations[i];
+          if (m.coverage !== "answered" || e.pedagogy) return;
+          const res = await withSlot("evaluate", `${runId}:${m.question.id}:pedagogy`, () =>
+            opts.provider.call<unknown>({
+              operation: "pedagogy",
+              model: models.evaluate,
+              input: buildPedagogyMessages({ bundle, material: m, config: pedagogy, passages: passagesByQ.get(m.question.id) ?? [] }),
+              schemaName: "criterion_judgments",
+              schema: pedagogySchema(active),
+              temperature: params.temperature,
+              meta: { caseId: `${interviewId}:${m.question.id}:pedagogy`, material: m, criteria: { active, targeted: pedagogy.targets[m.question.id] ?? [] } },
+            }),
+          );
+          addUsage(usage.evaluate, res, models.evaluate);
+          const { judgments, offScopeLines } = judgmentsFromResponse(res.parsed, m, pedagogy);
+          evaluations[i] = { ...e, pedagogy: { questionId: m.question.id, judgments, offScopeLines, model: res.model, usage: res.usage } };
+          judged += 1;
+        }),
+      );
+      if (judged) await store.checkpoint(runId, evaluations);
+    }
+
     // ---- score + narrative -----------------------------------------------
     const final = calculateFinalScore(toScoreInput(evaluations, bundle.technical.technicalIssue));
     let narrative: Narrative;
@@ -610,6 +653,7 @@ export async function gradeInterview(store: GradingStore, interviewId: string, o
       narrative,
       narrativeSource,
     });
+    if (pedagogy) reportRow.rubric_result.pedagogy = buildPedagogyBlock(pedagogy, evaluations);
     const finishedAt = new Date();
     const totalMs = finishedAt.getTime() - startedAt.getTime();
     await store.persistResult({

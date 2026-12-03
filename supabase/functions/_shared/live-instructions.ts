@@ -29,6 +29,8 @@
  * No combining characters in this file (the MCP deploy payload reorders them).
  */
 
+import { scopeSection, type InterviewScope } from "./interview-scope.ts";
+
 export type LiveLanguage = "he" | "en";
 
 export interface LivePlannedQuestion {
@@ -38,6 +40,10 @@ export interface LivePlannedQuestion {
   kind?: string;
   anchor?: string;
   keyPoints?: string[];
+  /** Grounded plans only: what the question is meant to find out. */
+  purpose?: string;
+  /** Grounded plans only: the part of the work the question is about. */
+  section?: string;
 }
 
 export interface LiveAnalysis {
@@ -77,6 +83,8 @@ export interface BuildLivePromptsArgs {
   resume: LiveResume | null;
   /** First name for the greeting; omitted for guests and unnamed profiles. */
   studentFirstName?: string | null;
+  /** Assessment boundaries; present only for grounded plans (interview-scope.ts). */
+  scope?: InterviewScope | null;
 }
 
 export interface LivePrompts {
@@ -216,6 +224,11 @@ function voicePromptHe(args: BuildLivePromptsArgs): string {
       "כשהבמאי מורה לסיים, או כשמגיעה בקשת פרידה, אמרי פרידה חמה ושלמה: משפט אישי אחד על משהו שבאמת עלה בשיחה (בלי ציון ובלי משוב), תודה מפורשת, ומשפט פרידה ברור שאומר שהראיון הסתיים, עם איחול להמשך. אחרי הפרידה אל תוסיפי דבר ואל תשאלי שאלות.",
     ].join("\n"),
   );
+  if (args.scope) {
+    sections.push(
+      "גבולות ההערכה: גם כשאת מנסחת מחדש, מבהירה או ממשיכה לבד, השאלה נשארת על העבודה שהוגשה ועל אותו חלק בה. לעולם אל תבקשי ידע כללי על הנושא (\"באופן כללי\", \"בימינו\", \"מה את/ה יודע/ת על\"), ואל תלמדי או תסבירי את התשובה.",
+    );
+  }
   return sections.join("\n\n");
 }
 
@@ -331,6 +344,11 @@ function voicePromptEn(args: BuildLivePromptsArgs): string {
       "When the director says to end, or a farewell request arrives, give a warm and complete goodbye: one personal sentence about something that really came up in the conversation (no grade, no feedback), an explicit thank-you, and a clear farewell line that says the interview is over, with a good wish. After the goodbye add nothing and ask nothing.",
     ].join("\n"),
   );
+  if (args.scope) {
+    sections.push(
+      "Assessment boundaries: even when you rephrase, clarify or carry on alone, the question stays on the submitted work and the same part of it. Never ask for general knowledge of the topic (\"in general\", \"nowadays\", \"what do you know about\"), and never teach or explain the answer.",
+    );
+  }
   return sections.join("\n\n");
 }
 
@@ -346,6 +364,10 @@ function formatDirectorPlan(questions: LivePlannedQuestion[]): string {
       if (anchor) parts.push(`   Anchor in the document: "${anchor}"`);
       const points = (q.keyPoints ?? []).map((p) => clip(p, 160)).filter(Boolean);
       if (points.length) parts.push(`   A good answer touches: ${points.join("; ")}`);
+      const section = clip(q.section, 160);
+      if (section) parts.push(`   Part of the work: ${section}`);
+      const purpose = clip(q.purpose, 300);
+      if (purpose) parts.push(`   Purpose: ${purpose}`);
       return parts.join("\n");
     })
     .join("\n");
@@ -429,6 +451,7 @@ function directorPrompt(args: BuildLivePromptsArgs): string {
       "13. Silence is part of thinking. Never have Aria mention time, clocks or deadlines.",
     ].join("\n"),
   );
+  if (args.scope) sections.push(`## ${scopeSection("en", args.scope)}\nThese boundaries bind every move you write for Aria, follow-ups and rephrasings included.`);
 
   if (integrity.hostFlags) {
     sections.push(

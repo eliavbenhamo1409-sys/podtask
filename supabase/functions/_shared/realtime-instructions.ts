@@ -27,6 +27,8 @@
  * Change both together.
  */
 
+import { scopeSection, type InterviewScope } from "./interview-scope.ts";
+
 export type RealtimeLanguage = "he" | "en" | "ar";
 
 interface RealtimeAnalysis {
@@ -47,6 +49,10 @@ interface PlannedQuestion {
   anchor?: string;
   /** What a good answer would mention. */
   keyPoints?: string[];
+  /** Grounded plans only: what the question is meant to find out. */
+  purpose?: string;
+  /** Grounded plans only: the part of the work the question is about. */
+  section?: string;
 }
 
 /** Which conversation-care behaviours the session has enabled. */
@@ -81,6 +87,8 @@ interface BuildArgs {
   interviewDurationMinutes: number;
   questions: PlannedQuestion[];
   analysis: RealtimeAnalysis | null;
+  /** Assessment boundaries; present only for grounded plans (interview-scope.ts). */
+  scope?: InterviewScope | null;
 }
 
 function asStringList(value: unknown, max = 6): string[] {
@@ -115,6 +123,10 @@ function formatPlan(
     if (anchor) parts.push(`   ${anchorLabel}: "${anchor}"`);
     const points = (q.keyPoints ?? []).map((p) => p.trim()).filter(Boolean);
     if (points.length) parts.push(`   ${pointsLabel}: ${points.join("; ")}`);
+    const section = q.section?.trim();
+    if (section) parts.push(`   ${language === "he" ? "החלק בעבודה" : "Part of the work"}: ${section}`);
+    const purpose = q.purpose?.trim();
+    if (purpose) parts.push(`   ${language === "he" ? "מטרת השאלה" : "Purpose of the question"}: ${purpose}`);
     return parts.join("\n");
   });
   const footer =
@@ -246,6 +258,7 @@ export function buildRealtimeInstructions({
   analysis,
   integrity = { silenceNudges: false, ownWords: false, hostFlags: false },
   resume = null,
+  scope = null,
 }: BuildArgs): string {
   const isHebrew = language === "he";
   const isArabic = language === "ar";
@@ -429,6 +442,7 @@ export function buildRealtimeInstructions({
   // The full plan is part of the system prompt. The host owns pacing.
   const planBlock = formatPlan(questions, language, planLanguage);
   if (planBlock) sections.push(planBlock);
+  if (scope) sections.push(scopeSection(language, scope));
 
   sections.push(conversationCareSection(language, integrity, resume));
 

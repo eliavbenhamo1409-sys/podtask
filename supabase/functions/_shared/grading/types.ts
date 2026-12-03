@@ -10,6 +10,8 @@
  * Edge Functions, in `node --test`, and in the benchmark harness.
  */
 
+import type { PedagogyConfig, PedagogyQuestionResult } from "./pedagogy.ts";
+
 export type Language = "he" | "en" | "ar";
 
 export type QuestionKind =
@@ -140,6 +142,8 @@ export interface InterviewBundle {
   messages: TranscriptRow[];
   chunks: DocumentChunk[];
   technical: TechnicalSignals;
+  /** Present only for interviews planned with a published assignment rubric (pedagogy.ts). */
+  pedagogy?: PedagogyConfig | null;
 }
 
 export interface TranscriptRow {
@@ -227,6 +231,8 @@ export interface QuestionEvaluation {
   firstAnswerMessageId: string | null;
   passes: PassResult[];
   outcome: QuestionOutcome;
+  /** Per-criterion judgments (pedagogy.ts); absent for legacy interviews. */
+  pedagogy?: PedagogyQuestionResult;
 }
 
 /** Input of the pure scoring function (`calculateFinalScore`). */

@@ -7,6 +7,7 @@
  */
 import type { ConcurrencyGate, GradingStore, NewRun, PersistArgs, Pool, StoredRun } from "./pipeline.ts";
 import { normalizePlan } from "./transcript.ts";
+import { pedagogyConfigFromPlan } from "./pedagogy.ts";
 import type { FinalScore, InterviewBundle, Language, Narrative, QuestionEvaluation, TranscriptRow } from "./types.ts";
 
 // deno-lint-ignore no-explicit-any
@@ -104,6 +105,7 @@ export function createSupabaseStore(sb: Sb): GradingStore {
           claims: asStringList(analysis?.claims),
         },
         plan: normalizePlan(planRow?.plan ?? null),
+        pedagogy: pedagogyConfigFromPlan(planRow?.plan ?? null),
         messages: ((messages ?? []) as TranscriptRow[]).map((m) => ({ ...m, metadata: (m.metadata ?? null) as Record<string, unknown> | null })),
         chunks: ((chunks ?? []) as Array<{ chunk_index: number; content: string }>).map((c) => ({ index: c.chunk_index, content: c.content })),
         technical: {
