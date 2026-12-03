@@ -1,4 +1,6 @@
 import { setRequestLocale, getTranslations } from "next-intl/server";
+import { getSkin } from "@/lib/theme/server";
+import { redirect } from "@/lib/i18n/navigation";
 import type { Metadata } from "next";
 import { ProcessingClient } from "./processing-client";
 
@@ -15,5 +17,9 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 export default async function ProcessingPage({ params }: ProcessingPageProps) {
   const { locale, submissionId } = await params;
   setRequestLocale(locale);
+  // Ocean: this step is part of the one-screen prep page.
+  if ((await getSkin()) === "ocean") {
+    redirect({ href: `/student/submissions/${submissionId}/prepare`, locale });
+  }
   return <ProcessingClient submissionId={submissionId} />;
 }

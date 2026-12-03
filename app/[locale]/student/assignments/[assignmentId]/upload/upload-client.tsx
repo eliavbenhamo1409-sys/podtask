@@ -73,7 +73,8 @@ export function UploadAssignmentClient({ assignment }: UploadAssignmentClientPro
   function handleContinue() {
     const submissionId = sessionStorage.getItem(`submission:${assignment.id}`);
     if (submissionId) {
-      router.push(`/student/submissions/${submissionId}/processing`);
+      // Ocean: straight to the one-screen prep page (/processing redirects there anyway).
+      router.push(`/student/submissions/${submissionId}/${ocean ? "prepare" : "processing"}`);
     }
   }
 

@@ -1,7 +1,7 @@
 import { setRequestLocale, getTranslations } from "next-intl/server";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Link } from "@/lib/i18n/navigation";
+import { Link, redirect } from "@/lib/i18n/navigation";
 import { StudentAppShell } from "@/components/student/student-app-shell";
 import { Badge, Chip } from "@/components/podtask/chip";
 import { Eyebrow } from "@/components/podtask/eyebrow";
@@ -31,6 +31,10 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 export default async function LobbyPage({ params }: LobbyPageProps) {
   const { locale, submissionId } = await params;
   setRequestLocale(locale);
+  // Ocean: this step is part of the one-screen prep page.
+  if ((await getSkin()) === "ocean") {
+    redirect({ href: `/student/submissions/${submissionId}/prepare`, locale });
+  }
   const t = await getTranslations();
   const lobby = await getSubmissionLobby(submissionId);
   if (!lobby) notFound();

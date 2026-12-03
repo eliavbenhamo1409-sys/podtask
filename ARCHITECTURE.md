@@ -211,7 +211,10 @@ from PostgREST; a lecturer role is granted by SQL only.
 
 lobby → **consent** (`/student/submissions/:id/consent`, acknowledgement
 recorded server-side, version `CONSENT_VERSION`) → mic + camera check →
-room. The room page calls `interview-control` `start` (ready → in_progress,
+room. Under Ocean (§11) these are one screen, `/student/submissions/:id/prepare`:
+the student may turn the devices on before ticking the acknowledgement, and
+the consent is recorded when they press "enter" (the room still refuses to
+start without it). The room page calls `interview-control` `start` (ready → in_progress,
 or resume), which returns the outline (ids + topics, no text), the resolved
 `IntegritySettings` and the resume point. The room then:
 
@@ -640,6 +643,11 @@ renders the skin from the first byte.
   components: `components/student/ocean/*` (home), `ocean-processing.tsx`,
   `ocean-lobby.tsx`, `ocean-report.tsx`, the Ocean branches of
   `ForestStage`/`ForestProgress`, the lecturer `forest/*` pages and login.
+- The prep screen `submissions/[submissionId]/prepare/*` (+ `prepare.css`,
+  `lib/student/use-device-check.ts`, `lib/hooks/use-fit-to-screen.ts`)
+  replaces processing / lobby / consent / mic-test for Ocean browsers (those
+  routes redirect to it). `ocean-lobby.tsx` and `ocean-processing.tsx` are
+  therefore unreachable; they stay in the tree until the prep screen is settled.
 - `components/podtask/neural-mind.tsx`: the brand canvas (530 nodes, shell +
   core). Inputs: `state` (`idle|listening|thinking|speaking`), `level` (raw
   host audio level, read every frame from a ref), `tone` (`night` on navy,
@@ -659,8 +667,8 @@ renders the skin from the first byte.
 - `app/[locale]/lecturer/loading.tsx` applies to **both** skins: lecturer
   navigation now streams, so a `notFound()` on a missing assignment or
   interview probably answers HTTP 200 with the not-found page instead of 404.
-- Under Ocean the consent screen shows the "no automatic verdict" sentence
-  as a visible band instead of inside the disclosure (same wording, shown once).
+- Under Ocean the "no automatic verdict" sentence opens the full integrity
+  notice (a band at the top of the prep screen's notice window).
 - Not verified: a live voice run with the mind on real audio, and the
   report's ready state with a real report (mock mode only reaches "scoring").
 - Promotion to `main` keeps default browsers on the current look, but

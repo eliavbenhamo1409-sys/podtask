@@ -66,7 +66,8 @@ export function SelfInitiatedUploadClient() {
 
   function handleContinue() {
     if (!submissionId) return;
-    router.push(`/student/submissions/${submissionId}/processing`);
+    // Ocean: straight to the one-screen prep page (/processing redirects there anyway).
+    router.push(`/student/submissions/${submissionId}/${ocean ? "prepare" : "processing"}`);
   }
 
   const continueDisabled = !selected || shownProgress < 100 || !submissionId;

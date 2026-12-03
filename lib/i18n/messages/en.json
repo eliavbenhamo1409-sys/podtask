@@ -1227,6 +1227,40 @@
     "previewDraft": "It will be saved as a draft. Students will not see it until it is published."
   },
   "ocean": {
+    "prepare": {
+      "metaTitle": "Get ready",
+      "title": "Getting ready to talk with Aria",
+      "ariaReading": "Aria is preparing the questions…",
+      "ariaReady": "The questions are ready",
+      "reupload": "Upload the file again",
+      "tips": "Tips for the conversation",
+      "close": "Close",
+      "step1": "Camera and microphone",
+      "step1Mic": "Microphone",
+      "step2": "The conversation",
+      "step3": "Consent",
+      "devicesOn": "Turn on camera and microphone",
+      "micOn": "Turn on microphone",
+      "devicesPrivate": "Picture and sound stay on your device.",
+      "sayLine": "Say a short sentence",
+      "record": "Record",
+      "heard": "We can hear you",
+      "silent": "No sound came through. Check that your mic isn't muted.",
+      "again": "Again",
+      "play": "Play",
+      "details": "What is collected and who sees it",
+      "needFailed": "Preparation stopped. Try again or upload the file again.",
+      "next": {
+        "devices": "Turn on the camera and microphone",
+        "mic": "Turn on the microphone",
+        "recording": "Record a short sentence",
+        "camera": "Turn on the camera",
+        "address": "Choose how Aria should address you",
+        "consent": "Tick the consent box",
+        "doc": "One moment, Aria is finishing the questions",
+        "ready": "All set"
+      }
+    },
     "home": {
       "hello": "Hello {name}",
       "helloNoName": "Hello",

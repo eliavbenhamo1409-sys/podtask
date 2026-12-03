@@ -26,6 +26,7 @@ import {
   findMockSubmission,
   makeMockDashboard,
   MOCK_INTERVIEW_QUESTIONS,
+  MOCK_INTERVIEWS,
 } from "./mock-data";
 import {
   getAssignmentByIdSb,
@@ -132,12 +133,74 @@ export const getSubmissionLobby = cache(async function getSubmissionLobby(submis
   return { submission, assignment, interview };
 });
 
+/**
+ * Data for the one-screen prep page (Ocean): the lobby data, plus a mock-mode
+ * fallback for a submission this browser just uploaded (`sub-<assignment>-<ms>`).
+ * Mock uploads live in the browser's in-memory store, which the server cannot
+ * see; the page then follows the processing from the browser, as the
+ * processing screen does. Real mode is exactly `getSubmissionLobby`.
+ */
+export const getPrepareData = cache(async function getPrepareData(submissionId: string) {
+  const lobby = await getSubmissionLobby(submissionId);
+  // Only a mock-mode app (no Supabase at all): a real deployment never
+  // invents data for an id it does not know.
+  if (lobby || !MOCK_MODE) return lobby;
+  const match = /^sub-(.+)-\d+$/.exec(submissionId);
+  const assignment = match ? findMockAssignment(match[1]) : undefined;
+  if (!assignment) return null;
+  const submission: StudentSubmission = {
+    id: submissionId,
+    assignmentId: assignment.id,
+    studentId: MOCK_PROFILE.id,
+    status: "uploaded",
+    originalFilename: "",
+    fileSizeBytes: 0,
+    submittedAt: new Date().toISOString(),
+  };
+  const interview: StudentInterview = {
+    id: "",
+    submissionId,
+    assignmentId: assignment.id,
+    status: "ready",
+    currentState: "idle",
+    language: "he",
+    topics: [],
+    questions: [],
+  };
+  return { submission, assignment, interview };
+});
+
+/**
+ * Mock mode only: an interview this browser created after a mock upload
+ * (`int-<assignment>-<ms>`, see `prepareSubmission`) lives in the browser's
+ * store, so the server rebuilds it here to let the mock room open.
+ */
+function findOrSynthesizeMockInterview(interviewId: string): StudentInterview | undefined {
+  const existing = findMockInterview(interviewId);
+  if (existing || !MOCK_MODE) return existing;
+  const match = /^int-(.+)-\d+$/.exec(interviewId);
+  const assignment = match ? findMockAssignment(match[1]) : undefined;
+  if (!assignment) return undefined;
+  const interview: StudentInterview = {
+    id: interviewId,
+    submissionId: `sub-${assignment.id}`,
+    assignmentId: assignment.id,
+    status: "ready",
+    currentState: "idle",
+    language: "he",
+    topics: assignment.topics,
+    questions: MOCK_INTERVIEW_QUESTIONS as StudentInterviewQuestion[],
+  };
+  MOCK_INTERVIEWS.push(interview);
+  return interview;
+}
+
 export const getInterviewWithAssignment = cache(async function getInterviewWithAssignment(interviewId: string) {
   if (await shouldUseRealBackend(interviewId)) {
     const sb = await getSb();
     return await getInterviewWithAssignmentSb(sb, interviewId);
   }
-  const interview = findMockInterview(interviewId);
+  const interview = findOrSynthesizeMockInterview(interviewId);
   if (!interview) return null;
   const assignment = findMockAssignment(interview.assignmentId);
   if (!assignment) return null;
@@ -151,7 +214,7 @@ export async function startInterview(
     const sb = await getSb();
     return await startInterviewSb(sb, interviewId);
   }
-  const interview = findMockInterview(interviewId);
+  const interview = findOrSynthesizeMockInterview(interviewId);
   if (!interview) return { ok: false, error: "not_found" };
   interview.status = "in_progress";
   interview.startedAt = new Date().toISOString();

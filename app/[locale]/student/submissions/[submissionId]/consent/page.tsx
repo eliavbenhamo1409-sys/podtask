@@ -1,4 +1,5 @@
 import { setRequestLocale, getTranslations } from "next-intl/server";
+import { getSkin } from "@/lib/theme/server";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { redirect } from "@/lib/i18n/navigation";
@@ -26,6 +27,10 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 export default async function ConsentPage({ params }: ConsentPageProps) {
   const { locale, submissionId } = await params;
   setRequestLocale(locale);
+  // Ocean: this step is part of the one-screen prep page.
+  if ((await getSkin()) === "ocean") {
+    redirect({ href: `/student/submissions/${submissionId}/prepare`, locale });
+  }
   const lobby = await getSubmissionLobby(submissionId);
   if (!lobby) notFound();
 

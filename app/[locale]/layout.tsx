@@ -14,6 +14,7 @@ import "../../styles/themes/ocean/dashboard.css";
 import "../../styles/themes/ocean/student.css";
 import "../../styles/themes/ocean/journey.css";
 import "../../styles/themes/ocean/prep.css";
+import "../../styles/themes/ocean/prepare.css";
 import "../../styles/themes/ocean/room.css";
 import "../../styles/themes/ocean/report.css";
 import "../../styles/themes/ocean/lecturer.css";

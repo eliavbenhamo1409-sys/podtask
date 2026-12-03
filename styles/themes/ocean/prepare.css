@@ -1,0 +1,886 @@
+/* ==========================================================================
+   Ocean skin: the one-screen prep page (DESIGN.md), `pp-*`.
+   app/[locale]/student/submissions/[submissionId]/prepare/
+
+   Everything between "file uploaded" and the room on one calm screen:
+   Aria's panel (is the conversation ready?), then three numbered steps,
+   each one short line and one action, and the "enter" bar. The step to do
+   now wears a teal ring; a finished step shows the yellow check. Long texts
+   (the integrity notice, tips, the camera exemption) open in a <dialog>.
+   lib/hooks/use-fit-to-screen.ts scales the page (CSS zoom) so it fits the
+   window from 960px wide; narrower windows stack and scroll.
+
+   Every rule is scoped under [data-skin="ocean"]; default browsers never
+   reach this page.
+   ========================================================================== */
+
+[data-skin="ocean"] .pp {
+  /* Height of the sticky top bar (components/podtask/top-bar.tsx). */
+  --pp-top: 76px;
+  --pp-gap: clamp(12px, 1.8dvh, 20px);
+  --pp-pad: clamp(16px, 2.4dvh, 26px);
+  --pp-inner: clamp(10px, 1.5dvh, 16px);
+  --pp-ctl: clamp(40px, 5dvh, 48px);
+  box-sizing: border-box;
+  max-width: 1360px;
+  zoom: var(--fit-zoom, 1);
+  min-height: calc((100dvh - var(--pp-top)) / var(--fit-zoom, 1));
+  margin: 0 auto;
+  padding: clamp(12px, 2.2dvh, 28px) clamp(16px, 3vw, 44px) clamp(12px, 2dvh, 24px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--pp-gap);
+  font-size: 15px;
+  color: rgb(var(--ink));
+}
+[data-skin="ocean"] .pp *,
+[data-skin="ocean"] .pp *::before,
+[data-skin="ocean"] .pp *::after {
+  box-sizing: border-box;
+}
+
+/* ---- Header ---- */
+[data-skin="ocean"] .pp-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 24px;
+  flex-wrap: wrap;
+}
+[data-skin="ocean"] .pp-head-text {
+  min-width: 0;
+}
+[data-skin="ocean"] .pp-title {
+  margin: 0;
+  font-size: clamp(22px, 1.4dvh + 12px, 32px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  color: rgb(var(--ink));
+}
+[data-skin="ocean"] .pp-sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 4px 0 0;
+  font-size: 15px;
+  color: rgb(var(--muted));
+}
+[data-skin="ocean"] .pp-sep {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: rgb(var(--border-strong));
+}
+[data-skin="ocean"] .pp-steps .steps {
+  align-items: center;
+  gap: 6px;
+}
+[data-skin="ocean"] .pp-steps .step {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+[data-skin="ocean"] .pp-steps .step-num {
+  width: 24px;
+  height: 24px;
+  font-size: 12px;
+}
+[data-skin="ocean"] .pp-steps .step-label {
+  font-size: 13px;
+}
+
+/* ---- Grid: Aria · step 1 · steps 2 and 3 ---- */
+[data-skin="ocean"] .pp-grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.12fr) minmax(0, 1fr);
+  gap: var(--pp-gap);
+  align-items: stretch;
+}
+[data-skin="ocean"] .pp-col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--pp-gap);
+}
+[data-skin="ocean"] .pp-col > .pp-step:first-child {
+  flex: 1 1 auto;
+}
+[data-skin="ocean"] .pp-panel {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--pp-inner);
+  padding: var(--pp-pad);
+  border-radius: 22px;
+}
+[data-skin="ocean"] .pp-card {
+  background: rgb(var(--white));
+  border: 1px solid rgb(var(--line));
+  box-shadow: var(--shadow-card);
+  transition: box-shadow 0.24s var(--ease), border-color 0.24s var(--ease);
+}
+
+/* A step: number (or the yellow check) and a short title. */
+[data-skin="ocean"] .pp-step-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: clamp(17px, 0.6dvh + 12px, 20px);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: rgb(var(--ink));
+}
+[data-skin="ocean"] .pp-step-num {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  font-size: 14px;
+  font-weight: 800;
+  background: rgb(var(--white));
+  color: rgb(var(--muted));
+  box-shadow: inset 0 0 0 1.5px rgb(var(--border-strong));
+}
+[data-skin="ocean"] .pp-step[data-state="active"] {
+  border-color: transparent;
+  box-shadow:
+    0 0 0 2px rgb(var(--cyan)),
+    var(--shadow-raised);
+}
+[data-skin="ocean"] .pp-step[data-state="active"] .pp-step-num {
+  background: rgb(var(--cyan));
+  color: #fff;
+  box-shadow: 0 0 0 4px rgb(var(--accent-bg));
+}
+[data-skin="ocean"] .pp-step[data-state="done"] .pp-step-num {
+  background: none;
+  box-shadow: none;
+}
+[data-skin="ocean"] .pp-step[data-warn="true"] .pp-step-num {
+  background: rgb(var(--sand-bg));
+  color: rgb(var(--sand-ink));
+  box-shadow: inset 0 0 0 1.5px rgb(var(--sand));
+}
+
+/* Shared small parts */
+[data-skin="ocean"] .pp-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: rgb(var(--ink));
+}
+[data-skin="ocean"] .pp-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgb(var(--muted));
+}
+[data-skin="ocean"] .pp-status.is-idle {
+  color: rgb(var(--muted));
+}
+[data-skin="ocean"] .pp-status.is-amber {
+  color: rgb(var(--sand-ink));
+}
+[data-skin="ocean"] .pp-status.is-amber .pp-dot {
+  background: rgb(var(--sand));
+}
+[data-skin="ocean"] .pp-status.is-danger {
+  color: rgb(var(--danger));
+}
+[data-skin="ocean"] .pp-status.is-danger .pp-dot {
+  background: rgb(var(--danger));
+}
+[data-skin="ocean"] .pp-hint.is-error {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: rgb(var(--danger));
+}
+[data-skin="ocean"] .pp-error {
+  margin: 0;
+  font-weight: 600;
+  color: rgb(var(--danger));
+}
+[data-skin="ocean"] .pp-fine {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: rgb(var(--muted));
+}
+[data-skin="ocean"] .pp .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--pp-ctl);
+  padding: 0 20px;
+  font-size: 15px;
+}
+[data-skin="ocean"] .pp .btn-sm {
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 14px;
+}
+[data-skin="ocean"] .pp .btn-lg {
+  min-height: clamp(46px, 5.6dvh, 54px);
+  padding: 0 28px;
+  font-size: 16px;
+}
+[data-skin="ocean"] .pp-textbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  color: rgb(var(--accent-ink));
+  text-decoration: none;
+  cursor: pointer;
+}
+[data-skin="ocean"] .pp-textbtn:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+[data-skin="ocean"] .pp-select {
+  min-height: 32px;
+  max-width: 100%;
+  padding: 0 10px;
+  border: 1px solid rgb(var(--line));
+  border-radius: 10px;
+  background: rgb(var(--white));
+  font: inherit;
+  font-size: 13px;
+  color: rgb(var(--ink));
+}
+
+/* ---- Aria (navy): one question, is the conversation ready? ---- */
+[data-skin="ocean"] .pp-work {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  align-items: center;
+  text-align: center;
+  color: #fff;
+  background: var(--hero-gradient);
+  box-shadow: var(--shadow-hero);
+}
+[data-skin="ocean"] .pp-work::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(420px 260px at 50% 0%, rgba(24, 125, 131, 0.32), transparent 70%);
+  pointer-events: none;
+}
+[data-skin="ocean"] .pp-mind {
+  position: relative;
+  width: clamp(120px, 22dvh, 220px);
+  height: clamp(120px, 22dvh, 220px);
+  margin-top: auto;
+}
+[data-skin="ocean"] .pp-work-title {
+  margin: 0;
+  font-size: clamp(20px, 1dvh + 13px, 26px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: #fff;
+}
+[data-skin="ocean"] .pp-progress {
+  width: min(240px, 80%);
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+[data-skin="ocean"] .pp-progress > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: rgb(var(--sand));
+  transition: width 0.6s var(--ease);
+}
+[data-skin="ocean"] .pp-work[data-lead="ready"] .pp-progress > span {
+  background: rgb(var(--sun));
+}
+[data-skin="ocean"] .pp-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+[data-skin="ocean"] .pp-chips .chip-sand {
+  padding: 4px 12px;
+  font-size: 13.5px;
+  white-space: normal;
+}
+[data-skin="ocean"] .pp-work-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 16px;
+  margin-top: auto;
+}
+[data-skin="ocean"] .pp-plan {
+  font-size: 13px;
+  color: #f0dcc0;
+}
+[data-skin="ocean"] .pp-work-tips {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: #e7edf1;
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 255, 255, 0.35);
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+[data-skin="ocean"] .pp-work-tips:hover {
+  color: #fff;
+  text-decoration-color: #fff;
+}
+[data-skin="ocean"] .pp-work-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px 14px;
+  color: #f0dcc0;
+}
+[data-skin="ocean"] .pp-work-link {
+  font-size: 14px;
+  font-weight: 700;
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---- Step 1: camera and microphone ---- */
+[data-skin="ocean"] .pp-perm {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  text-align: center;
+}
+[data-skin="ocean"] .pp-perm-icons {
+  display: inline-flex;
+  gap: 10px;
+}
+[data-skin="ocean"] .pp-perm-icons > span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: clamp(48px, 6.6dvh, 60px);
+  height: clamp(48px, 6.6dvh, 60px);
+  border-radius: 50%;
+  background: rgb(var(--accent-bg));
+  color: rgb(var(--accent-ink));
+}
+[data-skin="ocean"] .pp-dev-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--pp-inner);
+}
+[data-skin="ocean"] .pp-cam {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+[data-skin="ocean"] .pp-cam-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: clamp(120px, 20dvh, 240px);
+  max-height: 46dvh;
+  overflow: hidden;
+  border-radius: 16px;
+  background: rgb(var(--bg-2));
+}
+[data-skin="ocean"] .pp-cam-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+[data-skin="ocean"] .pp-cam-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: rgb(var(--muted));
+}
+[data-skin="ocean"] .pp-cam-status {
+  position: absolute;
+  inset-block-start: 10px;
+  inset-inline-start: 10px;
+  padding: 4px 12px 4px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 2px 8px rgba(32, 59, 80, 0.12);
+}
+[data-skin="ocean"] .pp-cam-status .pp-status {
+  font-size: 13px;
+}
+[data-skin="ocean"] .pp-cam-pick {
+  position: absolute;
+  inset-block-end: 10px;
+  inset-inline-end: 10px;
+  max-width: 60%;
+  background: rgba(255, 255, 255, 0.94);
+}
+[data-skin="ocean"] .pp-mic {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  min-height: var(--pp-ctl);
+}
+[data-skin="ocean"] .pp-dev-body > .pp-cam + .pp-mic {
+  padding-top: var(--pp-inner);
+  border-top: 1px solid rgb(var(--line));
+}
+[data-skin="ocean"] .pp-mic-say {
+  font-size: 15px;
+  font-weight: 600;
+  color: rgb(var(--ink));
+}
+[data-skin="ocean"] .pp-mic-say.is-silent {
+  flex: 1 1 200px;
+  font-size: 14px;
+  color: rgb(var(--danger));
+}
+[data-skin="ocean"] .pp-mic-links {
+  display: inline-flex;
+  gap: 16px;
+}
+[data-skin="ocean"] .pp-meter {
+  flex: 1 1 120px;
+  display: flex;
+  gap: 2px;
+  height: 12px;
+  direction: ltr;
+}
+[data-skin="ocean"] .pp-meter > span {
+  flex: 1 1 0;
+  border-radius: 2px;
+  background: rgb(var(--line));
+  transition: background-color 0.08s linear;
+}
+[data-skin="ocean"] .pp-meter > span.is-on {
+  background: rgb(var(--cyan));
+}
+[data-skin="ocean"] .pp-timer {
+  flex: none;
+  font-size: 13px;
+  color: rgb(var(--ink-2));
+}
+[data-skin="ocean"] .pp .pp-rec.is-on {
+  color: #fff;
+  background: rgb(var(--danger));
+  border-color: rgb(var(--danger));
+}
+
+/* ---- Step 2: language and address ---- */
+[data-skin="ocean"] .pp-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+[data-skin="ocean"] .pp-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: rgb(var(--ink-2));
+}
+[data-skin="ocean"] .pp-seg {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid rgb(var(--line));
+  border-radius: 12px;
+  background: rgb(var(--bg));
+}
+[data-skin="ocean"] .pp-seg-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: calc(var(--pp-ctl) - 6px);
+  padding: 0 6px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: rgb(var(--ink-2));
+  cursor: pointer;
+  transition:
+    background-color 0.18s var(--ease),
+    color 0.18s var(--ease);
+}
+[data-skin="ocean"] .pp-seg-btn:hover {
+  color: rgb(var(--ink));
+  background: rgb(var(--white));
+}
+[data-skin="ocean"] .pp-seg-btn.is-on {
+  background: rgb(var(--navy));
+  color: #fff;
+}
+[data-skin="ocean"] .pp-seg[aria-busy="true"] .pp-seg-btn {
+  cursor: progress;
+}
+
+/* ---- Step 3: the acknowledgement ---- */
+[data-skin="ocean"] .pp-ack {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgb(var(--bg));
+  cursor: pointer;
+}
+[data-skin="ocean"] .pp-ack input {
+  position: absolute;
+  inset-inline-start: 14px;
+  inset-block-start: 13px;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+[data-skin="ocean"] .pp-ack-box {
+  flex: none;
+  position: relative;
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  background: rgb(var(--white));
+  box-shadow: inset 0 0 0 1.5px rgb(var(--border-strong));
+  pointer-events: none;
+}
+[data-skin="ocean"] .pp-ack input:checked + .pp-ack-box {
+  background: rgb(var(--cyan));
+  box-shadow: none;
+}
+[data-skin="ocean"] .pp-ack input:checked + .pp-ack-box::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: 8px;
+  top: 4px;
+  width: 5px;
+  height: 10px;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+[data-skin="ocean"] .pp-ack input:focus-visible + .pp-ack-box {
+  outline: 2px solid rgb(var(--cyan));
+  outline-offset: 2px;
+}
+[data-skin="ocean"] .pp-ack-text {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: rgb(var(--ink));
+}
+
+/* ---- The action bar ---- */
+[data-skin="ocean"] .pp-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+  flex-wrap: wrap;
+  padding: clamp(8px, 1.2dvh, 14px) clamp(14px, 1.6vw, 24px);
+  border-radius: 18px;
+  background: rgb(var(--white));
+  border: 1px solid rgb(var(--line));
+  box-shadow: var(--shadow-card);
+}
+/* Everything done: the ring moves to the one action left. */
+[data-skin="ocean"] .pp-bar[data-ready="true"] {
+  border-color: transparent;
+  box-shadow:
+    0 0 0 2px rgb(var(--cyan)),
+    var(--shadow-raised);
+}
+[data-skin="ocean"] .pp-bar-note {
+  min-width: 0;
+  margin: 0;
+}
+[data-skin="ocean"] .pp-bar-note .pp-status {
+  font-size: 16px;
+}
+[data-skin="ocean"] .pp-bar-btns {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin-inline-start: auto;
+}
+[data-skin="ocean"] .pp-bar-btns .pp-textbtn {
+  align-self: center;
+}
+
+/* ---- Dialogs ---- */
+[data-skin="ocean"] .pp-dialog {
+  width: min(560px, calc(100vw - 32px));
+  max-height: min(86dvh, 820px);
+  padding: 0;
+  border: 0;
+  border-radius: 22px;
+  background: rgb(var(--white));
+  color: rgb(var(--ink));
+  box-shadow: var(--shadow-raised);
+}
+[data-skin="ocean"] .pp-dialog.is-wide {
+  width: min(820px, calc(100vw - 32px));
+}
+[data-skin="ocean"] .pp-dialog::backdrop {
+  background: rgba(28, 52, 71, 0.5);
+}
+[data-skin="ocean"] .pp-dialog-panel {
+  display: flex;
+  flex-direction: column;
+  max-height: inherit;
+}
+[data-skin="ocean"] .pp-dialog-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 22px 24px 14px;
+  border-bottom: 1px solid rgb(var(--line));
+}
+[data-skin="ocean"] .pp-dialog-title {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  color: rgb(var(--ink));
+}
+[data-skin="ocean"] .pp-dialog-sub {
+  margin: 4px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: rgb(var(--muted));
+}
+[data-skin="ocean"] .pp-dialog-x {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid rgb(var(--line));
+  border-radius: 50%;
+  background: rgb(var(--white));
+  color: rgb(var(--ink));
+  cursor: pointer;
+}
+[data-skin="ocean"] .pp-dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 18px 24px;
+  overflow-y: auto;
+  font-size: 14.5px;
+  line-height: 1.6;
+}
+[data-skin="ocean"] .pp-dialog-body p {
+  margin: 0;
+}
+[data-skin="ocean"] .pp-dialog-promise {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgb(var(--sand-bg));
+  color: rgb(var(--sand-ink));
+  font-size: 14px;
+}
+[data-skin="ocean"] .pp-dialog-promise svg {
+  flex: none;
+  margin-top: 3px;
+}
+[data-skin="ocean"] .pp-dialog-h {
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 800;
+  color: rgb(var(--ink));
+}
+[data-skin="ocean"] .pp-dialog-body h4 {
+  margin: 0 0 4px;
+  font-size: 14px;
+  font-weight: 700;
+  color: rgb(var(--ink-2));
+}
+[data-skin="ocean"] .pp-dialog-how {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+[data-skin="ocean"] .pp-dialog-how li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+[data-skin="ocean"] .pp-dialog-how li > span:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+[data-skin="ocean"] .pp-dialog-how strong {
+  font-weight: 700;
+}
+[data-skin="ocean"] .pp-dialog-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgb(var(--accent-bg));
+  color: rgb(var(--accent-ink));
+}
+[data-skin="ocean"] .pp-dialog-cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 24px;
+  margin-top: 8px;
+}
+[data-skin="ocean"] .pp-dots {
+  margin: 0;
+  padding-inline-start: 18px;
+}
+[data-skin="ocean"] .pp-dots li + li {
+  margin-top: 4px;
+}
+[data-skin="ocean"] .pp-dialog-fine {
+  margin-top: 10px !important;
+  font-size: 13px;
+  color: rgb(var(--muted));
+}
+[data-skin="ocean"] .pp-link {
+  color: rgb(var(--accent-ink));
+  font-weight: 700;
+}
+[data-skin="ocean"] .pp-dialog-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 24px 20px;
+  border-top: 1px solid rgb(var(--line));
+}
+[data-skin="ocean"] .pp-exempt {
+  gap: 8px;
+}
+[data-skin="ocean"] .pp-exempt label {
+  font-size: 13.5px;
+  font-weight: 700;
+}
+[data-skin="ocean"] .pp-textarea {
+  min-height: 84px;
+  padding: 10px 12px;
+  border: 1px solid rgb(var(--line));
+  border-radius: 12px;
+  font: inherit;
+  font-size: 14px;
+  resize: vertical;
+}
+
+/* ---- Narrower windows: two columns, then one, at full size; the page
+   scrolls. (From 960px up the fit zoom widens the page in CSS pixels, so
+   three columns still have room.) ---- */
+@media (max-width: 959px) {
+  [data-skin="ocean"] .pp-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  [data-skin="ocean"] .pp-work {
+    grid-column: 1 / -1;
+  }
+  [data-skin="ocean"] .pp-mind {
+    width: 96px;
+    height: 96px;
+    margin-top: 0;
+  }
+}
+@media (max-width: 719px) {
+  [data-skin="ocean"] .pp {
+    padding: 14px 16px 0;
+  }
+  [data-skin="ocean"] .pp-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  [data-skin="ocean"] .pp-cam-stage {
+    min-height: 0;
+    flex: none;
+    aspect-ratio: 4 / 3;
+    max-height: none;
+  }
+  /* The action stays in reach while the stacked page scrolls. */
+  [data-skin="ocean"] .pp-bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    margin: 0 -16px;
+    border-radius: 18px 18px 0 0;
+    border-bottom: 0;
+  }
+  [data-skin="ocean"] .pp-bar-btns {
+    width: 100%;
+    justify-content: space-between;
+  }
+  [data-skin="ocean"] .pp-dialog-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-skin="ocean"] .pp-progress > span {
+    transition: none;
+  }
+}

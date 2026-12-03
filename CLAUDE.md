@@ -130,6 +130,19 @@ Integrity design and trust model: `ARCHITECTURE.md` §8. Also
 `student/self/new` for self-initiated assignments (personal course per
 institution), history, profile, help.
 
+**Ocean (podtask2 default, `/test` browsers): one prep screen.** Processing,
+lobby, consent and mic-test are a single page, `submissions/:id/prepare`
+(`prepare-client.tsx`, `lib/student/use-device-check.ts`): a calm navy Aria
+panel (reading progress, topics, plan, a "tips" window) and three numbered
+steps, one short line and one action each: 1 mic + camera (+ test clip),
+2 language + address form, 3 the acknowledgement (full notice in a
+`<dialog>`). The step to do now has a teal ring, a done step the yellow
+check; the bar names the next action and holds the one "enter" button. Choices made before the
+interview row exists are written when it does (language) or on enter
+(consent, camera exemption, address form). In Ocean the four old routes
+redirect there; default-skin browsers keep them. The page fits the window:
+`lib/hooks/use-fit-to-screen.ts` sets a CSS `zoom` (0.8..1, from 960px wide).
+
 ## Working rules
 - Visual identity: `DESIGN.md` (the Ocean skin, opt-in via `/test`, default on
   test.podtask.org). Ocean changes must never alter what default-skin
