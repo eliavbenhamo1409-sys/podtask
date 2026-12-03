@@ -295,12 +295,21 @@ export const getLecturerAssignment = cache(async function getLecturerAssignment(
   const course = Array.isArray(courseRaw) ? courseRaw[0] : courseRaw;
   if (!course) return null;
 
+  // New-style assignments (platform migration) live in the owner's workspace
+  // course without student members: their roster is the recipients (or every
+  // linked student), plus anyone who already submitted.
+  const roster = await newStyleRoster(sb, assignmentId);
+
   const [{ data: members }, { data: submissions }, { data: interviews }] = await Promise.all([
-    sb
-      .from("course_members")
-      .select("user_id, profile:profiles ( id, full_name, email )")
-      .eq("course_id", course.id)
-      .eq("role", "student"),
+    roster
+      ? sb.from("profiles").select("id, full_name, email").in("id", roster.length ? roster : ["00000000-0000-0000-0000-000000000000"]).then((r) => ({
+          data: (r.data ?? []).map((p) => ({ user_id: p.id, profile: p })),
+        }))
+      : sb
+          .from("course_members")
+          .select("user_id, profile:profiles ( id, full_name, email )")
+          .eq("course_id", course.id)
+          .eq("role", "student"),
     sb
       .from("submissions")
       .select("id, student_id, status")
@@ -338,7 +347,9 @@ export const getLecturerAssignment = cache(async function getLecturerAssignment(
       const int = intByStudent.get(id);
       const rep = int ? reportByInterview.get(int.id) : undefined;
       const rev = int ? reviewByInterview.get(int.id) : undefined;
-      const score = (rep?.rubric_result as { overall_score?: number } | null)?.overall_score;
+      const rr = rep?.rubric_result as { overall_score?: number; pedagogy?: { overall?: { score?: number | null } } } | null;
+      // Rubric-backed interviews: the evidence-based proposed score.
+      const score = rr?.pedagogy ? (rr.pedagogy.overall?.score ?? undefined) : rr?.overall_score;
       return {
         studentId: id,
         fullName: p?.full_name ?? email,
@@ -551,3 +562,33 @@ export const getLecturerInterviewReport = cache(async function getLecturerInterv
       : null,
   };
 });
+
+
+interface RosterQuery {
+  from(t: string): {
+    select(c: string): {
+      eq(c: string, v: unknown): {
+        maybeSingle(): PromiseLike<{ data: Record<string, unknown> | null }>;
+        eq(c: string, v: unknown): PromiseLike<{ data: Record<string, unknown>[] | null }>;
+      } & PromiseLike<{ data: Record<string, unknown>[] | null }>;
+    };
+  };
+}
+
+/** Student ids of a new-style assignment's roster; null for legacy (course) assignments. */
+async function newStyleRoster(sb: SbClient, assignmentId: string): Promise<string[] | null> {
+  const q = sb as unknown as RosterQuery;
+  const { data: meta } = await q.from("assignments").select("owner_id, audience").eq("id", assignmentId).maybeSingle();
+  if (!meta || typeof meta.owner_id !== "string") return null;
+  const ids = new Set<string>();
+  if (meta.audience === "all_linked") {
+    const { data } = await q.from("lecturer_students").select("student_id").eq("lecturer_id", meta.owner_id).eq("status", "active");
+    for (const r of data ?? []) if (typeof r.student_id === "string") ids.add(r.student_id);
+  } else {
+    const { data } = await q.from("assignment_recipients").select("student_id").eq("assignment_id", assignmentId);
+    for (const r of data ?? []) if (typeof r.student_id === "string") ids.add(r.student_id);
+  }
+  const { data: subs } = await q.from("submissions").select("student_id").eq("assignment_id", assignmentId);
+  for (const r of subs ?? []) if (typeof r.student_id === "string") ids.add(r.student_id);
+  return [...ids];
+}

@@ -1,3 +1,49 @@
 {
-  "platformStudent": {}
+  "platformStudent": {
+    "result": {
+      "submitted": "Interview submitted",
+      "yourLecturer": "Your lecturer",
+      "doneTitle": "The interview is over and your work is submitted",
+      "approvedTitle": "Your assessment is ready",
+      "proposedTitle": "Proposed assessment",
+      "awaitingBody": "Thank you for the conversation. {lecturer} will review the assessment; it appears here once approved.",
+      "hiddenBody": "Thank you for the conversation. {lecturer} chose not to show results in the platform for this assignment.",
+      "approvedBody": "{lecturer} approved the assessment.",
+      "adjustedBody": "{lecturer} reviewed the assessment and updated it.",
+      "proposedBody": "This is a proposed assessment made from the interview. {lecturer} may update it.",
+      "finalScore": "Final score",
+      "proposedScore": "Proposed score",
+      "criteriaTitle": "What the assessment rests on",
+      "criteriaHint": "Each criterion was assessed from what you said in the interview. A criterion without enough evidence got no score, and does not count as zero.",
+      "notAssessed": "Not assessed",
+      "strengths": "What worked well",
+      "improvements": "To improve",
+      "fairness": "The assessment is not affected by accent, shyness or hesitation, and never depends on the position you took, only on the quality of your reasoning. If something looks inaccurate, contact your lecturer.",
+      "back": "Back to my area"
+    },
+    "info": {
+      "title": "How your work will be assessed",
+      "intro": "The interview is about your work: its content, how you worked on it and the choices you made.",
+      "lecturer": "Lecturer",
+      "focus": "Focus",
+      "interview": "Interview",
+      "interviewValue": "About {minutes} minutes, about {questions} questions",
+      "allowed": "What is allowed",
+      "docAllowed": "You may look at your work during the interview.",
+      "docNotAllowed": "The interview runs without looking at your work.",
+      "externalAllowed": "There may also be questions on: {scope}.",
+      "externalNotRequired": "No knowledge from outside your work is required.",
+      "results": "Results",
+      "results_after_approval": "Shown once your lecturer approves the assessment.",
+      "results_immediate": "Shown when grading ends; your lecturer may update them.",
+      "results_hidden": "Not shown in the platform.",
+      "criteria": "Criteria and their weight",
+      "fairness": "Difficulty explaining part of your work is never taken as evidence that you did not write it. Accent, shyness and hesitation do not affect the assessment."
+    },
+    "lecturers": {
+      "title": "My lecturers",
+      "hint": "Lecturers you are linked to, who can send you assignments.",
+      "since": "since {date}"
+    }
+  }
 }

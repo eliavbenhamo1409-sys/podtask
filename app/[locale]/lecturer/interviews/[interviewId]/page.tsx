@@ -17,6 +17,7 @@ import {
 import { formatTime } from "@/lib/utils";
 import { getTheme } from "@/lib/theme/server";
 import { ForestInterview } from "@/components/lecturer/forest/interview";
+import { PedagogyReviewSection } from "@/components/lecturer/platform/pedagogy-review-section";
 
 interface PageProps {
   params: Promise<{ locale: string; interviewId: string }>;
@@ -64,6 +65,7 @@ export default async function LecturerInterviewPage({ params }: PageProps) {
           { label: data.student.fullName },
         ]}
       >
+        <PedagogyReviewSection interviewId={interviewId} />
         <ForestInterview data={data} locale={locale} />
       </LecturerShell>
     );
@@ -78,6 +80,7 @@ export default async function LecturerInterviewPage({ params }: PageProps) {
           </span>
           {t("lecturer.backToAssignment")}
         </Link>
+        <PedagogyReviewSection interviewId={interviewId} />
 
         <div className="between" style={{ flexWrap: "wrap", gap: 16, marginTop: 16, alignItems: "flex-end" }}>
           <div>

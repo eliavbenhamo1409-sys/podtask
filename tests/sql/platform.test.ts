@@ -386,3 +386,15 @@ test("legacy enrolment no longer enrols arbitrary students or reveals which acco
   assert.deepEqual(r.added, [s1.email.toLowerCase()], "linked student enrolled");
   assert.deepEqual(r.missing.sort(), [s3.email.toLowerCase(), "nobody@example.test"].sort(), "unlinked and unknown are indistinguishable");
 });
+
+test("§15: students see their lecturers and the workspace course of their assignments, nothing more", async () => {
+  const mine = await as(db, s1, () => rpc<Array<{ lecturer_name: string; status: string }>>(db, "student_my_lecturers"));
+  assert.deepEqual(mine.map((x) => x.lecturer_name).sort(), ["ד״ר אביטל", "ד״ר ברק"]);
+  const [{ course_id: courseId }] = await rows<{ course_id: string }>("select course_id from public.assignments where id = $1", [assignmentA]);
+  const seen = await as(db, s1, () => rows<{ name: string; lecturer_name: string }>("select name, lecturer_name from public.courses where id = $1", [courseId]));
+  assert.equal(seen.length, 1, "the student who received the assignment sees its course");
+  assert.equal(seen[0].lecturer_name, "ד״ר אביטל");
+  assert.match(seen[0].name, /ד״ר אביטל/);
+  assert.equal((await as(db, s3, () => rows("select id from public.courses where id = $1", [courseId]))).length, 0, "others do not");
+  assert.equal((await as(db, s3, () => rpc<unknown[]>(db, "student_my_lecturers"))).length, 0);
+});

@@ -9,6 +9,7 @@ import { accountLabel, isUsernameEmail } from "@/lib/auth/username";
 import { ThemeChooser } from "@/components/student/theme-chooser";
 import { LogoutIcon } from "@/components/podtask/icons";
 import { getSkin, getTheme } from "@/lib/theme/server";
+import { MyLecturersCard } from "@/components/student/platform/my-lecturers-card";
 
 interface ProfilePageProps {
   params: Promise<{ locale: string }>;
@@ -111,6 +112,7 @@ export default async function ProfilePage({ params }: ProfilePageProps) {
               </section>
             </aside>
           </div>
+          <MyLecturersCard />
         </div>
       </StudentAppShell>
     );
@@ -174,6 +176,7 @@ export default async function ProfilePage({ params }: ProfilePageProps) {
               </section>
             </div>
           </div>
+          <MyLecturersCard />
         </div>
       </StudentAppShell>
     );
@@ -249,6 +252,8 @@ export default async function ProfilePage({ params }: ProfilePageProps) {
           </p>
           <ThemeChooser />
         </div>
+
+        <MyLecturersCard />
 
         <div className="stack-actions" style={{ marginTop: 24 }}>
           <LogoutButton label={t("profile.logout")} />

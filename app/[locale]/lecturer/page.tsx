@@ -12,6 +12,8 @@ import { getLecturerDashboard } from "@/lib/lecturer/lecturer-service-server";
 import { getTheme } from "@/lib/theme/server";
 import { ForestDashboard } from "@/components/lecturer/forest/dashboard";
 import { firstNameOf } from "@/components/lecturer/forest/util";
+import { WorkspaceHome } from "@/components/lecturer/platform/workspace-home";
+import { canDraft, getMyAccess } from "@/lib/lecturer/platform-server";
 
 interface PageProps {
   params: Promise<{ locale: string }>;
@@ -27,12 +29,18 @@ export default async function LecturerDashboardPage({ params }: PageProps) {
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations();
-  const dashboard = await getLecturerDashboard();
-  if (!dashboard) return null;
+  const [dashboard, access] = await Promise.all([getLecturerDashboard(), getMyAccess()]);
+  const workspace = access && canDraft(access) ? <WorkspaceHome access={access} /> : null;
+  if (!dashboard) {
+    // A lecturer account awaiting approval: the workspace only (drafts).
+    if (!workspace) return null;
+    return <LecturerShell>{workspace}</LecturerShell>;
+  }
 
   if ((await getTheme()) === "forest") {
     return (
       <LecturerShell initial={dashboard.profile.avatarInitial}>
+        {workspace}
         <ForestDashboard dashboard={dashboard} locale={locale} />
       </LecturerShell>
     );
@@ -49,6 +57,7 @@ export default async function LecturerDashboardPage({ params }: PageProps) {
   return (
     <LecturerShell initial={dashboard.profile.avatarInitial}>
       <div className="page">
+        {workspace}
         <div className="between" style={{ flexWrap: "wrap", gap: 16, alignItems: "flex-end" }}>
           <div>
             <Eyebrow showDot>{t("lecturer.brand")}</Eyebrow>

@@ -16,6 +16,8 @@ import { PrintButton } from "@/components/student/print-button";
 import { ConfettiBurst } from "@/components/podtask/confetti-burst";
 import { getSkin, getTheme } from "@/lib/theme/server";
 import { isPersonalCourseCode } from "@/lib/integrity/settings";
+import { getStudentResult } from "@/lib/student/platform-results";
+import { PlatformResultCard } from "@/components/student/platform/result-card";
 
 interface CompletePageProps {
   params: Promise<{ locale: string; interviewId: string }>;
@@ -34,6 +36,16 @@ export default async function CompletePage({ params }: CompletePageProps) {
 
   const data = await getInterviewWithAssignment(interviewId);
   if (!data) notFound();
+
+  // Rubric-based assignments: results follow the lecturer's policy (approval by default).
+  const platformResult = await getStudentResult(interviewId);
+  if (platformResult.kind !== "legacy") {
+    return (
+      <StudentAppShell>
+        <PlatformResultCard result={platformResult} assignmentTitle={data.assignment.title} />
+      </StudentAppShell>
+    );
+  }
 
   const [profile, report, theme, skin] = await Promise.all([
     getStudentProfile(),

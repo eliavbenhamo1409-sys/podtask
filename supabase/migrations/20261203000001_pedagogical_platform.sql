@@ -915,7 +915,7 @@ begin
       into v_inst, v_name
     from public.profiles p where p.id = p_uid;
     insert into public.courses (institution_id, name, code, semester, lecturer_name, status)
-    values (coalesce(v_inst, '00000000-0000-4000-a000-0000000d3170'::uuid), 'המטלות שלי', v_code, 'ongoing', v_name, 'active')
+    values (coalesce(v_inst, '00000000-0000-4000-a000-0000000d3170'::uuid), left('מטלות · ' || coalesce(v_name, 'Podtask'), 120), v_code, 'ongoing', v_name, 'active')
     returning id into v_course;
   end if;
   insert into public.course_members (course_id, user_id, role)
@@ -2079,3 +2079,41 @@ end;
 $$;
 revoke all on function public.admin_update_setting(text, jsonb, integer) from public, anon;
 grant execute on function public.admin_update_setting(text, jsonb, integer) to authenticated;
+
+-- ===== 12. Student-facing additions ==========================================
+-- A student sees the workspace course of an assignment addressed to them
+-- (course name and lecturer name on their dashboard), nothing else of it.
+create or replace function private.student_sees_workspace_course(p_course uuid, p_uid uuid default auth.uid())
+returns boolean language sql security definer stable set search_path = public, private as $$
+  select exists (
+    select 1 from public.assignments a
+    where a.course_id = p_course and a.owner_id is not null and private.student_sees_assignment(a.id, p_uid)
+  );
+$$;
+revoke all on function private.student_sees_workspace_course(uuid, uuid) from public, anon;
+grant execute on function private.student_sees_workspace_course(uuid, uuid) to authenticated, service_role;
+
+drop policy if exists "course_workspace_student_select" on public.courses;
+create policy "course_workspace_student_select" on public.courses for select to authenticated
+  using (code like 'WS-%' and private.student_sees_workspace_course(id));
+
+-- "My lecturers" (spec §15): names of the student's lecturers and since when.
+create or replace function public.student_my_lecturers()
+returns jsonb
+language sql
+security definer
+stable
+set search_path = public, private
+as $$
+  select coalesce(jsonb_agg(jsonb_build_object(
+           'lecturer_name', coalesce(p.full_name, ''),
+           'status', l.status,
+           'since', l.created_at,
+           'ended_at', l.ended_at
+         ) order by l.status, l.created_at desc), '[]'::jsonb)
+  from public.lecturer_students l
+  join public.profiles p on p.id = l.lecturer_id
+  where l.student_id = auth.uid();
+$$;
+revoke all on function public.student_my_lecturers() from public, anon;
+grant execute on function public.student_my_lecturers() to authenticated;

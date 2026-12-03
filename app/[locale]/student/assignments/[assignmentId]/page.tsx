@@ -8,6 +8,7 @@ import { Link } from "@/lib/i18n/navigation";
 import { BackIcon } from "@/components/podtask/icons";
 import { getAssignmentById } from "@/lib/student/student-service-server";
 import { getSkin, getTheme } from "@/lib/theme/server";
+import { AssessmentInfoCard } from "@/components/student/platform/assessment-info-card";
 
 interface AssignmentDetailsPageProps {
   params: Promise<{ locale: string; assignmentId: string }>;
@@ -56,6 +57,7 @@ export default async function AssignmentDetailsPage({
               minutes={assignment.estimatedInterviewMinutes}
             />
           </div>
+          <AssessmentInfoCard assignmentId={assignment.id} />
         </div>
       </StudentAppShell>
     );

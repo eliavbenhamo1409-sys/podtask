@@ -4,6 +4,7 @@ import { Link, redirect } from "@/lib/i18n/navigation";
 import { LecturerShell } from "@/components/lecturer/lecturer-shell";
 import { getLecturerProfile, isStaff } from "@/lib/lecturer/lecturer-service-server";
 import { MOCK_MODE } from "@/lib/env";
+import { canDraft, getMyAccess } from "@/lib/lecturer/platform-server";
 
 interface LecturerLayoutProps {
   children: ReactNode;
@@ -20,11 +21,13 @@ export default async function LecturerLayout({ children, params }: LecturerLayou
   const { locale } = await params;
   setRequestLocale(locale);
 
-  const profile = await getLecturerProfile();
+  const [profile, access] = await Promise.all([getLecturerProfile(), getMyAccess()]);
   if (!profile && !MOCK_MODE) {
     redirect({ href: "/login?mode=lecturer", locale });
   }
-  if (profile && !isStaff(profile)) {
+  // Approved lecturers (profiles.role mirror) and lecturer accounts awaiting
+  // approval, who may prepare drafts (platform migration), get in.
+  if (profile && !isStaff(profile) && !canDraft(access)) {
     const t = await getTranslations();
     return (
       <LecturerShell initial={profile.avatarInitial}>

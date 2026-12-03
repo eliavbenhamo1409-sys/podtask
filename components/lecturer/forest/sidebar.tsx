@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Link, usePathname, useRouter } from "@/lib/i18n/navigation";
 import { BrandMark } from "@/components/podtask/brand-mark";
 import { ThemeSwitcher } from "@/components/podtask/theme-switcher";
-import { GlobeIcon, HomeIcon, LogoutIcon } from "@/components/podtask/icons";
+import { GlobeIcon, HomeIcon, ListIcon, LogoutIcon, PlusIcon, UsersIcon } from "@/components/podtask/icons";
 import { createClient } from "@/lib/supabase/client";
 import { clearCachedProfileInitial } from "@/lib/student/profile-initial";
 import { MOCK_MODE } from "@/lib/env";
@@ -45,8 +45,11 @@ export function ForestSidebar({ name, role, initials }: ForestSidebarProps) {
   }
 
   const onOverview = pathname === "/lecturer";
+  const onNew = pathname === "/lecturer/assignments/new";
+  const onStudents = pathname.startsWith("/lecturer/students");
+  const onRubrics = pathname.startsWith("/lecturer/rubrics");
   // Course, assignment and report pages are reached from the overview.
-  const inOverview = pathname === "/lecturer" || pathname.startsWith("/lecturer/");
+  const inOverview = (pathname === "/lecturer" || pathname.startsWith("/lecturer/")) && !onNew && !onStudents && !onRubrics;
 
   return (
     <aside className="lxf-side">
@@ -66,6 +69,33 @@ export function ForestSidebar({ name, role, initials }: ForestSidebarProps) {
         >
           <HomeIcon size={22} strokeWidth={1.6} aria-hidden />
           <span className="lxf-nav-label">{t("forestLecturer.navOverview")}</span>
+        </Link>
+        <Link
+          href="/lecturer/assignments/new"
+          className={cn("lxf-nav-item", onNew && "active")}
+          aria-current={onNew ? "page" : undefined}
+          title={t("platformLecturer.nav.newAssignment")}
+        >
+          <PlusIcon size={22} strokeWidth={1.6} aria-hidden />
+          <span className="lxf-nav-label">{t("platformLecturer.nav.newAssignment")}</span>
+        </Link>
+        <Link
+          href="/lecturer/students"
+          className={cn("lxf-nav-item", onStudents && "active")}
+          aria-current={onStudents ? "page" : undefined}
+          title={t("platformLecturer.nav.students")}
+        >
+          <UsersIcon size={22} strokeWidth={1.6} aria-hidden />
+          <span className="lxf-nav-label">{t("platformLecturer.nav.students")}</span>
+        </Link>
+        <Link
+          href="/lecturer/rubrics"
+          className={cn("lxf-nav-item", onRubrics && "active")}
+          aria-current={onRubrics ? "page" : undefined}
+          title={t("platformLecturer.nav.rubrics")}
+        >
+          <ListIcon size={22} strokeWidth={1.6} aria-hidden />
+          <span className="lxf-nav-label">{t("platformLecturer.nav.rubrics")}</span>
         </Link>
       </nav>
 
