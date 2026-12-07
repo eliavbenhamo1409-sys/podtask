@@ -1,0 +1,698 @@
+/**
+ * The app-facing API of the English Unit: every call a screen can make,
+ * with what it sends and what it gets back.
+ *
+ * One screen, one call: each `*_view` action returns everything its screen
+ * shows, already shaped for it. The same action runs in an edge function in
+ * production and in-process in the local development gate, so a screen never
+ * knows which one it is talking to.
+ *
+ * What a student receives is decided HERE, by the view shapes, not by the
+ * database: a student view never carries an answer key, the written support
+ * before she asked for it, anything about a clip beyond what is needed to
+ * play it, or (in exam mode) the questions of a part she has not reached.
+ * `tests/english-unit/api-projection.test.ts` scans every student view for
+ * exactly that.
+ */
+import type { ConsentState } from "../consent.ts";
+import type { ResponseResult, ResultKind, ResultStanding, SessionResult } from "../results.ts";
+import type { ResponseStatus } from "../scoring.ts";
+import type { UploadTarget, VoiceGrant } from "../services.ts";
+import type {
+  AnswerKey,
+  ConsentBasis,
+  EuEvaluationRow,
+  EuProjectRow,
+  EuQuestionSetRow,
+  EuReviewRow,
+  EuSessionRow,
+  EuVideoRow,
+  FeedbackPoint,
+  HelpAction,
+  IsoTime,
+  ProjectCorrection,
+  ProjectDetails,
+  ProjectFact,
+  QuestionSupport,
+  RecordingSignal,
+  ResponseEvent,
+  ReviewStatus,
+  PublicationStatus,
+  SessionGoal,
+  SessionKind,
+  TranscriptSegment,
+  Uuid,
+  VideoProvider,
+} from "../tables.ts";
+import type { BandKey, Citation, CriterionKey, ExamPart, LocalizedText, ResponseKey, SessionMode, UiLocale, UnitLevel } from "../types.ts";
+import type { ZeroConditionKey } from "../rubric-registry.ts";
+
+export type Grade = 10 | 11 | 12 | null;
+
+/* ================================================================== */
+/* Student                                                             */
+/* ================================================================== */
+
+/** How far the evidence goes. A level is named only when there is enough evidence; never a number. */
+export type EvidenceLevel = "building" | "steady" | "strong";
+
+export interface PartCardView {
+  part: ExamPart;
+  /** Points of the part in the exam (official). */
+  points: number;
+  sessions: number;
+  answers: number;
+  last_at: IsoTime | null;
+  /** Null until there is enough evidence to say anything. */
+  level: EvidenceLevel | null;
+  available: boolean;
+  /** Why it is not available, as codes ("no_published_clip", "notice_not_read"...). */
+  blockers: string[];
+}
+
+/** The one thing the home screen asks the student to do next. */
+export type NextStepView =
+  | { kind: "onboard" }
+  | { kind: "read_notice" }
+  | { kind: "meet_aria"; minutes: number }
+  | { kind: "resume"; session_id: Uuid; part: ExamPart | null; mode: SessionMode; minutes: number }
+  | { kind: "practice"; part: ExamPart; mode: "learning" | "practice"; skill: string | null; minutes: number };
+
+export interface LiveVoiceView {
+  /** Aria can speak live for this student now. */
+  available: boolean;
+  /** "exam_mode" | "no_ai_consent" | "not_configured" | null */
+  reason: string | null;
+}
+
+export interface StudentSummary {
+  name: string | null;
+  onboarded: boolean;
+  unit_level: UnitLevel;
+  grade: Grade;
+  ui_language: UiLocale;
+  feedback_language: UiLocale;
+  extra_time_percent: number | null;
+}
+
+export interface HomeView {
+  student: StudentSummary;
+  consent: ConsentState;
+  voice: LiveVoiceView;
+  next: NextStepView;
+  /** The goal behind the next step, one sentence. Null before there is any evidence to base one on. */
+  goal: SessionGoal | null;
+  /** A, B, C in order. */
+  parts: PartCardView[];
+  simulation: { available: boolean; blockers: string[]; taken: number };
+  project: { exists: boolean; title: string | null; analysis_status: EuProjectRow["analysis_status"] };
+  class: { id: Uuid; name: string } | null;
+}
+
+export interface OnboardInput {
+  grade: Grade;
+  unit_level: UnitLevel;
+  ui_language: UiLocale;
+  feedback_language?: UiLocale;
+  /** Optional. A wrong code never blocks onboarding. */
+  class_code?: string | null;
+  /** The student confirms she read the notice. Optional here; it can be done later, before the first recording. */
+  notice_read?: boolean;
+}
+
+export interface OnboardResult {
+  home: HomeView;
+  class_joined: boolean;
+  class_code_problem: "not_found" | "other_school" | null;
+}
+
+export interface SettingsView {
+  student: StudentSummary;
+  consent: ConsentState;
+  class: { id: Uuid; name: string } | null;
+  /** A guardian link that is still open, if the student made one. The token itself is shown only when created. */
+  guardian_link: { expires_at: IsoTime } | null;
+}
+
+export interface SettingsInput {
+  grade?: Grade;
+  unit_level?: UnitLevel;
+  ui_language?: UiLocale;
+  feedback_language?: UiLocale;
+}
+
+/* ---------------------------- practice ---------------------------- */
+
+export interface PracticeView {
+  part: ExamPart;
+  unit_level: UnitLevel;
+  card: PartCardView;
+  goal: SessionGoal | null;
+  voice: LiveVoiceView;
+  modes: Array<{ mode: "learning" | "practice"; available: boolean; blockers: string[] }>;
+  /** Part A: the life domains the student can choose from, with how many sets each has at her level. */
+  topics: Array<{ id: string; label: LocalizedText; sets: number }>;
+  /** Part C: the clips of the practice library at her level. */
+  clips: Array<{ video_id: Uuid; title: string; creator: string; seconds: number; practiced: boolean; reviewed: boolean }>;
+  /** Part B: the questions are about her own project. */
+  project: { exists: boolean; title: string | null };
+  /** A session of this part that was left open. */
+  resume: { session_id: Uuid; mode: SessionMode } | null;
+}
+
+export interface SessionStartInput {
+  kind: SessionKind;
+  mode: SessionMode;
+  /** kind "part" and "focus". */
+  part?: ExamPart;
+  /** kind "focus": the learner skill to work on. */
+  skill?: string;
+  /** Part A in learning or practice: a domain. Left out, the server chooses. */
+  topic?: string;
+  /** Part C in learning or practice: a clip of the practice library. Left out, the server chooses. */
+  video_id?: Uuid;
+}
+
+/* ---------------------------- a session ---------------------------- */
+
+/** A set as a student sees it: the lead-in and the two questions. Nothing else of the set. */
+export interface SetPromptView {
+  set_id: Uuid;
+  intro: string;
+  questions: [string, string];
+  topic: LocalizedText | null;
+  /** A personal topic: in practice the student may ask for a different set. */
+  sensitive: boolean;
+}
+
+/** What the player needs to play a clip. Nothing of the analysis. */
+export interface ClipView {
+  video_id: Uuid;
+  provider: VideoProvider;
+  provider_ref: string;
+  title: string;
+  creator: string;
+  source_url: string;
+  /** Seconds. A null end plays to the end. */
+  start: number;
+  end: number | null;
+}
+
+export interface RecordingRules {
+  /** Official: at most two files per answer. */
+  max_files: number;
+  /** Official: an answer under this many seconds scores zero. */
+  min_seconds: number;
+  /** Part B, official: the speaking time asked for. Null elsewhere. */
+  target_seconds: { min: number; max: number } | null;
+  /** Product cap on one file's length. */
+  max_seconds: number;
+}
+
+export type SessionStep =
+  /** Created, not begun: what the session is, the equipment check, then "begin". */
+  | { kind: "ready"; say: string[] }
+  /** Part A: two sets are offered, the student chooses one. */
+  | { kind: "choose"; response: ResponseKey; say: string[]; options: SetPromptView[] }
+  | {
+      kind: "answer";
+      response: ResponseKey;
+      response_id: Uuid;
+      attempt: number;
+      /** The lines to read aloud, exactly as written, before the student answers. */
+      say: string[];
+      set: SetPromptView;
+      /** Part C: the clip to watch before answering (and again, as often as time allows). */
+      clip: ClipView | null;
+      rules: RecordingRules;
+      /** Files recorded so far for this answer. */
+      files: number;
+      /** Written support, only what the student asked for, never in exam mode. */
+      support: Partial<QuestionSupport> | null;
+      /** Help already used on this answer. */
+      help_used: HelpAction[];
+    }
+  | { kind: "finished"; results_ready: boolean };
+
+export interface SessionView {
+  id: Uuid;
+  mode: SessionMode;
+  kind: SessionKind;
+  status: EuSessionRow["status"];
+  unit_level: UnitLevel;
+  part: ExamPart | null;
+  goal: SessionGoal | null;
+  /** Help the student may ask for in this mode. Empty in exam mode. */
+  help: HelpAction[];
+  voice: LiveVoiceView;
+  /** The content was not yet reviewed by a person: shown as practice material. */
+  practice_material: boolean;
+  clock: {
+    /** Exam mode: seconds allowed, accommodations included. Null otherwise. */
+    limit_seconds: number | null;
+    started_at: IsoTime | null;
+    now: IsoTime;
+    remaining_seconds: number | null;
+  };
+  progress: Array<{ response: ResponseKey; state: "upcoming" | "current" | "done" }>;
+  step: SessionStep;
+}
+
+export interface RecordingStartResult {
+  upload: UploadTarget;
+  /** 1 or 2. */
+  file_index: number;
+}
+
+export interface RecordingCommitInput {
+  response_id: Uuid;
+  path: string;
+  bytes: number;
+  duration_ms: number;
+  signal: RecordingSignal | null;
+}
+
+export type SubmitReason = "done" | "skipped" | "time_expired";
+
+/* ---------------------------- results ---------------------------- */
+
+export interface CriterionView {
+  key: CriterionKey;
+  /** Official weight, percent. */
+  weight: number;
+  score: number | null;
+  band: BandKey | null;
+  /** What the band means at this level, in our words. */
+  descriptor: string[];
+  rationale: string;
+  /** The student's own words the grade rests on (located in the transcript by code). */
+  evidence: string[];
+}
+
+export interface DeductionView {
+  rule: "one_question_answered" | "part_b_length";
+  /** What the percentage was taken from. */
+  scope: "topic_development" | "all_criteria";
+  percent: number;
+  source: Citation;
+}
+
+export interface FeedbackView {
+  language: UiLocale;
+  strengths: FeedbackPoint[];
+  focuses: FeedbackPoint[];
+  example: { instead_of: string | null; try: string } | null;
+  next_action: { text: string; skill: string };
+}
+
+export type ResponseState =
+  /** Recorded, its assessment has not finished. */
+  | "pending"
+  | "scored"
+  | "zero"
+  /** Waiting for a teacher: no automatic assessment ran, or it was withheld. */
+  | "awaiting_teacher"
+  /** A technical failure or unavailable content: never counted against the student. */
+  | "not_assessed";
+
+export interface ResponseResultView {
+  response: ResponseKey;
+  part: ExamPart;
+  response_id: Uuid;
+  state: ResponseState;
+  /** Whole number 0..100 for display, when there is a score. */
+  display: number | null;
+  /** Points out of the response's 25, when there is a score. */
+  points: number | null;
+  max_points: number;
+  set: SetPromptView;
+  /** The length the official rules were applied to. */
+  answer_seconds: number | null;
+  criteria: CriterionView[] | null;
+  deductions: DeductionView[];
+  zero_reasons: ZeroConditionKey[];
+  /** Why a person has to look, or why there is no score, as codes. */
+  flags: string[];
+  feedback: FeedbackView | null;
+  transcript: TranscriptSegment[] | null;
+  /** Whose score is in force. */
+  source: "evaluation" | "teacher" | null;
+  teacher: { decision: EuReviewRow["decision"]; reason: string | null; at: IsoTime } | null;
+  assistance: ResponseResult["assistance"];
+  review_requested: boolean;
+  can_request_review: boolean;
+  /** A new evaluation should be asked for (the page does it without blocking). */
+  needs_evaluation: boolean;
+}
+
+export interface ResultsView {
+  session: { id: Uuid; kind: SessionKind; mode: SessionMode; unit_level: UnitLevel; part: ExamPart | null; ended_at: IsoTime | null; goal: SessionGoal | null };
+  /** False while results may not be shown (an exam that is still running). Everything below is then empty. */
+  visible: boolean;
+  kind: ResultKind;
+  standing: ResultStanding;
+  /** The exam total, only for a full simulation. */
+  total: number | null;
+  /** Why there is no total, as codes. */
+  withheld: string[];
+  assessed_points: number;
+  assessed_out_of: number;
+  /** The content behind the session was not yet reviewed by a person. */
+  practice_material: boolean;
+  responses: ResponseResultView[];
+  /** The one action at the bottom: what to practise next with Aria. */
+  next: { part: ExamPart | null; skill: string | null; statement: LocalizedText | null };
+}
+
+/* ---------------------------- progress ---------------------------- */
+
+export interface SessionSummaryView {
+  session_id: Uuid;
+  at: IsoTime;
+  kind: SessionKind;
+  mode: SessionMode;
+  part: ExamPart | null;
+  status: EuSessionRow["status"];
+  result: { kind: ResultKind; standing: ResultStanding; display: number | null; assessed_points: number; assessed_out_of: number } | null;
+  /** Answers still waiting for an assessment or a teacher. */
+  waiting: number;
+}
+
+export interface ProgressView {
+  goal: SessionGoal | null;
+  parts: PartCardView[];
+  skills: Array<{ skill: string; label: LocalizedText; criterion: CriterionKey; level: EvidenceLevel | null; sessions: number }>;
+  history: SessionSummaryView[];
+  simulations: number;
+}
+
+/* ---------------------------- the project ---------------------------- */
+
+export interface ProjectView {
+  project: {
+    id: Uuid;
+    title: string;
+    details: ProjectDetails;
+    document_name: string | null;
+    analysis_status: EuProjectRow["analysis_status"];
+    /** Facts found in the document, each with the excerpt it rests on. */
+    facts: ProjectFact[];
+    /** What the student said herself; always kept apart from the document's facts. */
+    corrections: ProjectCorrection[];
+    updated_at: IsoTime;
+  } | null;
+  /** The document can be analysed for this student now (AI consent and a provider). */
+  analysis_available: boolean;
+  analysis_blocker: string | null;
+  /** There is enough about the project to practise Part B on it. */
+  ready_for_practice: boolean;
+}
+
+/* ---------------------------- guardian (public) ---------------------------- */
+
+export interface GuardianLinkView {
+  valid: boolean;
+  /** Only the first name, so that a guardian can tell whose request this is. */
+  student_first_name: string | null;
+  notice_version: string;
+  already: "granted" | "declined" | null;
+}
+
+/* ================================================================== */
+/* Teacher                                                             */
+/* ================================================================== */
+
+export interface TeacherHomeView {
+  teacher: { name: string | null; has_school: boolean };
+  classes: Array<{ id: Uuid; name: string; unit_level: UnitLevel; grade: Grade; status: "active" | "archived"; students: number; awaiting_review: number }>;
+  awaiting_review: number;
+}
+
+export interface TeacherStudentRow {
+  student_id: Uuid;
+  name: string | null;
+  unit_level: UnitLevel;
+  joined_at: IsoTime;
+  last_activity_at: IsoTime | null;
+  sessions: number;
+  simulations: number;
+  awaiting_review: number;
+  ai_consent: ConsentState["ai"];
+  ai_basis: ConsentBasis | null;
+  extra_time_percent: number | null;
+}
+
+export interface TeacherClassView {
+  class: { id: Uuid; name: string; unit_level: UnitLevel; grade: Grade; status: "active" | "archived"; has_join_code: boolean };
+  students: TeacherStudentRow[];
+}
+
+export interface TeacherSessionRow extends SessionSummaryView {
+  student_id: Uuid;
+  student_name: string | null;
+  class_id: Uuid | null;
+  class_name: string | null;
+}
+
+export interface TeacherActivityView {
+  classes: Array<{ id: Uuid; name: string }>;
+  sessions: TeacherSessionRow[];
+}
+
+export interface ReviewQueueView {
+  items: Array<{
+    response_id: Uuid;
+    session_id: Uuid;
+    student_id: Uuid;
+    student_name: string | null;
+    class_name: string | null;
+    session_kind: SessionKind;
+    response: ResponseKey;
+    submitted_at: IsoTime | null;
+    /** Why it is in the queue, as codes. */
+    reasons: string[];
+  }>;
+}
+
+export interface TeacherStudentView {
+  student: TeacherStudentRow;
+  class: { id: Uuid; name: string } | null;
+  goal: SessionGoal | null;
+  skills: ProgressView["skills"];
+  sessions: SessionSummaryView[];
+  school_assessments: Array<{ id: Uuid; session_id: Uuid; title: string; score: number; max_score: number; comment: string | null; created_at: IsoTime }>;
+}
+
+export interface RubricCriterionView {
+  key: CriterionKey;
+  weight: number;
+  bands: Array<{ band: BandKey; min: number; max: number; descriptor: string[] }>;
+}
+
+export interface TeacherResponseView {
+  student: { id: Uuid; name: string | null };
+  session: { id: Uuid; kind: SessionKind; mode: SessionMode; unit_level: UnitLevel; rubric_id: string; started_at: IsoTime | null; ended_at: IsoTime | null };
+  response: { id: Uuid; response: ResponseKey; attempt: number; submitted_at: IsoTime | null; status: string; log: ResponseEvent[]; help: HelpAction[]; review_requested: { at: IsoTime; reason: string } | null };
+  set: SetPromptView & { answer_key: AnswerKey | null };
+  clip: ClipView | null;
+  /** Short-lived signed URLs. Asking for this view is recorded in the audit log. */
+  recordings: Array<{ index: number; url: string; duration_ms: number }>;
+  evaluation: EuEvaluationRow | null;
+  rubric: { id: string; level: UnitLevel; criteria: RubricCriterionView[] };
+  in_force: ResponseResult | null;
+  reviews: Array<EuReviewRow & { reviewer_name: string | null }>;
+  /** The AI assessment can be run (again) for this response. */
+  can_rerun: boolean;
+}
+
+export interface ReviewDecideInput {
+  response_id: Uuid;
+  evaluation_id: Uuid;
+  decision: EuReviewRow["decision"];
+  /** Whole grades 0..100 for the four criteria: required for "adjusted" and "assessed". */
+  criteria?: Record<CriterionKey, number>;
+  facts?: NonNullable<EuReviewRow["facts"]>;
+  /** Required for "adjusted" and "returned". */
+  reason?: string;
+}
+
+/* ================================================================== */
+/* Content                                                             */
+/* ================================================================== */
+
+export interface ContentStatusView {
+  review_status: ReviewStatus;
+  publication_status: PublicationStatus;
+  /** What stands between this content and being published; and between it and a scored simulation. */
+  publish_blockers: string[];
+  simulation_blockers: string[];
+}
+
+export interface ContentHomeView {
+  videos: Array<ContentStatusView & { id: Uuid; key: string; title: string; creator: string; seconds: number | null; levels: UnitLevel[]; bank: string; sets: number; content_version: number }>;
+  sets: Array<ContentStatusView & { id: Uuid; key: string; part: ExamPart; set_no: 1 | 2 | null; video_id: Uuid | null; levels: UnitLevel[]; topic: string; bank: string; origin: string; content_version: number }>;
+  builtin: { available: number; installed: number; outdated: number };
+  /** Whether a full simulation can be built for each level, and what is missing. */
+  simulation: Array<{ level: UnitLevel; ready: boolean; blockers: string[] }>;
+  /** Automatic video analysis is configured. */
+  analysis_available: boolean;
+}
+
+export interface ContentVideoView {
+  video: EuVideoRow;
+  sets: EuQuestionSetRow[];
+  status: ContentStatusView;
+}
+
+export interface ContentSetView {
+  set: EuQuestionSetRow;
+  video: Pick<EuVideoRow, "id" | "title" | "provider" | "provider_ref" | "playback_start" | "playback_end"> | null;
+  status: ContentStatusView;
+}
+
+/** The fields of a video an editor may change. Status fields change only through review and publish. */
+export type VideoFields = Partial<
+  Pick<
+    EuVideoRow,
+    | "key"
+    | "title"
+    | "source_url"
+    | "provider"
+    | "provider_ref"
+    | "creator"
+    | "rights_status"
+    | "rights_notes"
+    | "official_reference"
+    | "duration_seconds"
+    | "playback_start"
+    | "playback_end"
+    | "cefr_level"
+    | "levels"
+    | "transcript"
+    | "transcript_status"
+    | "events"
+    | "visual_summary"
+    | "spoken_summary"
+    | "main_idea"
+    | "key_facts"
+    | "vocabulary"
+    | "bank"
+  >
+>;
+
+export type SetFields = Partial<
+  Pick<EuQuestionSetRow, "key" | "part" | "set_no" | "video_id" | "levels" | "topic" | "skills" | "intro" | "questions" | "answer_key" | "support" | "sensitive" | "bank">
+>;
+
+export type ContentRef = { kind: "video" | "set"; id: Uuid };
+
+/* ================================================================== */
+/* The action table                                                    */
+/* ================================================================== */
+
+type Ok = { ok: true };
+
+/**
+ * Every action: its input and its output. `api/actions.ts` must implement
+ * exactly these names; the registry refuses anything else.
+ */
+export interface EuApi {
+  /* ---- student: account ---- */
+  "student.home": { input: Record<string, never>; output: HomeView };
+  "student.onboard": { input: OnboardInput; output: OnboardResult };
+  "student.settings_view": { input: Record<string, never>; output: SettingsView };
+  "student.settings_save": { input: SettingsInput; output: SettingsView };
+  "student.class_join": { input: { code: string }; output: { joined: boolean; problem: "not_found" | "other_school" | null; class: { id: Uuid; name: string } | null } };
+  "student.class_leave": { input: Record<string, never>; output: Ok };
+  "student.notice_ack": { input: Record<string, never>; output: ConsentState };
+  "student.guardian_link": { input: Record<string, never>; output: { token: string; expires_at: IsoTime } };
+  "student.ai_consent_withdraw": { input: Record<string, never>; output: ConsentState };
+  "student.data_delete": { input: { scope: "recordings" | "everything" }; output: { recordings_removed: number } };
+
+  /* ---- student: practice and sessions ---- */
+  "student.practice_view": { input: { part: ExamPart }; output: PracticeView };
+  "student.simulation_view": { input: Record<string, never>; output: { available: boolean; blockers: string[]; limit_seconds: number; extra_time_percent: number | null; history: SessionSummaryView[]; resume: { session_id: Uuid } | null } };
+  "student.session_start": { input: SessionStartInput; output: { session_id: Uuid } };
+  "student.session_view": { input: { session_id: Uuid }; output: SessionView };
+  "student.session_begin": { input: { session_id: Uuid }; output: SessionView };
+  "student.set_choose": { input: { session_id: Uuid; set_id: Uuid }; output: SessionView };
+  "student.set_swap": { input: { session_id: Uuid }; output: SessionView };
+  "student.recording_start": { input: { response_id: Uuid }; output: RecordingStartResult };
+  "student.recording_commit": { input: RecordingCommitInput; output: { files: number } };
+  "student.recording_failed": { input: { response_id: Uuid; detail: string }; output: Ok };
+  "student.answer_discard": { input: { response_id: Uuid }; output: { files: number } };
+  "student.answer_submit": { input: { response_id: Uuid; reason: SubmitReason }; output: SessionView };
+  "student.clip_failed": { input: { session_id: Uuid; detail: string }; output: SessionView };
+  "student.help": { input: { response_id: Uuid; action: HelpAction }; output: SessionView };
+  /**
+   * Ends a session. In an exam with parts still unanswered the student has to
+   * say so (`skip_rest`): those parts then count as not answered. Without it
+   * the call is refused, so a part is never skipped by accident.
+   */
+  "student.session_finish": { input: { session_id: Uuid; skip_rest?: boolean }; output: Ok };
+  "student.session_voice": { input: { session_id: Uuid }; output: { grant: VoiceGrant | null; reason: string | null } };
+  "student.voice_metric": { input: { session_id: Uuid; metric: "connect_ms" | "first_audio_ms" | "response_start_ms" | "reconnects"; value: number }; output: Ok };
+
+  /* ---- student: results, progress, project ---- */
+  "student.evaluate": { input: { response_id: Uuid }; output: { status: "evaluated" | "busy" | "skipped" } };
+  "student.results_view": { input: { session_id: Uuid }; output: ResultsView };
+  "student.review_request": { input: { response_id: Uuid; reason: string }; output: Ok };
+  "student.progress_view": { input: Record<string, never>; output: ProgressView };
+  "student.project_view": { input: Record<string, never>; output: ProjectView };
+  "student.project_save": { input: { title: string; details: ProjectDetails }; output: ProjectView };
+  "student.project_document_start": { input: { name: string; mime: string; bytes: number }; output: { upload: UploadTarget } };
+  "student.project_document_commit": { input: { path: string; name: string }; output: ProjectView };
+  "student.project_analyze": { input: Record<string, never>; output: ProjectView };
+  "student.project_correct": { input: { fact_id: string | null; field: ProjectCorrection["field"]; correction: string }; output: ProjectView };
+  "student.project_delete": { input: Record<string, never>; output: Ok };
+
+  /* ---- guardian: public, by token ---- */
+  "guardian.view": { input: { token: string }; output: GuardianLinkView };
+  "guardian.decide": { input: { token: string; guardian_name: string; relation: string; decision: "granted" | "declined" }; output: Ok };
+
+  /* ---- teacher ---- */
+  "teacher.home": { input: Record<string, never>; output: TeacherHomeView };
+  "teacher.class_create": { input: { name: string; unit_level: UnitLevel; grade: Grade }; output: { class_id: Uuid; join_code: string } };
+  "teacher.class_update": { input: { class_id: Uuid; name?: string; status?: "active" | "archived" }; output: Ok };
+  "teacher.class_code_reset": { input: { class_id: Uuid }; output: { join_code: string } };
+  "teacher.class_view": { input: { class_id: Uuid }; output: TeacherClassView };
+  "teacher.member_remove": { input: { class_id: Uuid; student_id: Uuid }; output: Ok };
+  "teacher.consent_record": { input: { class_id: Uuid; student_ids: Uuid[]; reference: string }; output: { recorded: number } };
+  "teacher.consent_withdraw": { input: { student_id: Uuid }; output: Ok };
+  "teacher.accommodation_set": { input: { student_id: Uuid; extra_time_percent: number | null }; output: Ok };
+  "teacher.activity_view": { input: { class_id?: Uuid; kind?: "practice" | "simulation" }; output: TeacherActivityView };
+  "teacher.student_view": { input: { student_id: Uuid }; output: TeacherStudentView };
+  "teacher.session_view": { input: { session_id: Uuid }; output: { student: { id: Uuid; name: string | null }; result: SessionResult; responses: Array<{ response_id: Uuid; response: ResponseKey; status: ResponseStatus | "pending" }> } };
+  "teacher.review_queue": { input: Record<string, never>; output: ReviewQueueView };
+  "teacher.response_view": { input: { response_id: Uuid }; output: TeacherResponseView };
+  "teacher.review_decide": { input: ReviewDecideInput; output: { in_force: ResponseResult | null } };
+  "teacher.evaluation_rerun": { input: { response_id: Uuid }; output: { status: "evaluated" | "busy" | "skipped" } };
+  "teacher.school_assessment_create": { input: { session_id: Uuid; title: string; score: number; max_score: number; comment: string | null }; output: Ok };
+
+  /* ---- content ---- */
+  "content.home": { input: Record<string, never>; output: ContentHomeView };
+  "content.install_builtin": { input: Record<string, never>; output: { installed: number; updated: number } };
+  "content.video_view": { input: { video_id: Uuid }; output: ContentVideoView };
+  "content.video_save": { input: { video_id?: Uuid; fields: VideoFields }; output: { video_id: Uuid } };
+  "content.video_playback": { input: { video_id: Uuid; embeddable: boolean; detail: string }; output: Ok };
+  "content.set_view": { input: { set_id: Uuid }; output: ContentSetView };
+  "content.set_save": { input: { set_id?: Uuid; fields: SetFields }; output: { set_id: Uuid } };
+  "content.review": { input: ContentRef & { decision: "in_review" | "approved" | "rejected"; note: string }; output: Ok };
+  "content.publish": { input: ContentRef & { publish: boolean }; output: { published: boolean; blockers: string[] } };
+}
+
+export type EuActionName = keyof EuApi;
+export type EuInput<N extends EuActionName> = EuApi[N]["input"];
+export type EuOutput<N extends EuActionName> = EuApi[N]["output"];
+
+/** Actions a student screen calls. The projection test scans the output of each `*_view` among them. */
+export const STUDENT_VIEW_ACTIONS = [
+  "student.home",
+  "student.settings_view",
+  "student.practice_view",
+  "student.simulation_view",
+  "student.session_view",
+  "student.results_view",
+  "student.progress_view",
+  "student.project_view",
+] as const satisfies readonly EuActionName[];

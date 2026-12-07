@@ -32,6 +32,8 @@ export interface EuActor {
   userId: Uuid;
   roles: EuRole[];
   institutionId: Uuid | null;
+  /** From the account's profile. Shown on screens, never sent to an evaluator. */
+  displayName: string | null;
 }
 
 export interface EuStudentRow {
@@ -79,6 +81,54 @@ export interface EuStaffRow {
   role: "content_admin" | "eu_admin";
   granted_by: Uuid | null;
   granted_at: IsoTime;
+}
+
+/* ------------------------------------------------------------------ */
+/* Consent                                                             */
+/* ------------------------------------------------------------------ */
+
+/**
+ * What a consent decision covers.
+ *  - "notice": the student read the notice (what is recorded, who can
+ *    listen, how AI is used, how long things are kept, how to delete).
+ *    Needed before the first recording.
+ *  - "ai_processing": the student's voice may be sent to AI services (the
+ *    live voice and the automatic assessment). Students are minors, so the
+ *    student's own click is not enough: a guardian or the school stands
+ *    behind it. Without it the unit still works, with a teacher assessing.
+ */
+export type ConsentScope = "notice" | "ai_processing";
+/**
+ * Who stands behind a decision. "staff" is an adult staff account (a teacher
+ * or an administrator) trying the unit with her own voice; it is never
+ * available to a student account.
+ */
+export type ConsentBasis = "student" | "guardian" | "school" | "staff";
+
+/** Append-only. The latest row per student and scope decides. */
+export interface EuConsentRow {
+  id: Uuid;
+  student_id: Uuid;
+  scope: ConsentScope;
+  decision: "granted" | "withdrawn";
+  basis: ConsentBasis;
+  /** The version of the notice that was shown (`consent.ts`). */
+  notice_version: string;
+  /** Who recorded it: the student, a teacher (school basis), or null for a guardian link. */
+  recorded_by: Uuid | null;
+  /** Guardian basis: the name and relation the guardian gave. School basis: the school's reference. */
+  evidence: { guardian_name?: string; relation?: string; reference?: string };
+  created_at: IsoTime;
+}
+
+/** A one-time link a student passes to a guardian. Only its hash is stored. */
+export interface EuGuardianLinkRow {
+  id: Uuid;
+  student_id: Uuid;
+  token_hash: string;
+  expires_at: IsoTime;
+  used_at: IsoTime | null;
+  created_at: IsoTime;
 }
 
 /* ------------------------------------------------------------------ */
@@ -333,8 +383,8 @@ export interface FormSlot {
 export interface SessionGoal {
   /** A learner skill from `memory/skills.ts`. */
   skill: string;
-  /** One sentence, shown to the student. */
-  statement: string;
+  /** One sentence, shown to the student in her language. */
+  statement: { he: string; en: string };
   secondary: string[];
 }
 
@@ -384,6 +434,18 @@ export interface RecordingSignal {
   clipping_ratio: number;
 }
 
+/**
+ * What the server saw happen to an answer. This is the evidence behind
+ * `availability`: an answer is "missing" only when the student skipped it or
+ * its time ran out with no recording ever started. The absence of a file is
+ * never evidence of anything.
+ */
+export interface ResponseEvent {
+  type: "recording_started" | "upload_failed" | "discarded" | "clip_failed" | "skipped" | "time_expired" | "session_interrupted";
+  at: IsoTime;
+  detail?: string;
+}
+
 export interface EuResponseRow {
   id: Uuid;
   session_id: Uuid;
@@ -399,7 +461,11 @@ export interface EuResponseRow {
   /** Help the student received on this answer. server */
   assistance: { level: AssistanceLevel; events: Array<{ action: HelpAction; at: IsoTime }> };
   /** server */
+  log: ResponseEvent[];
+  /** server */
   availability: ResponseAvailability;
+  /** The student asked for a person to look at the assessment. */
+  review_requested: { at: IsoTime; reason: string } | null;
   /** server */
   status: "open" | "submitted" | "evaluating" | "evaluated" | "needs_review" | "not_assessed";
   /** When a worker claimed the evaluation; a stale claim may be taken over. server */
@@ -420,6 +486,8 @@ export interface AudioFindings {
   speech_span: { first: number; last: number } | null;
   /** Seconds of detected speech inside the span. */
   voiced_seconds: number | null;
+  /** The length the official length rules were applied to. Null when no length is vouched for. */
+  answer_seconds: number | null;
   /** Languages heard, with the share of the speech in each. */
   languages: Array<{ code: string; share: number }>;
   /** Agreement between two independent transcriptions, 0..1. Null when only one ran. */
@@ -528,8 +596,14 @@ export interface EuReviewRow {
   evaluation_id: Uuid;
   student_id: Uuid;
   reviewer_id: Uuid;
-  decision: "approved" | "adjusted" | "returned";
-  /** The teacher's criterion grades, when adjusted. Weights are never editable. */
+  /**
+   * approved: the evaluation stands. adjusted: the teacher changed grades or
+   * facts (a reason is required). assessed: the evaluation carried no score
+   * (no automatic assessment ran, or it was withheld) and the teacher graded
+   * the answer from the recording. returned: sent back, nothing in force.
+   */
+  decision: "approved" | "adjusted" | "assessed" | "returned";
+  /** The teacher's criterion grades, when adjusted or assessed. Weights are never editable. */
   criteria: Record<CriterionKey, number> | null;
   /** Facts the teacher corrected after listening. */
   facts: { length_seconds?: number; questions_answered?: number; confirmed_zero?: ZeroConditionKey[]; rejected_zero?: ZeroConditionKey[] } | null;
@@ -605,6 +679,11 @@ export const AUDIT_ACTIONS = [
   "content.disable",
   "project.delete",
   "data.delete",
+  "consent.record",
+  "consent.withdraw",
+  "content.install",
+  "evaluation.rerun",
+  "review.request",
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 
@@ -636,6 +715,8 @@ export interface EuTables {
   eu_classes: EuClassRow;
   eu_class_members: EuClassMemberRow;
   eu_staff: EuStaffRow;
+  eu_consents: EuConsentRow;
+  eu_guardian_links: EuGuardianLinkRow;
   eu_projects: EuProjectRow;
   eu_question_sets: EuQuestionSetRow;
   eu_videos: EuVideoRow;
@@ -658,6 +739,8 @@ export const EU_PRIMARY_KEYS: { [T in EuTable]: keyof EuTables[T] & string } = {
   eu_classes: "id",
   eu_class_members: "id",
   eu_staff: "user_id",
+  eu_consents: "id",
+  eu_guardian_links: "id",
   eu_projects: "id",
   eu_question_sets: "id",
   eu_videos: "id",
@@ -673,5 +756,27 @@ export const EU_PRIMARY_KEYS: { [T in EuTable]: keyof EuTables[T] & string } = {
   eu_voice_metrics: "id",
 };
 
+/**
+ * The column that names the student in each table that holds a student's
+ * data. Erasure on request (`EuStore.purgeStudent`) works from this list.
+ * The audit log is not in it: its rows stay, and they hold no content.
+ */
+export const EU_STUDENT_COLUMNS: Partial<Record<EuTable, string>> = {
+  eu_students: "user_id",
+  eu_class_members: "student_id",
+  eu_consents: "student_id",
+  eu_guardian_links: "student_id",
+  eu_projects: "student_id",
+  eu_sessions: "student_id",
+  eu_responses: "student_id",
+  eu_evaluations: "student_id",
+  eu_feedback: "student_id",
+  eu_reviews: "student_id",
+  eu_school_assessments: "student_id",
+  eu_skill_evidence: "student_id",
+  eu_learning_profiles: "student_id",
+  eu_voice_metrics: "student_id",
+};
+
 /** Tables whose rows are never updated or deleted once written. */
-export const EU_APPEND_ONLY: readonly EuTable[] = ["eu_evaluations", "eu_reviews", "eu_audit_log", "eu_skill_evidence", "eu_voice_metrics"];
+export const EU_APPEND_ONLY: readonly EuTable[] = ["eu_evaluations", "eu_reviews", "eu_audit_log", "eu_skill_evidence", "eu_voice_metrics", "eu_consents"];

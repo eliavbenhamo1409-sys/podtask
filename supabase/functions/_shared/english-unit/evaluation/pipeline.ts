@@ -18,6 +18,12 @@
  *   - a suspected zero condition is only ever proposed.
  * Whatever is withheld reaches the engine as "unknown", so the response
  * comes out as needs_review instead of a number nobody can stand behind.
+ *
+ * A recording is one thing and its automatic assessment another. When no
+ * assessment runs (no AI consent, no provider, a provider that fails), the
+ * recording is still measured, the objective length rules still apply, and
+ * the answer waits for a teacher. It is never reported as a failed
+ * recording: only a file that could not be read or carried no signal is.
  */
 import { EVIDENCE_RULES, locateQuote } from "../../grading/evidence.ts";
 import { hashInput } from "../../grading/hash.ts";
@@ -66,6 +72,7 @@ const NO_AUDIO: AudioFindings = {
   recorded_seconds: 0,
   speech_span: null,
   voiced_seconds: null,
+  answer_seconds: null,
   languages: [],
   transcript_agreement: null,
 };
@@ -292,12 +299,18 @@ export async function evaluateResponse(deps: EvaluationDeps, request: Evaluation
     );
   }
 
-  // 4. Transcribe, then validate again with the words.
+  // 4. No automatic assessment for this response: the recording stands, measured, and waits for a teacher.
+  const measured = { lengthSeconds: early.lengthSeconds, lengthUncertaintySeconds: early.lengthUncertaintySeconds };
+  if (!deps.speech || !deps.assessor) {
+    return finish(early.findings, [], engineInput({ ...measured, reviewFlags: [...early.flags, "awaiting_teacher_assessment"] }));
+  }
+
+  // 5. Transcribe, then validate again with the words. A transcription service that fails says nothing about the recording.
   let speech;
   try {
     speech = await deps.speech.transcribe(audio, measurement);
   } catch {
-    return finish(early.findings, [], engineInput({ availability: "technical_failure", reviewFlags: ["transcription_failed"] }));
+    return finish(early.findings, [], engineInput({ ...measured, reviewFlags: [...early.flags, "transcription_unavailable"] }));
   }
   const decision = validateAudio(rubric, measurement, speech);
   const transcript = joinTranscript(speech.segments);
@@ -306,7 +319,7 @@ export async function evaluateResponse(deps: EvaluationDeps, request: Evaluation
     return finish(decision.findings, speech.segments, engineInput({ ...lengthFacts, reviewFlags: decision.flags }));
   }
 
-  // 5. Mostly not English: proposed as a zero condition, for a person to confirm.
+  // 6. Mostly not English: proposed as a zero condition, for a person to confirm.
   const english = englishShare(speech.languages);
   if (english !== null && english < EVALUATION_POLICY.minEnglishShare) {
     return finish(decision.findings, speech.segments, engineInput({ ...lengthFacts, proposedZeroConditions: ["not_in_english"], reviewFlags: decision.flags }), {
@@ -314,10 +327,15 @@ export async function evaluateResponse(deps: EvaluationDeps, request: Evaluation
     });
   }
 
-  // 6. The first evaluation.
+  // 7. The first evaluation. An assessor that fails leaves the answer for a teacher, with its transcript.
   const context: AssessmentContext = { rubric, set, segments: speech.segments, transcript };
   const canJudgeAudio = decision.findings.quality === "ok";
-  const first = await runPass(deps.assessor, context, audio, canJudgeAudio);
+  let first: EvaluatorPass;
+  try {
+    first = await runPass(deps.assessor, context, audio, canJudgeAudio);
+  } catch {
+    return finish(decision.findings, speech.segments, engineInput({ ...lengthFacts, reviewFlags: [...decision.flags, "assessment_unavailable"] }));
+  }
   const usable = usableGrades(first);
   const flags = [...decision.flags, ...first.flags, ...usable.flags];
   if (!canJudgeAudio) flags.push("delivery_needs_clear_audio");
@@ -325,17 +343,24 @@ export async function evaluateResponse(deps: EvaluationDeps, request: Evaluation
   let answered = first.answered;
   const proposedZero = new Set<ZeroConditionKey>(first.proposedZero);
 
-  // 7. A second, independent evaluation when the first is not enough on its own.
+  // 8. A second, independent evaluation when the first is not enough on its own.
   const reasons = secondPassReasons(request, first, grades);
   let second_pass: EuEvaluationRow["second_pass"] = null;
   if (reasons.length > 0) {
-    if (!deps.secondAssessor) {
+    let second: EvaluatorPass | null = null;
+    if (deps.secondAssessor) {
+      try {
+        second = await runPass(deps.secondAssessor, context, audio, canJudgeAudio);
+      } catch {
+        second = null;
+      }
+    }
+    if (!second) {
       flags.push("second_evaluation_unavailable");
       second_pass = { ran: false, reason: reasons.join(","), agrees: null, criteria: null };
       // A deduction that rests on one evaluator's word is not applied.
       if (first.claimsUnanswered) answered = null;
     } else {
-      const second = await runPass(deps.secondAssessor, context, audio, canJudgeAudio);
       const other = usableGrades(second).grades;
       for (const zero of second.proposedZero) proposedZero.add(zero);
       let agrees = true;
@@ -360,7 +385,7 @@ export async function evaluateResponse(deps: EvaluationDeps, request: Evaluation
     }
   }
 
-  // 8. The engine.
+  // 9. The engine.
   const input = engineInput({
     ...lengthFacts,
     questionsAnswered: answered,

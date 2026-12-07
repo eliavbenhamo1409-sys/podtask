@@ -6,7 +6,7 @@
  * atomic.
  */
 import type { EuStore, FindOptions } from "./store.ts";
-import { EU_APPEND_ONLY, EU_PRIMARY_KEYS, type EuActor, type EuTable, type EuTables } from "./tables.ts";
+import { EU_APPEND_ONLY, EU_PRIMARY_KEYS, EU_STUDENT_COLUMNS, type EuActor, type EuTable, type EuTables } from "./tables.ts";
 
 export interface MemoryStoreOptions {
   /** Start of the clock, ISO. Each `now()` call advances it by `tickMs`. */
@@ -66,18 +66,18 @@ export class MemoryEuStore implements EuStore {
     let rows = [...this.table(table).values()];
     const where = options.where as Record<string, unknown> | undefined;
     if (where) {
-      rows = rows.filter((row) => Object.entries(where).every(([k, v]) => sameValue((row as Record<string, unknown>)[k], v)));
+      rows = rows.filter((row) => Object.entries(where).every(([k, v]) => sameValue((row as unknown as Record<string, unknown>)[k], v)));
     }
     if (options.anyOf) {
       const { column, values } = options.anyOf;
-      rows = rows.filter((row) => values.includes((row as Record<string, unknown>)[column] as string | number));
+      rows = rows.filter((row) => values.includes((row as unknown as Record<string, unknown>)[column] as string | number));
     }
     if (options.orderBy) {
       const column = options.orderBy;
       const direction = options.descending ? -1 : 1;
       rows.sort((a, b) => {
-        const x = (a as Record<string, unknown>)[column] as string | number;
-        const y = (b as Record<string, unknown>)[column] as string | number;
+        const x = (a as unknown as Record<string, unknown>)[column] as string | number;
+        const y = (b as unknown as Record<string, unknown>)[column] as string | number;
         return x < y ? -direction : x > y ? direction : 0;
       });
     }
@@ -105,7 +105,7 @@ export class MemoryEuStore implements EuStore {
     if (!current) return null;
     if (expect) {
       const matches = Object.entries(expect as Record<string, unknown>).every(([k, v]) =>
-        sameValue((current as Record<string, unknown>)[k], v),
+        sameValue((current as unknown as Record<string, unknown>)[k], v),
       );
       if (!matches) return null;
     }
@@ -114,15 +114,50 @@ export class MemoryEuStore implements EuStore {
     return structuredClone(next);
   }
 
+  async remove<T extends EuTable>(table: T, id: string): Promise<boolean> {
+    if (EU_APPEND_ONLY.includes(table)) throw new Error(`${table} is append-only`);
+    return this.table(table).delete(id);
+  }
+
+  async purgeStudent(studentId: string, tables: readonly EuTable[]): Promise<number> {
+    let removed = 0;
+    for (const name of tables) {
+      const column = EU_STUDENT_COLUMNS[name];
+      if (!column) throw new Error(`${name} holds no student data`);
+      const rows = this.table(name);
+      for (const [key, row] of [...rows.entries()]) {
+        if ((row as unknown as Record<string, unknown>)[column] === studentId) {
+          rows.delete(key);
+          removed += 1;
+        }
+      }
+    }
+    return removed;
+  }
+
   async actor(userId: string): Promise<EuActor> {
     const found = this.actors.get(userId);
-    return found ? structuredClone(found) : { userId, roles: ["student"], institutionId: null };
+    return found ? structuredClone(found) : { userId, roles: ["student"], institutionId: null, displayName: null };
+  }
+
+  async displayNames(userIds: readonly string[]): Promise<Record<string, string>> {
+    const names: Record<string, string> = {};
+    for (const id of userIds) {
+      const name = this.actors.get(id)?.displayName;
+      if (name) names[id] = name;
+    }
+    return names;
   }
 
   now(): string {
     const at = new Date(this.clock).toISOString();
     this.clock += this.tickMs;
     return at;
+  }
+
+  /** The current time without advancing the clock (for fakes that share it). */
+  peek(): string {
+    return new Date(this.clock).toISOString();
   }
 
   newId(): string {

@@ -103,6 +103,7 @@ export function validateAudio(rubric: RubricVersion, measurement: AudioMeasureme
     recorded_seconds: measurement.recorded_seconds,
     speech_span: span,
     voiced_seconds: span ? voiced : null,
+    answer_seconds: null,
     languages: speech ? speech.languages : [],
     transcript_agreement: agreement,
   };
@@ -118,6 +119,7 @@ export function validateAudio(rubric: RubricVersion, measurement: AudioMeasureme
   // The recording itself is shorter than the minimum: objectively a short answer.
   if (measurement.recorded_seconds < minimum) {
     const length = span ? Math.min(measurement.recorded_seconds, span.last - span.first) : 0;
+    findings.answer_seconds = length;
     return { findings, availability: "recorded", lengthSeconds: length, lengthUncertaintySeconds: 0, flags, assessable: false };
   }
 
@@ -128,6 +130,7 @@ export function validateAudio(rubric: RubricVersion, measurement: AudioMeasureme
     return { findings, availability: "recorded", lengthSeconds: null, lengthUncertaintySeconds: 0, flags, assessable: false };
   }
 
+  findings.answer_seconds = spanLength;
   const vouched = { lengthSeconds: spanLength, lengthUncertaintySeconds: policy.speechSpanUncertaintySeconds };
 
   // Sound was detected but no words came back: noise, or a transcription failure.

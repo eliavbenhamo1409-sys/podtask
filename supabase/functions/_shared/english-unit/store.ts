@@ -36,8 +36,18 @@ export interface EuStore {
     patch: Partial<EuTables[T]>,
     expect?: Partial<EuTables[T]>,
   ): Promise<EuTables[T] | null>;
+  /** Deletes one row. Refused on append-only tables. Returns whether a row was deleted. */
+  remove<T extends EuTable>(table: T, id: string): Promise<boolean>;
+  /**
+   * Erasure on request: deletes every row of the named tables that belongs
+   * to the student (`EU_STUDENT_COLUMNS`), append-only tables included.
+   * Returns the number of rows deleted. The caller removes the files.
+   */
+  purgeStudent(studentId: string, tables: readonly EuTable[]): Promise<number>;
   /** Who a signed-in user is in the English Unit. */
   actor(userId: string): Promise<EuActor>;
+  /** Display names from the accounts' profiles, for screens. Unknown ids are left out. */
+  displayNames(userIds: readonly string[]): Promise<Record<string, string>>;
   /** Server time and new ids, so that tests are deterministic. */
   now(): string;
   newId(): string;

@@ -84,7 +84,7 @@ export function publicationBlockers(
  * What still stands between a piece of published content and a scored
  * simulation. Empty means a simulation may use it and count as full.
  */
-export function simulationBlockers(content: Pick<Reviewable, "review_status" | "publication_status">): string[] {
+export function simulationUseBlockers(content: Pick<Reviewable, "review_status" | "publication_status">): string[] {
   const blockers: string[] = [];
   if (content.publication_status !== "published") blockers.push("not_published");
   if (!isApproved(content)) blockers.push("not_approved_by_a_person");

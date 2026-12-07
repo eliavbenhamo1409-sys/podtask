@@ -28,7 +28,7 @@ export interface ResponseResult {
   /** The score in force: a teacher's adjusted score when there is one, the evaluation's otherwise. */
   score: ResponseScore | null;
   source: "evaluation" | "teacher" | null;
-  /** A teacher approved or adjusted this response. */
+  /** A teacher approved, adjusted or assessed this response. */
   reviewed: boolean;
   /** A teacher sent it back: the automatic score is not in force. */
   returned: boolean;
@@ -100,7 +100,7 @@ export function buildSessionResult(input: SessionResultInput): SessionResult {
     let reviewed = false;
     let returned = false;
     if (reviewApplies && review) {
-      if (review.decision === "adjusted" && review.score) {
+      if ((review.decision === "adjusted" || review.decision === "assessed") && review.score) {
         score = review.score;
         source = "teacher";
         reviewed = true;

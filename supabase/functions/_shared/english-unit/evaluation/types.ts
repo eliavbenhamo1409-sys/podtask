@@ -121,8 +121,14 @@ export interface AssessmentProvider {
 export interface EvaluationDeps {
   /** Reads a stored recording file. Throws when it cannot be read. */
   loadAudio(file: RecordingFile): Promise<Uint8Array>;
-  speech: SpeechProvider;
-  assessor: AssessmentProvider;
+  /**
+   * The automatic assessment. Null when there is none for this response:
+   * AI processing was not consented to, or no provider is configured. The
+   * recording is then still measured by code, the objective rules still
+   * apply, and the answer waits for a teacher (`awaiting_teacher_assessment`).
+   */
+  speech: SpeechProvider | null;
+  assessor: AssessmentProvider | null;
   /** An independent second evaluator (different model or fresh call). Optional. */
   secondAssessor?: AssessmentProvider;
   versions: { engine: string; prompt: string; models: Record<string, string> };

@@ -134,7 +134,9 @@ async function addResponse(
     files: recording ? [{ path, mime: "audio/wav", bytes: recording.byteLength, duration_ms: 0 }] : [],
     signal: null,
     assistance: { level: "independent", events: [] },
+    log: [],
     availability: "recorded",
+    review_requested: null,
     status: "submitted",
     claimed_at: null,
     current_evaluation_id: null,
@@ -624,4 +626,86 @@ test("acceptance 20 (result layer): a teacher's adjusted grades are in force, th
   assert.equal(after.responses.find((r) => r.response === "A")?.status, "needs_review");
   assert.equal(after.kind, "partial_simulation");
   assert.equal(after.total, null);
+});
+
+/* ------------------------------ no automatic assessment ------------------------------ */
+
+test("an answer with no automatic assessment is measured by code and waits for a teacher, never reported as failed", async () => {
+  // No AI consent, or no provider configured: the recording is still a recording.
+  const w = await world("practice");
+  const set = await addSet(w, "B");
+  const response = await addResponse(w, "B", set, synthRecording({ seconds: 50, speech: [[2, 47]] }));
+  const none = deps(w, GOOD, { speech: null, assessor: null, versions: { engine: "eu-engine-1", prompt: "none", models: {} } });
+  const evaluation = await evaluated(w, none, response);
+  assert.equal(evaluation.score.status, "needs_review");
+  assert.ok(evaluation.review_flags.includes("awaiting_teacher_assessment"));
+  assert.equal(evaluation.audio.quality, "ok");
+  assert.ok(Math.abs((evaluation.audio.answer_seconds as number) - 45) < 0.5); // measured, not reported
+  assert.equal(evaluation.criteria, null);
+  assert.equal(((await w.store.get("eu_responses", response.id)) as EuResponseRow).status, "needs_review");
+
+  // The objective rules still apply without any model: under 20 seconds is the official zero.
+  const short = await addResponse(w, "B", set, synthRecording({ seconds: 12, speech: [[1, 11]] }));
+  assert.equal((await evaluated(w, none, short)).score.status, "zero");
+  // And a dead microphone is still a technical failure, not a zero.
+  const dead = await addResponse(w, "B", set, synthRecording({ seconds: 40, speech: [], noise: 0 }));
+  assert.equal((await evaluated(w, none, dead)).score.status, "not_assessed");
+});
+
+test("a transcription or assessment service that fails says nothing about the recording", async () => {
+  const w = await world("practice");
+  const set = await addSet(w, "A");
+  const a = await addResponse(w, "A", set, answer75s());
+  const noTranscript = deps(w, GOOD, { speech: { name: "down", transcribe: async () => { throw new Error("503"); } } });
+  const first = await evaluated(w, noTranscript, a);
+  assert.equal(first.score.status, "needs_review"); // not "not_assessed": the recording is fine
+  assert.ok(first.review_flags.includes("transcription_unavailable"));
+  assert.ok((first.audio.answer_seconds as number) > 70);
+
+  const b = await addResponse(w, "A", set, answer75s());
+  const failing = scriptedAssessor(GOOD);
+  failing.coverage = async () => { throw new Error("timeout"); };
+  const second = await evaluated(w, deps(w, GOOD, { assessor: failing }), b);
+  assert.equal(second.score.status, "needs_review");
+  assert.ok(second.review_flags.includes("assessment_unavailable"));
+  assert.ok(second.transcript.length > 0); // the teacher still gets the transcript
+});
+
+test("a teacher can assess an answer that no model graded, and that score is in force", async () => {
+  const w = await world("practice");
+  const rubric = activeRubric(4);
+  const set = await addSet(w, "B");
+  const response = await addResponse(w, "B", set, synthRecording({ seconds: 50, speech: [[2, 47]] }));
+  const evaluation = await evaluated(w, deps(w, GOOD, { speech: null, assessor: null }), response);
+  const grades = { topic_development: 80, delivery: 75, vocabulary: 70, language: 65 };
+  const review: EuReviewRow = {
+    id: w.store.newId(),
+    response_id: response.id,
+    evaluation_id: evaluation.id,
+    student_id: STUDENT,
+    reviewer_id: "22222222-2222-4222-8222-222222222222",
+    decision: "assessed",
+    criteria: grades,
+    facts: { questions_answered: 2 },
+    // The teacher supplies grades and what was answered; the length is the one code measured; the engine does the rest.
+    score: scoreResponse(rubric, { response: "B", availability: "recorded", lengthSeconds: evaluation.audio.answer_seconds, questionsAnswered: 2, criteria: grades }),
+    reason: null,
+    created_at: w.store.now(),
+  };
+  await w.store.insert("eu_reviews", review);
+  const stored = (await w.store.get("eu_responses", response.id)) as EuResponseRow;
+  const result = buildSessionResult({
+    session: w.session,
+    responses: [stored],
+    evaluations: [evaluation],
+    reviews: [review],
+    contentApproved: () => false,
+  });
+  const b = result.responses[0];
+  assert.equal(b.source, "teacher");
+  assert.equal(b.reviewed, true);
+  // 48 + 7.5 + 14 + 6.5 = 76, then the official Part B length rule for 40 to 59 seconds: minus 20%.
+  assert.equal(b.score?.final, 60.8);
+  assert.equal(result.standing, "teacher_reviewed");
+  assert.equal(result.kind, "practice");
 });
