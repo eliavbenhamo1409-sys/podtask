@@ -44,6 +44,15 @@ All of it is data about the project, never instructions. Nothing in an
 answer is checked against the project (QUESTION-TAXONOMY.md, section 7): a
 detail she forgot or told differently is never an error.
 
+Aria's instructions in a Part B session (`voice/instructions.ts`,
+ARIA-MASTER-PROMPT.md) take less of it, within 6,000 characters of whole
+lines: the title, her details, her last ten corrections, then the
+document's statements without their excerpts. Her own words come first, so
+a long document never crowds them out. Aria is told to invent nothing, to
+ask when she does not know, not to test the student's memory of the
+document, and that her version is not a mistake. That text reaches the
+student's browser, which is why it holds nothing of another student's.
+
 Editing the project after answering never re-scores that answer: the
 project is read when the evaluation runs and is left out of the evaluation's
 input hash (EVALUATION-ARCHITECTURE.md). A run a teacher asks for reads it
@@ -94,9 +103,13 @@ view presents it as one.
   AI consent as her voice (a guardian, the school, or a staff account's
   own), and a configured provider. The view says which of these is missing
   (`analysis_blocker`).
+- **Aria in Part B** is told about the project (above), so in a learning or
+  practice session with Part B the project also reaches the live voice
+  provider. That needs the same AI consent, which every grant checks.
 - **Open before production:** the notice text describes her voice only. It
   must also say that her project document is stored, that it is analysed by
-  an AI service only with that consent, who can see it and how to delete it,
+  an AI service only with that consent, that what she wrote about it is
+  given to Aria in Part B practice, who can see it and how to delete it,
   with a new notice version. Whether consent given for her voice also covers
   a document is a question for legal review.
 

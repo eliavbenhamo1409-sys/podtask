@@ -12,7 +12,15 @@
  * before she asked for it, anything about a clip beyond what is needed to
  * play it, or (in exam mode) the questions of a part she has not reached.
  * `tests/english-unit/api-projection.test.ts` scans every student view for
- * exactly that.
+ * exactly that, at every step of a session in each mode.
+ *
+ * The one other text of ours that reaches her browser is a live voice's
+ * instructions (`voice/instructions.ts`, through `student.session_voice`).
+ * In practice they hold no more than her screen at the same step, and the
+ * projection test holds them to the same markers. In learning they carry
+ * teaching material (the written support and, for approved content only,
+ * what a good answer could include and what happens in the clip), never an
+ * answer key's alternatives, notes or guidance, and never exam material.
  */
 import type { ConsentState } from "../consent.ts";
 import type { ResponseResult, ResultKind, ResultStanding, SessionResult } from "../results.ts";
@@ -92,6 +100,17 @@ export type NextStepView =
   | { kind: "meet_aria"; minutes: number }
   | { kind: "resume"; session_id: Uuid; part: ExamPart | null; mode: SessionMode; minutes: number }
   | { kind: "practice"; part: ExamPart; mode: "learning" | "practice"; skill: string | null; minutes: number };
+
+/**
+ * A grant for a live conversation with Aria in one session, or why there is
+ * none: "exam_mode" | "no_ai_consent" | "not_configured" (as `LiveVoiceView`),
+ * "too_many_grants" (`VOICE_RULES`), "voice_unavailable" (the provider
+ * failed). Without one the screen goes on with written support.
+ */
+export interface VoiceGrantView {
+  grant: VoiceGrant | null;
+  reason: string | null;
+}
 
 export interface LiveVoiceView {
   /** Aria can speak live for this student now. */
@@ -737,7 +756,7 @@ export interface EuApi {
    * the call is refused, so a part is never skipped by accident.
    */
   "student.session_finish": { input: { session_id: Uuid; skip_rest?: boolean }; output: SessionFinishResult };
-  "student.session_voice": { input: { session_id: Uuid }; output: { grant: VoiceGrant | null; reason: string | null } };
+  "student.session_voice": { input: { session_id: Uuid }; output: VoiceGrantView };
   "student.voice_metric": { input: { session_id: Uuid; metric: "connect_ms" | "first_audio_ms" | "response_start_ms" | "reconnects"; value: number }; output: Ok };
 
   /* ---- student: results, progress, project ---- */

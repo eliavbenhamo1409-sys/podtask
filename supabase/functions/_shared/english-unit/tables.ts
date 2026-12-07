@@ -418,6 +418,13 @@ export interface EuSessionRow {
   goal: SessionGoal | null;
   /** server */
   status: "created" | "active" | "completed" | "abandoned" | "interrupted";
+  /**
+   * The engine Aria speaks with in this session: set when the session is
+   * created with a live voice available, or when its first grant is handed
+   * out (`student.session_voice`). "none": no live voice has been available
+   * to it, as in every exam. Whether a voice may be used NOW is decided by
+   * the mode and the consent on record, never by this field.
+   */
   voice_engine: "realtime" | "live" | "none";
   /** Exam mode: the time allowed, accommodations included. server */
   time_limit_seconds: number | null;
@@ -719,6 +726,7 @@ export const AUDIT_ACTIONS = [
   "class.code_reset",
   "content.save",
   "content.playback",
+  "voice.grant",
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 

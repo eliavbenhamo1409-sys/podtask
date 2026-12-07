@@ -11,6 +11,7 @@ import { ACCOUNT_ACTIONS } from "../usecases/account.ts";
 import { STUDENT_ACCOUNT_ACTIONS } from "../usecases/student-account.ts";
 import { STUDENT_SESSION_ACTIONS } from "../usecases/student-sessions.ts";
 import { STUDENT_PROJECT_ACTIONS } from "../usecases/student-project.ts";
+import { STUDENT_VOICE_ACTIONS } from "../usecases/student-voice.ts";
 import { TEACHER_CORE_ACTIONS } from "../usecases/teacher.ts";
 import { TEACHER_CLASS_ACTIONS } from "../usecases/teacher-classes.ts";
 import { CONTENT_ACTIONS } from "../usecases/content.ts";
@@ -19,8 +20,18 @@ import { writeFeedback } from "../feedback.ts";
 import { LEARNING_HOOKS } from "../memory/hooks.ts";
 
 export const EU_REGISTRY: ActionRegistry = buildRegistry(
-  [ACCOUNT_ACTIONS, STUDENT_ACCOUNT_ACTIONS, STUDENT_SESSION_ACTIONS, STUDENT_PROJECT_ACTIONS, TEACHER_CORE_ACTIONS, TEACHER_CLASS_ACTIONS, CONTENT_ACTIONS],
-  { complete: false },
+  [
+    ACCOUNT_ACTIONS,
+    STUDENT_ACCOUNT_ACTIONS,
+    STUDENT_SESSION_ACTIONS,
+    STUDENT_PROJECT_ACTIONS,
+    STUDENT_VOICE_ACTIONS,
+    TEACHER_CORE_ACTIONS,
+    TEACHER_CLASS_ACTIONS,
+    CONTENT_ACTIONS,
+  ],
+  // Every action of the API has its implementation: a missing one fails here, at load, not as a 404 later.
+  { complete: true },
 );
 
 /**

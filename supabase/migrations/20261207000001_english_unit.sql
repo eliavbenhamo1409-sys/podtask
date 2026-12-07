@@ -343,7 +343,7 @@ create table public.eu_audit_log (
   at timestamp with time zone not null,
   actor_id uuid,
   actor_role text not null check (actor_role in ('student', 'teacher', 'content_admin', 'eu_admin', 'system')),
-  action text not null check (action in ('recording.access', 'review.decide', 'school_assessment.create', 'class.create', 'class.member_add', 'class.member_remove', 'accommodation.set', 'content.review', 'content.publish', 'content.disable', 'project.delete', 'data.delete', 'consent.record', 'consent.withdraw', 'content.install', 'evaluation.rerun', 'review.request', 'class.update', 'class.code_reset', 'content.save', 'content.playback')),
+  action text not null check (action in ('recording.access', 'review.decide', 'school_assessment.create', 'class.create', 'class.member_add', 'class.member_remove', 'accommodation.set', 'content.review', 'content.publish', 'content.disable', 'project.delete', 'data.delete', 'consent.record', 'consent.withdraw', 'content.install', 'evaluation.rerun', 'review.request', 'class.update', 'class.code_reset', 'content.save', 'content.playback', 'voice.grant')),
   target_type text not null,
   target_id text,
   details jsonb not null check (jsonb_typeof(details) = 'object'),
@@ -355,9 +355,11 @@ create table public.eu_voice_metrics (
   session_id uuid not null references public.eu_sessions(id) on delete cascade,
   student_id uuid not null references auth.users(id) on delete cascade,
   metric text not null check (metric in ('connect_ms', 'first_audio_ms', 'response_start_ms', 'reconnects')),
-  value double precision not null,
+  -- The bounds of VOICE_METRIC_RULES (usecases/student-voice.ts): milliseconds up to two minutes, at most 100 reconnects.
+  value double precision not null check (value >= 0 and value <= 120000),
   at timestamp with time zone not null,
-  seq bigint generated always as identity
+  seq bigint generated always as identity,
+  check (metric <> 'reconnects' or value <= 100)
 );
 
 -- ------------------------------------------------------------------

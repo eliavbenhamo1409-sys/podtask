@@ -1,6 +1,6 @@
 /**
  * The engine suites again, on Postgres. Every world of the account,
- * sessions, evaluation, teacher, teacher classes, refusal, learning, feedback, content and project tests gets a database of its
+ * sessions, evaluation, teacher, teacher classes, refusal, learning, feedback, content, project and voice tests gets a database of its
  * own with the real migration chain (sql-harness.ts); what passes in memory has to pass here,
  * with the same rows, the same order and the same refusals. A difference
  * between the two stores fails here and nowhere else.
@@ -22,3 +22,4 @@ await import("./learning.test.ts");
 await import("./feedback.test.ts");
 await import("./content.test.ts");
 await import("./project.test.ts");
+await import("./voice.test.ts");

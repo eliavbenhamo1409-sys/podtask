@@ -14,6 +14,7 @@ import type {
   EuQuestionSetRow,
   EuResponseRow,
   EuSessionRow,
+  HelpAction,
   IsoTime,
   ProjectFact,
 } from "./tables.ts";
@@ -121,12 +122,20 @@ export interface VoiceGrant {
 export interface VoiceService {
   /**
    * Opens a provider session whose instructions were built on the server
-   * for this session's mode. `turn` is the listening policy for learners.
+   * for this session's mode (`voice/instructions.ts`). `turn` is the
+   * listening policy for learners (`VOICE_TURN`). `help` lists the actions
+   * of the `use_help` tool the model may call (empty: no tool); the
+   * browser turns a call into `student.help`, which records it.
+   *
+   * The grant is handed to the student's browser, and whatever the session
+   * is configured with can be read and changed there: the instructions hold
+   * nothing she may not see. Never a long-lived key.
    */
   mint(input: {
     session: Pick<EuSessionRow, "id" | "mode" | "kind" | "unit_level">;
     instructions: string;
     turn: { mode: "patient" | "manual" };
+    help: readonly HelpAction[];
   }): Promise<VoiceGrant>;
 }
 
