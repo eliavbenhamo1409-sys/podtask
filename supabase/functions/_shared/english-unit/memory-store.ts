@@ -16,10 +16,24 @@ export interface MemoryStoreOptions {
   realClock?: boolean;
 }
 
+/** A filter or a patch may not hold `undefined` (null is null), as in the SQL store. */
+function noUndefined(table: EuTable, values: object | undefined): void {
+  for (const [column, value] of Object.entries(values ?? {})) {
+    if (value === undefined) throw new Error(`${table}: ${column} is undefined (null is SQL NULL)`);
+  }
+}
+
+/** Equality as jsonb has it: arrays in order, objects whatever the order of their keys. */
 function sameValue(a: unknown, b: unknown): boolean {
   if (a === b) return true;
   if (a === null || b === null || typeof a !== "object" || typeof b !== "object") return false;
-  return JSON.stringify(a) === JSON.stringify(b);
+  if (Array.isArray(a) || Array.isArray(b)) {
+    return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((item, index) => sameValue(item, b[index]));
+  }
+  const x = a as Record<string, unknown>;
+  const y = b as Record<string, unknown>;
+  const keys = Object.keys(x);
+  return keys.length === Object.keys(y).length && keys.every((key) => Object.hasOwn(y, key) && sameValue(x[key], y[key]));
 }
 
 export class MemoryEuStore implements EuStore {
@@ -69,6 +83,8 @@ export class MemoryEuStore implements EuStore {
   async find<T extends EuTable>(table: T, options: FindOptions<EuTables[T]> = {}): Promise<Array<EuTables[T]>> {
     let rows = [...this.table(table).values()];
     const where = options.where as Record<string, unknown> | undefined;
+    noUndefined(table, where);
+    if (options.anyOf?.values.some((value) => value === undefined)) throw new Error(`${table}: ${options.anyOf.column} is undefined (null is SQL NULL)`);
     if (where) {
       rows = rows.filter((row) => Object.entries(where).every(([k, v]) => sameValue((row as unknown as Record<string, unknown>)[k], v)));
     }
@@ -104,6 +120,8 @@ export class MemoryEuStore implements EuStore {
     expect?: Partial<EuTables[T]>,
   ): Promise<EuTables[T] | null> {
     if (EU_APPEND_ONLY.includes(table)) throw new Error(`${table} is append-only`);
+    noUndefined(table, patch);
+    noUndefined(table, expect);
     const rows = this.table(table);
     const current = rows.get(id);
     if (!current) return null;

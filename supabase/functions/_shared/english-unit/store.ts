@@ -12,10 +12,11 @@
 import type { EuActor, EuTable, EuTables } from "./tables.ts";
 
 export interface FindOptions<R> {
-  /** Columns that must equal the given values. */
+  /** Columns that must equal the given values (null matches null; undefined is refused). */
   where?: Partial<R>;
   /** One column that must be one of the given values. */
   anyOf?: { column: keyof R & string; values: ReadonlyArray<string | number> };
+  /** A column that is never null; ties keep the order rows were written in, text compares by code point. */
   orderBy?: keyof R & string;
   descending?: boolean;
   limit?: number;

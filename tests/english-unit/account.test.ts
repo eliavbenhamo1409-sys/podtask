@@ -69,7 +69,7 @@ test("a new student: the home screen asks her to join, joining takes four answer
   assert.equal(before.student.name, "Dana Mizrahi");
   assert.deepEqual(before.parts.map((p) => [p.part, p.points, p.sessions, p.answers, p.level]), [["A", 25, 0, 0, null], ["B", 25, 0, 0, null], ["C", 50, 0, 0, null]]);
   assert.equal(before.goal, null, "no goal is shown before there is anything to base one on");
-  assert.equal(w.store.count("eu_students"), 0, "looking at the home screen creates nothing");
+  assert.equal(await w.store.count("eu_students"), 0, "looking at the home screen creates nothing");
 
   const joined = await go(w, PEOPLE.dana, "student.onboard", { grade: 11, unit_level: 4, ui_language: "he", class_code: "ZZZZ-9999", notice_read: true });
   assert.equal(joined.class_joined, false);
@@ -345,7 +345,7 @@ test("the built-in bank installs once, follows the code while untouched, and nev
   assert.deepEqual(await builtinStatus(w.store), { available: BUILTIN_QUESTION_SETS.length, installed: 0, outdated: 0 });
   assert.deepEqual(await installBuiltinContent(w.store), { installed: BUILTIN_QUESTION_SETS.length, updated: 0 });
   assert.deepEqual(await installBuiltinContent(w.store), { installed: 0, updated: 0 });
-  assert.equal(w.store.count("eu_question_sets"), BUILTIN_QUESTION_SETS.length);
+  assert.equal(await w.store.count("eu_question_sets"), BUILTIN_QUESTION_SETS.length);
 
   // A student of either level has Part A and Part B to practise at once, and no simulation before a person approves content.
   const home = await go(w, PEOPLE.noa, "student.home", {});

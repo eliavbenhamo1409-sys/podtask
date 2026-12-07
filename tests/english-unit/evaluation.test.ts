@@ -21,7 +21,7 @@ import {
   type ResponseKey,
   type SessionMode,
 } from "../../supabase/functions/_shared/english-unit/index.ts";
-import { MemoryEuStore } from "../../supabase/functions/_shared/english-unit/memory-store.ts";
+import { worldStore, type WorldStore } from "../../supabase/functions/_shared/english-unit/testing/world.ts";
 import {
   draft,
   scriptedAssessor,
@@ -56,13 +56,13 @@ const GOOD: AssessorScript = {
 };
 
 interface World {
-  store: MemoryEuStore;
+  store: WorldStore;
   files: Map<string, Uint8Array>;
   session: EuSessionRow;
 }
 
 async function world(mode: SessionMode, level: 4 | 5 = 4): Promise<World> {
-  const store = new MemoryEuStore();
+  const store = await worldStore();
   const session: EuSessionRow = {
     id: store.newId(),
     student_id: STUDENT,
@@ -87,7 +87,7 @@ async function addSet(w: World, part: "A" | "B" | "C", over: Partial<EuQuestionS
   const now = w.store.now();
   return await w.store.insert("eu_question_sets", {
     id: w.store.newId(),
-    key: `${part.toLowerCase()}.test.${w.store.count("eu_question_sets") + 1}`,
+    key: `${part.toLowerCase()}.test.${await w.store.count("eu_question_sets") + 1}`,
     part,
     set_no: null,
     video_id: null,
@@ -124,6 +124,8 @@ async function addResponse(
   const id = w.store.newId();
   const path = `responses/${STUDENT}/${w.session.id}/${id}/1.wav`;
   if (recording) w.files.set(path, recording);
+  // Another answer to the same part of the session is its next attempt (one attempt per number, as the database requires).
+  const attempt = (await w.store.find("eu_responses", { where: { session_id: w.session.id, response_key: key } })).length + 1;
   return await w.store.insert("eu_responses", {
     id,
     session_id: w.session.id,
@@ -131,7 +133,7 @@ async function addResponse(
     response_key: key,
     question_set_id: set.id,
     content_version: set.content_version,
-    attempt: 1,
+    attempt,
     files: recording ? [{ path, mime: "audio/wav", bytes: recording.byteLength, duration_ms: 0 }] : [],
     signal: null,
     assistance: { level: "independent", events: [] },
@@ -237,7 +239,7 @@ test("slice: store -> evaluation -> engine -> result view, and the same input is
   assert.equal(again.status, "evaluated");
   assert.equal((again as { reused: boolean }).reused, true);
   assert.deepEqual(d.assessor.calls, before);
-  assert.equal(w.store.count("eu_evaluations"), 1);
+  assert.equal(await w.store.count("eu_evaluations"), 1);
 
   const responses = await w.store.find("eu_responses", { where: { session_id: w.session.id } });
   const approval = await contentApproval(w.store, responses);

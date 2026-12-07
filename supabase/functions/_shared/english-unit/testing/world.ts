@@ -11,7 +11,8 @@ import { CONSENT_NOTICE_VERSION } from "../consent.ts";
 import { MemoryEuStore, type MemoryStoreOptions } from "../memory-store.ts";
 import { memoryServices, NO_HOOKS, type MemoryServices } from "../memory-services.ts";
 import type { EuHooks, EuServices } from "../services.ts";
-import type { ConsentBasis, EuClassRow, EuQuestionSetRow, EuStudentRow, EuVideoRow, ReviewStatus } from "../tables.ts";
+import type { EuStore } from "../store.ts";
+import type { ConsentBasis, EuActor, EuClassRow, EuQuestionSetRow, EuStudentRow, EuTable, EuVideoRow, ReviewStatus } from "../tables.ts";
 import type { UnitLevel } from "../types.ts";
 import type { DispatchContext } from "../api/registry.ts";
 
@@ -39,8 +40,35 @@ export const PEOPLE = {
   admin: "cccccccc-0000-4000-a000-000000000002",
 } as const;
 
+/**
+ * What a test needs of a store besides the contract: the people it knows
+ * (`actor`), a clock to move and to read without moving, row counts. The
+ * in-memory store has all of it; the SQL run of the suites gives the same
+ * over Postgres (tests/english-unit/sql-harness.ts).
+ */
+export interface WorldStore extends EuStore {
+  setActor(actor: EuActor): void;
+  advance(ms: number): void;
+  /** The time `now()` would return, without moving the clock. */
+  peek(): string;
+  count(table: EuTable): number | Promise<number>;
+}
+
+type StoreFactory = (options?: MemoryStoreOptions) => Promise<WorldStore>;
+let storeFactory: StoreFactory | null = null;
+
+/** The store every world gets from now on (null: the in-memory store). Only the SQL run of the suites sets it. */
+export function useWorldStore(factory: StoreFactory | null): void {
+  storeFactory = factory;
+}
+
+/** A new, empty store of the kind the suites run on. */
+export async function worldStore(options?: MemoryStoreOptions): Promise<WorldStore> {
+  return storeFactory ? await storeFactory(options) : new MemoryEuStore(options);
+}
+
 export interface TestWorld {
-  store: MemoryEuStore;
+  store: WorldStore;
   services: MemoryServices;
   hooks: EuHooks;
   /** The dispatch context of a signed-in user (or of nobody). */
@@ -60,7 +88,7 @@ export interface WorldOptions {
 }
 
 export async function makeWorld(options: WorldOptions = {}): Promise<TestWorld> {
-  const store = new MemoryEuStore(options.store);
+  const store = await worldStore(options.store);
   const services = memoryServices({ clock: () => Date.parse(store.peek()), ...options.services });
   const hooks = options.hooks ?? NO_HOOKS;
 
@@ -93,7 +121,7 @@ export async function makeWorld(options: WorldOptions = {}): Promise<TestWorld> 
   return { store, services, hooks, as: (userId) => ({ store, services, hooks, userId }), classes };
 }
 
-export async function addClass(store: MemoryEuStore, teacherId: string, institutionId: string, name: string, level: UnitLevel): Promise<EuClassRow> {
+export async function addClass(store: EuStore, teacherId: string, institutionId: string, name: string, level: UnitLevel): Promise<EuClassRow> {
   const now = store.now();
   return await store.insert("eu_classes", {
     id: store.newId(),
@@ -110,7 +138,7 @@ export async function addClass(store: MemoryEuStore, teacherId: string, institut
 }
 
 export async function addStudent(
-  store: MemoryEuStore,
+  store: EuStore,
   userId: string,
   options: { level: UnitLevel; institution: string | null; notice?: boolean; ai: ConsentBasis | null; recordedBy: string | null },
 ): Promise<EuStudentRow> {
@@ -156,15 +184,25 @@ export async function addStudent(
   return row;
 }
 
-export async function addMember(store: MemoryEuStore, classId: string, studentId: string): Promise<void> {
+export async function addMember(store: EuStore, classId: string, studentId: string): Promise<void> {
   await store.insert("eu_class_members", { id: store.newId(), class_id: classId, student_id: studentId, status: "active", joined_at: store.now(), removed_at: null });
 }
 
 /* ------------------------------ content ------------------------------ */
 
-export function fixtureSet(store: MemoryEuStore, part: "A" | "B" | "C", over: Partial<EuQuestionSetRow> = {}): EuQuestionSetRow {
+/** Fixtures made for each store so far, to number them (keys are unique per store). */
+const made = new WeakMap<EuStore, { sets: number; videos: number }>();
+
+function nextFixture(store: EuStore, kind: "sets" | "videos"): number {
+  const counts = made.get(store) ?? { sets: 0, videos: 0 };
+  counts[kind] += 1;
+  made.set(store, counts);
+  return counts[kind];
+}
+
+export function fixtureSet(store: EuStore, part: "A" | "B" | "C", over: Partial<EuQuestionSetRow> = {}): EuQuestionSetRow {
   const now = "2026-12-07T00:00:00.000Z";
-  const n = store.count("eu_question_sets") + 1;
+  const n = nextFixture(store, "sets");
   return {
     id: store.newId(),
     key: `${part.toLowerCase()}.fixture.${n}`,
@@ -204,11 +242,11 @@ export function fixtureSet(store: MemoryEuStore, part: "A" | "B" | "C", over: Pa
   };
 }
 
-export function fixtureVideo(store: MemoryEuStore, over: Partial<EuVideoRow> = {}): EuVideoRow {
+export function fixtureVideo(store: EuStore, over: Partial<EuVideoRow> = {}): EuVideoRow {
   const now = "2026-12-07T00:00:00.000Z";
   return {
     id: store.newId(),
-    key: `fixture-clip-${store.count("eu_videos") + 1}`,
+    key: `fixture-clip-${nextFixture(store, "videos")}`,
     title: "Fixture clip",
     source_url: "https://www.youtube.com/watch?v=aaaaaaaaaaa",
     provider: "youtube",
@@ -261,7 +299,7 @@ export interface FixtureContent {
  * The strings ANSWER-KEY-, SUPPORT- and CLIP-ANALYSIS- mark what a student
  * view must never carry; the projection tests search for them.
  */
-export async function addContent(store: MemoryEuStore, review: ReviewStatus = "ai_draft"): Promise<FixtureContent> {
+export async function addContent(store: EuStore, review: ReviewStatus = "ai_draft"): Promise<FixtureContent> {
   const status = { review_status: review, reviewed_by: review === "approved" ? PEOPLE.editor : null, reviewed_at: review === "approved" ? "2026-12-07T00:00:00.000Z" : null };
   const partA: EuQuestionSetRow[] = [];
   for (const topic of ["school", "friends", "free-time", "technology"]) partA.push(await store.insert("eu_question_sets", fixtureSet(store, "A", { topic, ...status })));

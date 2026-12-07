@@ -2,14 +2,14 @@
   "name": "podtask-tests",
   "version": "0.1.0",
   "private": true,
-  "description": "Unit + SQL tests for the grading engine, the grading queue, the pedagogical rubric engine, the grounded interview planner and the platform access model. Isolated from the Next.js app: run `npm install` here once, then `npm test`.",
+  "description": "Unit + SQL tests for the grading engine, the grading queue, the pedagogical rubric engine, the grounded interview planner, the platform access model and the English Unit (its engine in memory and on Postgres). Isolated from the Next.js app: run `npm install` here once, then `npm test`.",
   "type": "module",
   "scripts": {
     "test": "node --test --test-concurrency=1 'grading/**/*.test.ts' 'pedagogy/**/*.test.ts' 'grounding/**/*.test.ts' 'english-unit/**/*.test.ts' 'sql/**/*.test.ts'",
     "test:grading": "node --test 'grading/**/*.test.ts'",
     "test:sql": "node --test --test-concurrency=1 'sql/**/*.test.ts'",
     "test:pedagogy": "node --test 'pedagogy/**/*.test.ts' 'grounding/**/*.test.ts'",
-    "test:english-unit": "node --test 'english-unit/**/*.test.ts'",
+    "test:english-unit": "node --test --test-concurrency=1 'english-unit/**/*.test.ts'",
     "check:english-unit": "cd .. && npx tsc -p tests/english-unit/tsconfig.engine.json && npx tsc -p tests/english-unit/tsconfig.json"
   },
   "devDependencies": {

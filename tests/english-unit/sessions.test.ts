@@ -119,7 +119,7 @@ test("practice, Part B: ready, begin, record, submit, and without AI consent the
   assert.deepEqual(ready.help, ["repeat_question", "explain_question", "help", "retry"]);
   assert.equal(ready.clock.limit_seconds, null, "practice has no clock");
   assert.equal(ready.practice_material, true, "content no person approved is shown as practice material");
-  assert.equal(w.store.count("eu_responses"), 0, "a view creates nothing");
+  assert.equal(await w.store.count("eu_responses"), 0, "a view creates nothing");
 
   const begun = await go(w, PEOPLE.noa, "student.session_begin", { session_id });
   const step = answerStep(begun);
@@ -159,7 +159,7 @@ test("practice with AI consent: the answer is scored by the engine and the resul
   assert.deepEqual(await go(w, PEOPLE.noa, "student.evaluate", { response_id: step.response_id }), { status: "evaluated" });
   // Asking again changes nothing: the same input is never evaluated twice.
   assert.deepEqual(await go(w, PEOPLE.noa, "student.evaluate", { response_id: step.response_id }), { status: "evaluated" });
-  assert.equal(w.store.count("eu_evaluations"), 1);
+  assert.equal(await w.store.count("eu_evaluations"), 1);
 
   const results = await go(w, PEOPLE.noa, "student.results_view", { session_id: id });
   const [only] = results.responses;
@@ -207,7 +207,7 @@ test("practice, Part A: two sets on different topics, one choice, another set on
   // The same choice again changes nothing; another one is refused.
   assert.equal(answerStep(await go(w, PEOPLE.noa, "student.set_choose", { session_id, set_id: step.set.set_id })).response_id, step.response_id);
   await refused(go(w, PEOPLE.noa, "student.set_choose", { session_id, set_id: swapped.step.options[0].set_id }), "already_chosen");
-  assert.equal(w.store.count("eu_responses"), 1);
+  assert.equal(await w.store.count("eu_responses"), 1);
 });
 
 test("help in practice is given on request, recorded, and reveals only what was asked for", async () => {
@@ -343,7 +343,7 @@ test("learning is never scored, and its results list no answers", async () => {
   const after = await answer(w, PEOPLE.noa, view, 70);
   assert.deepEqual(after.step, { kind: "finished", results_ready: true });
   assert.deepEqual(await go(w, PEOPLE.noa, "student.evaluate", { response_id: step.response_id }), { status: "skipped" });
-  assert.equal(w.store.count("eu_evaluations"), 0);
+  assert.equal(await w.store.count("eu_evaluations"), 0);
   const results = await go(w, PEOPLE.noa, "student.results_view", { session_id: id });
   assert.deepEqual(results.responses, []);
 });
@@ -670,5 +670,5 @@ test("a transcription service that fails is asked again, a few times, before the
   const second = await go(w, PEOPLE.noa, "student.results_view", { session_id: id });
   assert.equal(second.responses[0].state, "scored");
   assert.equal(second.responses[0].needs_evaluation, false);
-  assert.equal(w.store.count("eu_evaluations"), 2, "the failed run is kept next to the one that worked");
+  assert.equal(await w.store.count("eu_evaluations"), 2, "the failed run is kept next to the one that worked");
 });
