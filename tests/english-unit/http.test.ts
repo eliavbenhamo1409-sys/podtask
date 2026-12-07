@@ -8,7 +8,7 @@
 import { after, test } from "node:test";
 import assert from "node:assert/strict";
 import type { PGlite } from "@electric-sql/pglite";
-import { rejects, signUp } from "../sql/platform-db.ts";
+import { as, rejects, rpc, signUp } from "../sql/platform-db.ts";
 import { closeAll, freshDb } from "./sql-harness.ts";
 import { allowedOrigins, DEFAULT_ORIGINS, handle, MAX_BODY_BYTES, type HandlerDeps } from "../../supabase/functions/_shared/english-unit/http/handle.ts";
 import { serviceRoleExecutor, type PgClient } from "../../supabase/functions/_shared/english-unit/http/pg-executor.ts";
@@ -17,6 +17,8 @@ import { SqlEuStore } from "../../supabase/functions/_shared/english-unit/sql-st
 import { EU_HOOKS, EU_REGISTRY } from "../../supabase/functions/_shared/english-unit/api/actions.ts";
 import { memoryServices } from "../../supabase/functions/_shared/english-unit/memory-services.ts";
 import type { EuStore } from "../../supabase/functions/_shared/english-unit/store.ts";
+import { synthRecording } from "../../supabase/functions/_shared/english-unit/evaluation/mock-provider.ts";
+import { addContent } from "../../supabase/functions/_shared/english-unit/testing/world.ts";
 
 after(closeAll);
 
@@ -201,6 +203,65 @@ test("a signed-in student goes through the door to the database as the service r
 
   assert.deepEqual(await answer(await handle(post({ action: "student.home" }, as("token-guest")), deps)), [403, { error: "forbidden" }]);
   assert.deepEqual(await answer(await handle(post({ action: "student.onboard", input: { grade: 9, unit_level: 5, ui_language: "he" } }, as("token-noa")), deps)), [422, { error: "grade_not_allowed" }]);
+});
+
+test("a teacher through the door: a class, its code, the school's consent, and a decision on an answer, all as the service role", async () => {
+  const { db, deps, tokens } = await door();
+  const services = deps.services as ReturnType<typeof memoryServices>;
+  const admin = await signUp(db, { name: "Platform Admin" });
+  await rpc(db, "admin_bootstrap_super_admin", { p_email: admin.email });
+  const tamar = await signUp(db, { name: "Tamar Golan", requestedRole: "lecturer" });
+  await as(db, admin, () => rpc(db, "admin_set_lecturer_approval", { p_user_id: tamar.id, p_decision: "approved" }), { aal: "aal2" });
+  const noa = await signUp(db, { name: "Noa Levi" });
+  tokens.set("token-tamar", tamar.id);
+  tokens.set("token-noa", noa.id);
+  await addContent(deps.store());
+
+  const call = async (token: string, action: string, input: unknown = {}): Promise<any> => {
+    const [status, body] = await answer(await handle(post({ action, input }, { authorization: `Bearer ${token}` }), deps));
+    assert.equal(status, 200, `${action}: ${JSON.stringify(body)}`);
+    return (body as { data: unknown }).data;
+  };
+
+  const made = await call("token-tamar", "teacher.class_create", { name: "Yud-Alef 3", unit_level: 5, grade: 11 });
+  const onboarded = await call("token-noa", "student.onboard", { grade: 11, unit_level: 5, ui_language: "he", notice_read: true, class_code: made.join_code });
+  assert.equal(onboarded.class_joined, true);
+  assert.deepEqual(await call("token-tamar", "teacher.consent_record", { class_id: made.class_id, student_ids: [noa.id], reference: "Forms signed 1.9.2026" }), { recorded: 1 });
+
+  // Noa answers Part B. The unit has no providers configured, so the answer waits for her teacher.
+  const { session_id } = await call("token-noa", "student.session_start", { kind: "part", mode: "practice", part: "B" });
+  const begun = await call("token-noa", "student.session_begin", { session_id });
+  const responseId = begun.step.response_id;
+  const started = await call("token-noa", "student.recording_start", { response_id: responseId });
+  const bytes = synthRecording({ seconds: 70, speech: [[1, 69]] });
+  assert.equal(services.recordings.fulfil(started.upload.url.split("/").pop() ?? "", bytes), true);
+  await call("token-noa", "student.recording_commit", { response_id: responseId, path: started.upload.path, bytes: bytes.byteLength, duration_ms: 70_000, signal: { peak_dbfs: -10, rms_dbfs: -22, clipping_ratio: 0 } });
+  await call("token-noa", "student.answer_submit", { response_id: responseId, reason: "done" });
+  assert.deepEqual(await call("token-noa", "student.evaluate", { response_id: responseId }), { status: "evaluated" });
+
+  const queue = await call("token-tamar", "teacher.review_queue");
+  assert.deepEqual(queue.items.map((item: { response_id: string; reasons: string[] }) => [item.response_id, item.reasons]), [[responseId, ["needs_review"]]]);
+  const view = await call("token-tamar", "teacher.response_view", { response_id: responseId });
+  const decided = await call("token-tamar", "teacher.review_decide", {
+    response_id: responseId,
+    evaluation_id: view.evaluation.id,
+    decision: "assessed",
+    criteria: { topic_development: 80, delivery: 75, vocabulary: 70, language: 70 },
+    facts: { questions_answered: 2 },
+  });
+  assert.deepEqual([decided.in_force.source, decided.in_force.reviewed], ["teacher", true]);
+
+  const logged = (await db.query<{ action: string; actor_role: string }>("select action, actor_role from public.eu_audit_log order by seq")).rows;
+  assert.deepEqual(logged.map((row) => `${row.actor_role}:${row.action}`), [
+    "teacher:class.create",
+    "student:class.member_add",
+    "teacher:consent.record",
+    "teacher:recording.access",
+    "teacher:review.decide",
+  ]);
+  assert.equal((await db.query("select 1 from public.eu_reviews")).rows.length, 1);
+  // Noa is no teacher: the door says so.
+  assert.deepEqual(await answer(await handle(post({ action: "teacher.review_queue", input: {} }, { authorization: "Bearer token-noa" }), deps)), [403, { error: "forbidden" }]);
 });
 
 test("when something breaks on the server's side, the wire says only a code and the report names only the action", async () => {

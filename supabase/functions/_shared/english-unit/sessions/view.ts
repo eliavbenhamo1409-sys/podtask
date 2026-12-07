@@ -181,6 +181,15 @@ export function mayShowPrompt(set: Pick<EuQuestionSetRow, "bank">, mode: Session
 /** A set as a student sees it: the lead-in and the two questions, field by field. */
 export function promptView(set: EuQuestionSetRow, mode: SessionMode): SetPromptView {
   if (!mayShowPrompt(set, mode)) throw conflict("content_withdrawn");
+  return setFields(set);
+}
+
+/**
+ * The lead-in and the two questions of a set, field by field, whatever its
+ * bank. Students get it only through `promptView`; a teacher gets it for
+ * the set her student answered, which she needs in order to grade.
+ */
+export function setFields(set: EuQuestionSetRow): SetPromptView {
   return {
     set_id: set.id,
     intro: set.intro,

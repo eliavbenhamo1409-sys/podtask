@@ -69,6 +69,20 @@ export async function loadConsent(store: EuStore, studentId: string): Promise<Co
   return consentState(await store.find("eu_consents", { where: { student_id: studentId } }));
 }
 
+/**
+ * Whether the school may record AI consent for a student now, from all of
+ * her consent rows. The school never turns a "no" into a "yes": a
+ * withdrawal by the student or by a guardian stands until a guardian says
+ * yes through a new link. Only the school's own withdrawal can be undone by
+ * the school. A "yes" already in force needs nothing more.
+ */
+export function schoolMayRecordAi(rows: readonly EuConsentRow[]): boolean {
+  const ai = latest(rows, "ai_processing");
+  if (ai === null) return true;
+  if (ai.decision === "withdrawn") return ai.basis === "school";
+  return !CONSENT_POLICY.aiProcessingBases.includes(ai.basis);
+}
+
 /** A recording may be made. */
 export function mayRecord(state: ConsentState): boolean {
   return state.notice;

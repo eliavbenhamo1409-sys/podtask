@@ -1,7 +1,7 @@
 /**
  * The review queue: which answers wait for a teacher, and why.
  *
- * Three reasons, as codes:
+ * Four reasons, as codes:
  *   needs_review                  no score stands behind the answer yet: a
  *                                 fact was missing, two evaluations disagreed,
  *                                 a zero was only proposed, no automatic
@@ -11,6 +11,10 @@
  *                                 force since she asked
  *   simulation_awaiting_approval  an answer of a completed simulation has a
  *                                 score in force that no teacher has looked at
+ *   not_evaluated                 the answer was submitted and its assessment
+ *                                 is not on its way: nobody asked for it, or
+ *                                 the run died (`evaluationStalled`); the
+ *                                 teacher starts it (`teacher.evaluation_rerun`)
  *
  * A scored practice answer with nothing flagged is not in the queue: practice
  * does not wait for anyone.
@@ -19,9 +23,10 @@
  * in its session), the same attempt the results show.
  */
 import type { EuStore } from "../store.ts";
-import type { EuResponseRow, EuReviewRow, EuSessionRow } from "../tables.ts";
+import type { EuResponseRow, EuReviewRow, EuSessionRow, IsoTime } from "../tables.ts";
+import { evaluationStalled } from "../usecases/evaluation.ts";
 
-export const QUEUE_REASONS = ["needs_review", "student_requested", "simulation_awaiting_approval"] as const;
+export const QUEUE_REASONS = ["needs_review", "student_requested", "simulation_awaiting_approval", "not_evaluated"] as const;
 export type QueueReason = (typeof QUEUE_REASONS)[number];
 
 /** The most items one call of the queue returns (newest first). */
@@ -34,7 +39,7 @@ export interface QueueEntry {
 }
 
 /** Why one response waits for a teacher. Empty means it does not. `reviews` may hold reviews of other responses. */
-export function queueReasons(response: EuResponseRow, session: Pick<EuSessionRow, "kind" | "status">, reviews: readonly EuReviewRow[]): QueueReason[] {
+export function queueReasons(response: EuResponseRow, session: Pick<EuSessionRow, "kind" | "status" | "mode">, reviews: readonly EuReviewRow[], now: IsoTime): QueueReason[] {
   // A review speaks about one evaluation. Reviews of an earlier evaluation say nothing about the one in force.
   const onCurrent = reviews.filter((review) => review.response_id === response.id && review.evaluation_id === response.current_evaluation_id);
   const reasons: QueueReason[] = [];
@@ -43,6 +48,7 @@ export function queueReasons(response: EuResponseRow, session: Pick<EuSessionRow
   if (asked && !onCurrent.some((review) => review.created_at >= asked.at)) reasons.push("student_requested");
   const scoreInForce = response.status === "evaluated" && response.current_evaluation_id !== null;
   if (session.kind === "simulation" && session.status === "completed" && scoreInForce && onCurrent.length === 0) reasons.push("simulation_awaiting_approval");
+  if (evaluationStalled(response, session, now)) reasons.push("not_evaluated");
   return reasons;
 }
 
@@ -66,7 +72,7 @@ function waitingSince(entry: QueueEntry): string {
  * newest first. The caller decides whose students these are (the scope
  * rule lives in `api/scope.ts`) and how many items it shows.
  */
-export async function loadReviewQueue(store: EuStore, studentIds: readonly string[]): Promise<QueueEntry[]> {
+export async function loadReviewQueue(store: EuStore, studentIds: readonly string[], now: IsoTime): Promise<QueueEntry[]> {
   if (studentIds.length === 0) return [];
   const students = { column: "student_id", values: studentIds } as const;
   const responses = latestAttempts(await store.find("eu_responses", { anyOf: students }));
@@ -74,7 +80,12 @@ export async function loadReviewQueue(store: EuStore, studentIds: readonly strin
   const sessions = new Map<string, EuSessionRow>(simulations.map((session) => [session.id, session]));
 
   const candidates = responses.filter(
-    (response) => response.status === "needs_review" || response.review_requested !== null || (response.status === "evaluated" && sessions.has(response.session_id)),
+    (response) =>
+      response.status === "needs_review" ||
+      response.status === "submitted" ||
+      response.status === "evaluating" ||
+      response.review_requested !== null ||
+      (response.status === "evaluated" && sessions.has(response.session_id)),
   );
   if (candidates.length === 0) return [];
 
@@ -88,7 +99,7 @@ export async function loadReviewQueue(store: EuStore, studentIds: readonly strin
   for (const response of candidates) {
     const session = sessions.get(response.session_id);
     if (!session) continue;
-    const reasons = queueReasons(response, session, reviews);
+    const reasons = queueReasons(response, session, reviews, now);
     if (reasons.length > 0) entries.push({ response, session, reasons });
   }
   entries.sort((a, b) => {

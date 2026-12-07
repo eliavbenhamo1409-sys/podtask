@@ -1,12 +1,13 @@
 /**
  * The in-memory `EuStore`: the same contract as the database, in a Map.
  * Used by the Node tests and by the local development gate (never in a
- * production build). It mirrors the two database behaviours the use cases
- * rely on: append-only tables refuse updates, and a conditional update is
- * atomic.
+ * production build). It mirrors the database behaviours the use cases rely
+ * on: append-only tables refuse updates, a conditional update is atomic,
+ * and the unique rules of the migration refuse the same rows
+ * (`EU_UNIQUE_RULES`).
  */
 import type { EuStore, FindOptions } from "./store.ts";
-import { EU_APPEND_ONLY, EU_PRIMARY_KEYS, EU_STUDENT_COLUMNS, type EuActor, type EuTable, type EuTables } from "./tables.ts";
+import { EU_APPEND_ONLY, EU_PRIMARY_KEYS, EU_STUDENT_COLUMNS, EU_UNIQUE_RULES, type EuActor, type EuTable, type EuTables } from "./tables.ts";
 
 export interface MemoryStoreOptions {
   /** Start of the clock, ISO. Each `now()` call advances it by `tickMs`. */
@@ -34,6 +35,23 @@ function sameValue(a: unknown, b: unknown): boolean {
   const y = b as Record<string, unknown>;
   const keys = Object.keys(x);
   return keys.length === Object.keys(y).length && keys.every((key) => Object.hasOwn(y, key) && sameValue(x[key], y[key]));
+}
+
+type Row = Record<string, unknown>;
+
+/** Refuses a row that would break a unique rule of its table against any other row. */
+function checkUnique(table: EuTable, rows: ReadonlyMap<string, unknown>, key: string, row: Row): void {
+  for (const rule of EU_UNIQUE_RULES) {
+    if (rule.table !== table) continue;
+    if (rule.where && row[rule.where.column] !== rule.where.equals) continue;
+    if (rule.columns.some((column) => row[column] === null || row[column] === undefined)) continue;
+    for (const [otherKey, value] of rows) {
+      if (otherKey === key) continue;
+      const other = value as Row;
+      if (rule.where && other[rule.where.column] !== rule.where.equals) continue;
+      if (rule.columns.every((column) => sameValue(other[column], row[column]))) throw new Error(`${table}: duplicate ${rule.name}`);
+    }
+  }
 }
 
 export class MemoryEuStore implements EuStore {
@@ -109,6 +127,7 @@ export class MemoryEuStore implements EuStore {
     const key = this.keyOf(table, row);
     const rows = this.table(table);
     if (rows.has(key)) throw new Error(`${table}: duplicate key ${key}`);
+    checkUnique(table, rows, key, row as unknown as Row);
     rows.set(key, structuredClone(row));
     return structuredClone(row);
   }
@@ -132,6 +151,7 @@ export class MemoryEuStore implements EuStore {
       if (!matches) return null;
     }
     const next = { ...current, ...structuredClone(patch) } as EuTables[T];
+    checkUnique(table, rows, id, next as unknown as Row);
     rows.set(id, next);
     return structuredClone(next);
   }

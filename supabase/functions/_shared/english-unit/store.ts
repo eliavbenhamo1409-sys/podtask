@@ -77,3 +77,14 @@ export function conflict(code: string): EuError {
 export function invalid(code: string): EuError {
   return new EuError(code, 422);
 }
+
+/**
+ * The unique rule a failed write broke, by name (`EU_UNIQUE_RULES`), or
+ * null for any other error. Both stores word it the same way:
+ * "<table>: duplicate <rule>".
+ */
+export function brokenUniqueRule(error: unknown): string | null {
+  if (!(error instanceof Error)) return null;
+  const found = /: duplicate ([a-z_]+)$/.exec(error.message);
+  return found && found[1] !== "key" ? found[1] : null;
+}

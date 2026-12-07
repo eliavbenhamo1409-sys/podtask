@@ -709,6 +709,8 @@ export const AUDIT_ACTIONS = [
   "content.install",
   "evaluation.rerun",
   "review.request",
+  "class.update",
+  "class.code_reset",
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 
@@ -805,3 +807,20 @@ export const EU_STUDENT_COLUMNS: Partial<Record<EuTable, string>> = {
 
 /** Tables whose rows are never updated or deleted once written. */
 export const EU_APPEND_ONLY: readonly EuTable[] = ["eu_evaluations", "eu_reviews", "eu_audit_log", "eu_skill_evidence", "eu_voice_metrics", "eu_consents"];
+
+/**
+ * The unique rules besides each primary key, exactly as the migration
+ * declares them (`sql-store.test.ts` compares the two). Two rows break a
+ * rule when both pass its `where` and every column holds the same non-null
+ * value; a null never equals anything, as in Postgres. The in-memory store
+ * enforces the same rules, so both stores refuse the same rows.
+ */
+export const EU_UNIQUE_RULES: ReadonlyArray<{ name: string; table: EuTable; columns: readonly string[]; where?: { column: string; equals: string } }> = [
+  { name: "eu_question_sets_key_version", table: "eu_question_sets", columns: ["key", "content_version"] },
+  { name: "eu_videos_key_version", table: "eu_videos", columns: ["key", "content_version"] },
+  { name: "eu_responses_slot_attempt", table: "eu_responses", columns: ["session_id", "response_key", "attempt"] },
+  { name: "eu_evaluations_response_run", table: "eu_evaluations", columns: ["response_id", "run"] },
+  { name: "eu_class_members_active", table: "eu_class_members", columns: ["class_id", "student_id"], where: { column: "status", equals: "active" } },
+  { name: "eu_classes_join_code", table: "eu_classes", columns: ["join_code_hash"] },
+  { name: "eu_guardian_links_token", table: "eu_guardian_links", columns: ["token_hash"] },
+];

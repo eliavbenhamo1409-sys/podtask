@@ -15,7 +15,7 @@
  * of a removed student all fall out of `teacherStudent`.
  */
 import { EuError, forbidden, invalid, notFound } from "../store.ts";
-import type { EuActor, EuClassRow, EuResponseRow, EuSessionRow, EuStudentRow } from "../tables.ts";
+import type { EuActor, EuClassMemberRow, EuClassRow, EuResponseRow, EuSessionRow, EuStudentRow } from "../tables.ts";
 import type { ActionContext } from "./registry.ts";
 
 /** The signed-in caller of a non-public action. */
@@ -62,9 +62,67 @@ export async function teacherClass(ctx: ActionContext, classId: string): Promise
   return found;
 }
 
+/**
+ * Students of one active class the caller teaches, each an active member of
+ * it and of its school: `teacherStudent`'s rule within that class. Every id
+ * is checked before the caller writes anything; any id that fails is
+ * answered like one that does not exist.
+ */
+export async function teacherClassStudents(ctx: ActionContext, klass: EuClassRow, studentIds: readonly string[]): Promise<EuStudentRow[]> {
+  if (klass.teacher_id !== actorOf(ctx).userId || klass.status !== "active") throw notFound("class_not_found");
+  if (studentIds.length === 0) return [];
+  const members = await ctx.store.find("eu_class_members", { where: { class_id: klass.id, status: "active" } });
+  const inClass = new Set(members.map((member) => member.student_id));
+  const rows = await ctx.store.find("eu_students", { anyOf: { column: "user_id", values: [...new Set(studentIds)] } });
+  const byId = new Map(rows.map((row) => [row.user_id, row]));
+  return studentIds.map((id) => {
+    const student = byId.get(id);
+    if (!student || !inClass.has(id) || student.institution_id !== klass.institution_id) throw notFound("student_not_found");
+    return student;
+  });
+}
+
 /** The active classes the caller teaches. */
 export async function teacherClasses(ctx: ActionContext): Promise<EuClassRow[]> {
   return await ctx.store.find("eu_classes", { where: { teacher_id: actorOf(ctx).userId, status: "active" }, orderBy: "created_at" });
+}
+
+/** A student the caller teaches, with the class she is taught in. */
+export interface RosterEntry {
+  student: EuStudentRow;
+  class: EuClassRow;
+  membership: EuClassMemberRow;
+}
+
+export interface Roster {
+  /** The caller's active classes, oldest first. */
+  classes: EuClassRow[];
+  /** By student id. */
+  students: Map<string, RosterEntry>;
+}
+
+/**
+ * Everyone the caller teaches now, by the same rule as `teacherStudent`: an
+ * active member of one of the caller's active classes, of the same school
+ * as that class. For actions over all of a teacher's students (her queue,
+ * her home); naming it is the scope check.
+ */
+export async function teacherRoster(ctx: ActionContext): Promise<Roster> {
+  const classes = await teacherClasses(ctx);
+  const students = new Map<string, RosterEntry>();
+  if (classes.length === 0) return { classes, students };
+  const memberships = await ctx.store.find("eu_class_members", { where: { status: "active" }, anyOf: { column: "class_id", values: classes.map((c) => c.id) }, orderBy: "joined_at" });
+  if (memberships.length === 0) return { classes, students };
+  const rows = await ctx.store.find("eu_students", { anyOf: { column: "user_id", values: [...new Set(memberships.map((m) => m.student_id))] } });
+  const byId = new Map(rows.map((row) => [row.user_id, row]));
+  for (const klass of classes) {
+    for (const membership of memberships) {
+      if (membership.class_id !== klass.id || students.has(membership.student_id)) continue;
+      const student = byId.get(membership.student_id);
+      if (student && student.institution_id === klass.institution_id) students.set(student.user_id, { student, class: klass, membership });
+    }
+  }
+  return { classes, students };
 }
 
 /**

@@ -6,12 +6,21 @@
  * times: the response is claimed atomically, an evaluation with the same
  * input hash is reused, and a claim left behind by a worker that died is
  * taken over after `staleClaimMs`. There is no queue to operate.
+ *
+ * A teacher's decision on the evaluation in force (approved, adjusted,
+ * assessed) stands until a teacher asks for a new run (`force`). An
+ * ordinary call never replaces it, whatever changed since: consent that
+ * arrived later, a configured provider, a new prompt version, a service
+ * that is back after an outage. A decision to send the evaluation back
+ * (`returned`) does not stand in the way: that answer waits for a new run.
  */
 import { evaluateResponse, evaluationInputHash, type EvaluationOutcome } from "../evaluation/pipeline.ts";
 import type { EvaluationDeps, EvaluationRequest, SetForEvaluation } from "../evaluation/types.ts";
+import { latestReview } from "../results.ts";
 import { getRubric } from "../rubric-registry.ts";
 import { notFound, type EuStore } from "../store.ts";
-import type { EuEvaluationRow, EuResponseRow, EuSessionRow } from "../tables.ts";
+import { modePolicy } from "../modes.ts";
+import type { EuEvaluationRow, EuResponseRow, EuReviewRow, EuSessionRow, IsoTime } from "../tables.ts";
 
 export const EVALUATION_CLAIM_STALE_MS = 5 * 60 * 1000;
 
@@ -27,6 +36,24 @@ export const EVALUATION_AUTOMATIC_RUNS = 3;
 
 export function isTransientOutcome(evaluation: Pick<EuEvaluationRow, "review_flags">): boolean {
   return evaluation.review_flags.some((flag) => (TRANSIENT_EVALUATION_FLAGS as readonly string[]).includes(flag));
+}
+
+/**
+ * A submitted answer of an assessed mode whose assessment is not on its way:
+ * none ever ran (nobody asked: the student left before her results page
+ * did), or the run that claimed it died. Either way, after
+ * `EVALUATION_CLAIM_STALE_MS` only a new call starts it.
+ */
+export function evaluationStalled(
+  response: Pick<EuResponseRow, "status" | "current_evaluation_id" | "submitted_at" | "claimed_at" | "created_at">,
+  session: Pick<EuSessionRow, "mode">,
+  now: IsoTime,
+): boolean {
+  if (!modePolicy(session.mode).assessed) return false;
+  const age = (at: IsoTime | null) => (at === null ? Number.POSITIVE_INFINITY : Date.parse(now) - Date.parse(at));
+  if (response.status === "submitted" && response.current_evaluation_id === null) return age(response.submitted_at ?? response.created_at) >= EVALUATION_CLAIM_STALE_MS;
+  if (response.status === "evaluating") return age(response.claimed_at) >= EVALUATION_CLAIM_STALE_MS;
+  return false;
 }
 
 /** An ordinary call would run this response's evaluation again (a service failed last time and runs are left). */
@@ -51,6 +78,16 @@ function responseStatusFor(outcome: Pick<EvaluationOutcome, "score">): EuRespons
     case "not_assessed":
       return "not_assessed";
   }
+}
+
+/**
+ * The teacher's decision that stands on an evaluation: the response's latest
+ * review (`latestReview`, the rule the results use), when it speaks about
+ * this evaluation and did not send it back.
+ */
+export function standingDecision(reviews: readonly EuReviewRow[], responseId: string, evaluationId: string): EuReviewRow | null {
+  const latest = latestReview(reviews, responseId);
+  return latest && latest.evaluation_id === evaluationId && latest.decision !== "returned" ? latest : null;
 }
 
 /** Builds what the evaluator may know about the question. Never includes the student or the session's history. */
@@ -85,6 +122,14 @@ export async function evaluateStoredResponse(
   if (session.mode === "learning") return { status: "skipped", reason: "learning_is_never_scored" };
   if (response.status === "open") return { status: "skipped", reason: "not_submitted" };
 
+  // A teacher decided on the evaluation in force: only a run she asks for replaces it. (While a run is
+  // under way the claim decides; a run a teacher asked for and that died is taken over and finished.)
+  if (!options.force && response.current_evaluation_id !== null && response.status !== "evaluating") {
+    const current = await store.get("eu_evaluations", response.current_evaluation_id);
+    const reviews = current ? await store.find("eu_reviews", { where: { response_id: response.id } }) : [];
+    if (current && standingDecision(reviews, response.id, current.id)) return { status: "evaluated", evaluation: current, reused: true };
+  }
+
   const rubric = getRubric(session.rubric_id);
   const set = await loadSetForEvaluation(store, session, response);
   const request: EvaluationRequest = {
@@ -99,20 +144,30 @@ export async function evaluateStoredResponse(
   // The same input was already evaluated: reuse its LATEST run (a re-run is `force`, and its result
   // stays in force afterwards). A run that only says a service failed is not an evaluation to reuse.
   const same = [...earlier].reverse().find((e) => e.input_hash === hash);
+  const now = store.now();
+  const stale = options.staleClaimMs ?? EVALUATION_CLAIM_STALE_MS;
+  const claimAge = response.claimed_at ? Date.parse(now) - Date.parse(response.claimed_at) : Number.POSITIVE_INFINITY;
   if (same && !options.force && !evaluationRetryable(same, earlier.length)) {
-    if (response.current_evaluation_id !== same.id || response.status === "submitted") {
+    if (response.status === "evaluating") {
+      // A run is under way (a re-run someone asked for): its result is the one to wait for.
+      if (claimAge < stale) return { status: "busy" };
+      // A run that died left its claim behind: release it, unless someone took it over meanwhile.
+      await store.update(
+        "eu_responses",
+        response.id,
+        { current_evaluation_id: same.id, status: responseStatusFor(same), claimed_at: null },
+        { status: "evaluating", claimed_at: response.claimed_at },
+      );
+    } else if (response.current_evaluation_id !== same.id || response.status === "submitted") {
       await store.update("eu_responses", response.id, { current_evaluation_id: same.id, status: responseStatusFor(same), claimed_at: null });
     }
     return { status: "evaluated", evaluation: same, reused: true };
   }
 
   // Claim the response. A fresh claim by someone else means busy; a stale one is taken over.
-  const now = store.now();
   let claimed: EuResponseRow | null = null;
   if (response.status === "evaluating") {
-    const stale = options.staleClaimMs ?? EVALUATION_CLAIM_STALE_MS;
-    const age = response.claimed_at ? Date.parse(now) - Date.parse(response.claimed_at) : Number.POSITIVE_INFINITY;
-    if (age < stale) return { status: "busy" };
+    if (claimAge < stale) return { status: "busy" };
     claimed = await store.update("eu_responses", response.id, { claimed_at: now }, { status: "evaluating", claimed_at: response.claimed_at });
   } else {
     claimed = await store.update("eu_responses", response.id, { status: "evaluating", claimed_at: now }, { status: response.status, claimed_at: response.claimed_at });

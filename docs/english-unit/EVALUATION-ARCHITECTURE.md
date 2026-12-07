@@ -283,10 +283,13 @@ file says that these rules still wait for legal confirmation.
 
 Without providers the stored versions are `prompt: "none"` and no models.
 That gives the evaluation its own input hash: once consent or a provider
-arrives, the next call is a new evaluation and not a reuse of the old one
-(observed).
+arrives, the next call is a new evaluation and not a reuse of the old one,
+unless a teacher has decided on the evaluation in force (section 8, "A
+teacher's decision stands").
 
-`evaluationDepsFor` has no caller and no test yet (section 14).
+`evaluationDepsFor` decides this for the student's own call
+(`student.evaluate`) and for a teacher's (`teacher.evaluation_rerun`, and
+whether `teacher.response_view` offers a new run at all).
 
 ## 8. Idempotency and claims
 
@@ -349,8 +352,31 @@ provider that fails does not throw: it produces a stored `needs_review`
 **Skips.** A learning session (`learning_is_never_scored`) and a response
 that is still open (`not_submitted`).
 
-Section 15, items 2 and 3, describe two ways in which reuse goes wrong
-today.
+**A teacher's decision stands.** When the latest review of the response
+(`latestReview`, the rule the results use) speaks about the evaluation in
+force and did not send it back, an ordinary call returns that evaluation
+and runs nothing, whatever changed since: consent that arrived later, a
+configured provider, a new prompt version, a service that is back after an
+outage. Only a run a teacher asks for (`force`) replaces it, and her
+decision then no longer applies, because it speaks about the evaluation it
+was made on (`teacher.test.ts`).
+
+**Reuse during a claim.** An ordinary call that finds the response claimed
+answers `busy` while the claim is fresh, so that a results page keeps
+waiting for the run under way. A claim older than
+`EVALUATION_CLAIM_STALE_MS` was left by a run that died: if the same input
+was already evaluated, that evaluation is put back in force and the claim
+released; otherwise the claim is taken over.
+
+**Nobody asked.** The results page is what asks for an evaluation. A
+student who leaves before it does leaves her answer `submitted`, with no
+evaluation. After `EVALUATION_CLAIM_STALE_MS` such an answer, and one whose
+run died, is in the teacher's queue as `not_evaluated`
+(`evaluationStalled`), and the teacher starts it with
+`teacher.evaluation_rerun`.
+
+Section 15, items 2 and 3, describe two ways in which reuse went wrong when
+this was first written; see the note there.
 
 ## 9. What the evaluator is never given
 
@@ -423,13 +449,19 @@ hook (`EuHooks`), and a hook that fails must never fail the evaluation.
 Today there is no writer, no check of what a writer returns, and no hook
 other than one that does nothing.
 
-**Review.** The contract: a teacher sees the recording through a
-short-lived signed URL, the transcript, both evaluations and the rubric, and
+**Review.** A teacher sees the recording through a short-lived signed URL,
+the transcript, the evaluation in force with its second pass, the set her
+student answered (from any bank, with its answer key) and the rubric, and
 decides: `approved`, `adjusted` (a reason is required), `assessed` or
 `returned` (a reason is required). She gives criterion grades and facts,
-never a final score. A review is a new row; the evaluation it refers to
-never changes. The result layer is built and tested by inserting review rows
-(E-18, E-21). The actions that would write them are not.
+never a final score: the engine scores them with the rubric's weights and
+the official deductions (`review/decide.ts`). A review is a new row; the
+evaluation it refers to never changes. A decision is refused on an answer of
+a learning session, on an attempt that a later one replaced, and on an
+evaluation that is no longer the one in force. Opening the answer writes
+`recording.access` to the audit log before any URL is signed; the decision
+writes `review.decide`, with the decision and the ids and no grades
+(`usecases/teacher.ts`, `teacher.test.ts`).
 
 ## 12. Review triggers
 
@@ -450,8 +482,16 @@ What sends an answer to a person. The flags are explained one by one in
 | The student asks for a person to look | `EuResponseRow.review_requested` | whatever is in force |
 | A teacher sends an evaluation back | review decision `returned` | no |
 
-Which of these put an answer in the teacher's queue is not written yet:
-`teacher.review_queue` has a contract (`reasons`, as codes) and no handler.
+The teacher's queue (`review/queue.ts`, `teacher.review_queue`) lists the
+attempt that counts of each answer of the students she teaches now, newest
+first, with its reasons as codes:
+
+| Code | When |
+| --- | --- |
+| `needs_review` | no score stands behind the answer: any row above with "no", and a teacher's `returned` |
+| `student_requested` | the student asked, and nobody decided on the evaluation in force since |
+| `simulation_awaiting_approval` | an answer of a completed simulation has a score in force that no teacher has looked at |
+| `not_evaluated` | submitted in an assessed mode, and no assessment is on its way (section 8, "Nobody asked") |
 
 ## 13. Policy constants
 
@@ -521,10 +561,10 @@ to be brought up to date when that work lands.
 | Prompts for the evaluators | Nothing. The prompt versions in the tests are labels. |
 | A run on a recording of a person | Synthetic recordings: a tone where speech should be, faint noise elsewhere. The speech detector has never heard a voice. |
 | A migration for the `eu_*` tables and their row level security, a storage bucket with its policies, and a Supabase `EuStore` | `MemoryEuStore` and `MemoryFileService` |
-| An edge function, and the handlers of `student.evaluate`, `teacher.evaluation_rerun`, `teacher.review_decide`, `teacher.review_queue`, `student.review_request` and `student.results_view` | The action contract (`api/types.ts`), the role table and the dispatcher. The only callers of `evaluateStoredResponse` are tests. `evaluationDepsFor` has no caller and no test. An uncommitted `api/actions.ts` registered one action (`account.whoami`), with hooks that do nothing, when this was written. |
+| ~~An edge function, and the handlers of `student.evaluate`, `teacher.evaluation_rerun`, `teacher.review_decide`, `teacher.review_queue`, `student.review_request` and `student.results_view`~~ | Built since: the `eu` function (not deployed) and all six handlers, tested in memory and on Postgres. |
 | The browser recorder and the use cases that upload a recording, discard or submit an answer and set its `availability` | The action contract (`student.recording_start`, `recording_commit`, `recording_failed`, `answer_discard`, `answer_submit`), the row types and the storage limits. A decision table for `availability` (`sessions/availability.ts`) was being added, uncommitted, when this was written. |
 | Feedback: the writer, the check of what it returns, the hook | The contract. `services.ts` names a `feedback.ts` that is not in the tree. |
-| The teacher's review use case, which would score her grades with the engine and write the review | The row type and the result layer |
+| ~~The teacher's review use case, which would score her grades with the engine and write the review~~ | Built since: `review/decide.ts` and `teacher.review_decide`. |
 | A calibration: anchors, raters, a bench for the English Unit | `CALIBRATION-PROTOCOL.md` |
 
 ## 15. Gaps found in the code

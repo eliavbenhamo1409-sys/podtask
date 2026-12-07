@@ -27,9 +27,11 @@ import {
   EU_APPEND_ONLY,
   EU_PRIMARY_KEYS,
   EU_STUDENT_COLUMNS,
+  EU_UNIQUE_RULES,
   type EuSessionRow,
   type EuTable,
 } from "../../supabase/functions/_shared/english-unit/tables.ts";
+import { brokenUniqueRule } from "../../supabase/functions/_shared/english-unit/store.ts";
 
 after(closeAll);
 
@@ -235,6 +237,95 @@ test("the database refuses what the schema does not allow: closed sets, shapes, 
   await store.insert("eu_class_members", { ...member, id: "eeeeeeee-0000-4000-a000-0000000000f6", status: "removed" } as never);
   // The primary key says so as the in-memory store does.
   await rejects(store.insert("eu_sessions", full.eu_sessions as never), `eu_sessions: duplicate key ${session}`);
+});
+
+test("the unique rules both stores enforce are exactly the migration's unique indexes", async () => {
+  const db = await freshDb();
+  const found = await rows<{ name: string; table: string; columns: string[]; predicate: string | null }>(
+    db,
+    `select c.relname as name, t.relname as "table",
+       array(select a.attname::text from unnest(i.indkey::int2[]) with ordinality k(attnum, n)
+             join pg_attribute a on a.attrelid = i.indrelid and a.attnum = k.attnum order by k.n) as columns,
+       pg_get_expr(i.indpred, i.indrelid) as predicate
+     from pg_index i
+     join pg_class c on c.oid = i.indexrelid
+     join pg_class t on t.oid = i.indrelid
+     join pg_namespace n on n.oid = t.relnamespace
+     where n.nspname = 'public' and t.relname like 'eu\\_%' and i.indisunique and not i.indisprimary
+     order by c.relname`,
+  );
+  const declared = [...EU_UNIQUE_RULES].sort((a, b) => (a.name < b.name ? -1 : 1));
+  assert.deepEqual(
+    found.map((index) => index.name),
+    declared.map((rule) => rule.name),
+  );
+  for (const rule of declared) {
+    const index = found.find((candidate) => candidate.name === rule.name);
+    assert.ok(index);
+    assert.equal(index.table, rule.table, rule.name);
+    assert.deepEqual(index.columns, [...rule.columns], rule.name);
+    // A partial index on "not null" says nothing a null would not: nulls never collide.
+    const allowed = rule.where ? [`(${rule.where.column} = '${rule.where.equals}'::text)`] : [null, ...rule.columns.map((column) => `(${column} IS NOT NULL)`)];
+    assert.ok(allowed.includes(index.predicate), `${rule.name}: ${index.predicate}`);
+  }
+});
+
+/** The unique rules as a use case meets them, on either store. */
+async function uniqueRules(store: WorldStore | MemoryEuStore): Promise<Array<[string, unknown]>> {
+  const said: Array<[string, unknown]> = [];
+  const note = async (label: string, work: () => Promise<unknown>) => {
+    try {
+      const out = (await work()) as { id?: string } | null;
+      said.push([label, out && typeof out === "object" ? "written" : out]);
+    } catch (error) {
+      said.push([label, `error: ${(error as Error).message}`]);
+    }
+  };
+  const school = "5c000000-0000-4000-a000-0000000000aa";
+  const teacher = "bbbbbbbb-0000-4000-a000-0000000000aa";
+  const student = "aaaaaaaa-0000-4000-a000-0000000000aa";
+  const at = "2026-12-07T08:00:00.000Z";
+  const klass = (id: string, hash: string | null) => ({ id, institution_id: school, teacher_id: teacher, name: "A", unit_level: 5, grade: 11, join_code_hash: hash, status: "active", created_at: at, updated_at: at });
+  const member = (id: string, classId: string, status: "active" | "removed") => ({ id, class_id: classId, student_id: student, status, joined_at: at, removed_at: status === "removed" ? at : null });
+  const [c1, c2, c3, c4] = ["eeeeeeee-0000-4000-a000-0000000000c1", "eeeeeeee-0000-4000-a000-0000000000c2", "eeeeeeee-0000-4000-a000-0000000000c3", "eeeeeeee-0000-4000-a000-0000000000c4"];
+  await note("first code", () => store.insert("eu_classes", klass(c1, "hash-1") as never));
+  await note("same code", () => store.insert("eu_classes", klass(c2, "hash-1") as never));
+  await note("no code", () => store.insert("eu_classes", klass(c2, null) as never));
+  await note("no code again", () => store.insert("eu_classes", klass(c3, null) as never));
+  await note("update to a taken code", () => store.update("eu_classes", c3, { join_code_hash: "hash-1" }));
+  await note("update to a free code", () => store.update("eu_classes", c3, { join_code_hash: "hash-2" }));
+  await note("keep its own code", () => store.update("eu_classes", c3, { name: "B" }));
+  await note("one class more", () => store.insert("eu_classes", klass(c4, "hash-4") as never));
+  await note("member", () => store.insert("eu_class_members", member("eeeeeeee-0000-4000-a000-0000000000d1", c1, "active") as never));
+  await note("member twice", () => store.insert("eu_class_members", member("eeeeeeee-0000-4000-a000-0000000000d2", c1, "active") as never));
+  await note("a removed membership beside it", () => store.insert("eu_class_members", member("eeeeeeee-0000-4000-a000-0000000000d3", c1, "removed") as never));
+  await note("back to active beside the active one", () => store.update("eu_class_members", "eeeeeeee-0000-4000-a000-0000000000d3", { status: "active", removed_at: null }));
+  await note("member of another class", () => store.insert("eu_class_members", member("eeeeeeee-0000-4000-a000-0000000000d4", c4, "active") as never));
+  return said;
+}
+
+test("both stores refuse the same rows under the unique rules, and name the rule the same way", async () => {
+  const memory = await uniqueRules(new MemoryEuStore());
+  const sql = await uniqueRules(new TestSqlStore(await freshDb()));
+  assert.deepEqual(sql, memory);
+  assert.deepEqual(memory, [
+    ["first code", "written"],
+    ["same code", "error: eu_classes: duplicate eu_classes_join_code"],
+    ["no code", "written"],
+    ["no code again", "written"],
+    ["update to a taken code", "error: eu_classes: duplicate eu_classes_join_code"],
+    ["update to a free code", "written"],
+    ["keep its own code", "written"],
+    ["one class more", "written"],
+    ["member", "written"],
+    ["member twice", "error: eu_class_members: duplicate eu_class_members_active"],
+    ["a removed membership beside it", "written"],
+    ["back to active beside the active one", "error: eu_class_members: duplicate eu_class_members_active"],
+    ["member of another class", "written"],
+  ]);
+  assert.equal(brokenUniqueRule(new Error("eu_classes: duplicate eu_classes_join_code")), "eu_classes_join_code");
+  assert.equal(brokenUniqueRule(new Error("eu_sessions: duplicate key 00000000-0000-4000-8000-000000000001")), null);
+  assert.equal(brokenUniqueRule("eu_classes: duplicate eu_classes_join_code"), null);
 });
 
 /* ------------------------------ the same contract on both stores ------------------------------ */

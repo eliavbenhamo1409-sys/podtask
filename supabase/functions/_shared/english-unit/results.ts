@@ -74,11 +74,16 @@ function latestAttempt(responses: EuResponseRow[]): Map<ResponseKey, EuResponseR
   return out;
 }
 
-function latestReview(reviews: EuReviewRow[], responseId: string): EuReviewRow | null {
+/**
+ * The latest review of a response, of any evaluation: the one rule for "the
+ * teacher's last word". Two reviews with the same time: the one written
+ * last (rows come in the order they were written).
+ */
+export function latestReview(reviews: readonly EuReviewRow[], responseId: string): EuReviewRow | null {
   let latest: EuReviewRow | null = null;
   for (const review of reviews) {
     if (review.response_id !== responseId) continue;
-    if (!latest || review.created_at > latest.created_at) latest = review;
+    if (!latest || review.created_at >= latest.created_at) latest = review;
   }
   return latest;
 }
