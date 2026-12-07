@@ -59,6 +59,8 @@ export interface WhoAmIView {
   name: string | null;
   roles: EuRole[];
   has_school: boolean;
+  /** The caller's own student record, when there is one: what the shell shows next to the name. */
+  student: { onboarded: boolean; unit_level: UnitLevel } | null;
 }
 
 /* ================================================================== */
@@ -172,6 +174,8 @@ export interface PracticeView {
   project: { exists: boolean; title: string | null };
   /** A session of this part that was left open. */
   resume: { session_id: Uuid; mode: SessionMode } | null;
+  /** About how long one session of this part takes, in minutes (a product estimate). */
+  minutes: number;
 }
 
 export interface SessionStartInput {

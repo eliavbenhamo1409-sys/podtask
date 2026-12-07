@@ -1,3 +1,261 @@
 {
-  "eu": {}
+  "eu": {
+    "home": {
+      "greeting": "Hi {name}",
+      "greetingNoName": "Hi",
+      "partsLabel": "The parts of the exam",
+      "minutes": "About {minutes} minutes",
+      "startFailed": "We could not open the practice. Nothing was lost, and you can try again.",
+      "onboard": {
+        "title": "Hi {name}, I'm Aria.",
+        "titleNoName": "Hi, I'm Aria.",
+        "line": "I'll practise the English oral Bagrut with you. Two short choices, and we start.",
+        "level": "How many points of English do you study?",
+        "level4": "4 points",
+        "level5": "5 points",
+        "grade": "Which grade are you in?",
+        "grade10": "10th",
+        "grade11": "11th",
+        "grade12": "12th",
+        "code": {
+          "toggle": "I have a class code from my teacher",
+          "label": "Class code",
+          "hint": "Optional. You can also join a class later."
+        },
+        "levelMissing": "Choose 4 or 5 points to continue.",
+        "failed": "We could not save that. Please try again.",
+        "submit": "Let's start",
+        "joined": "You joined the class {name}.",
+        "codeProblem": {
+          "not_found": "We could not find a class with this code. Check it with your teacher and join later.",
+          "other_school": "This code belongs to a class in another school, so you were not added to it."
+        }
+      },
+      "notice": {
+        "line": "Before your first recording: one minute on what is recorded and who can listen.",
+        "action": "Read and continue"
+      },
+      "resume": {
+        "line": "You stopped in the middle of a Part {part} practice. You can continue from exactly that point.",
+        "lineSimulation": "You have a simulation open, and its clock is still running.",
+        "action": "Continue where I stopped"
+      },
+      "practice": {
+        "line": {
+          "A": "Today: Part A. Two short questions about you and your life.",
+          "B": "Today: Part B. You present your project and answer questions about it.",
+          "C": "Today: Part C. A short clip and two sets of questions about it."
+        },
+        "goal": "Our goal today: {goal}",
+        "nothing": "There is no practice content at your level right now. It will appear here as soon as it is added.",
+        "action": "Start with Aria"
+      }
+    },
+    "parts": {
+      "points": "{points} points",
+      "A": {
+        "title": "Personal Response",
+        "desc": "Two questions about you and your life. You choose one set out of two."
+      },
+      "B": {
+        "title": "My Project",
+        "desc": "You present your project and answer questions about it, for one to two minutes."
+      },
+      "C": {
+        "title": "Listening & Speaking",
+        "desc": "You watch a short clip and answer two sets of questions about it."
+      },
+      "state": {
+        "none": "You have not practised this part yet",
+        "count": "{answers, plural, =1 {1 answer} other {# answers}}",
+        "noLevelYet": "A few more sessions and we can say where you stand"
+      },
+      "level": {
+        "building": "Building",
+        "steady": "Steady",
+        "strong": "Strong"
+      },
+      "action": "Practise",
+      "actionFor": "Practise Part {part}",
+      "unavailable": {
+        "no_published_sets": "There are no questions at your level right now.",
+        "no_published_clip": "There is no clip to practise with at your level right now.",
+        "other": "This part is not available right now."
+      }
+    },
+    "practice": {
+      "back": "Back to overview",
+      "level": "{level} points",
+      "minutes": "About {minutes} minutes",
+      "goal": "Goal:",
+      "resume": {
+        "title": "You have a practice open in this part",
+        "body": "You can continue from exactly where you stopped.",
+        "action": "Continue"
+      },
+      "start": {
+        "title": "How do you want to practise today?",
+        "action": "Start practice",
+        "new": "Start a new practice",
+        "failed": "We could not open the practice. Nothing was lost, and you can try again."
+      },
+      "mode": {
+        "legend": "Kind of practice",
+        "practice": "Practice",
+        "learning": "Learning",
+        "hint": {
+          "practice": "Questions in the exam format and a practice score by the exam rubric. You can ask for help, and it is noted next to the answer.",
+          "learning": "No score. You can ask for an explanation, ideas and useful words at any point."
+        }
+      },
+      "topic": {
+        "legend": "Topic",
+        "any": "Any topic"
+      },
+      "clip": {
+        "legend": "Clip",
+        "any": "Any clip"
+      },
+      "project": {
+        "has": "The questions will be about your project: {title}.",
+        "none": "You have not told us about your project yet, and that is fine: the questions are general and fit any project."
+      },
+      "facts": {
+        "title": "What this part is in the exam",
+        "A": {
+          "sets": "You get two sets of questions and choose one of them.",
+          "both": "Each set has two questions, and you answer both in one recording.",
+          "length": "An answer shorter than 20 seconds is not scored."
+        },
+        "B": {
+          "project": "The questions are about the project you prepared.",
+          "time": "You speak for at least one minute, and up to two minutes.",
+          "both": "You answer both questions in one recording."
+        },
+        "C": {
+          "clip": "You watch a short clip. You may watch it again if there is time.",
+          "sets": "There are two sets of questions about the clip, and you answer both.",
+          "both": "Each set is recorded separately, and in each you answer both questions."
+        }
+      }
+    },
+    "results": {
+      "back": "Back to overview",
+      "title": {
+        "part": "Part {part} practice",
+        "focus": "Focused practice",
+        "simulation": "Exam simulation",
+        "intro": "Meet Aria"
+      },
+      "kind": {
+        "practice": "Practice score",
+        "partial_simulation": "Partial assessment",
+        "full_simulation": "Simulation assessment",
+        "not_eligible": "No score for this session"
+      },
+      "standing": {
+        "practice_score": "An assessment of the answers in this session only, by the exam's rubric. It is not a Bagrut grade.",
+        "preliminary_assessment": "A preliminary assessment by the exam's rubric, before a teacher has checked it. This is not the official Bagrut exam.",
+        "teacher_reviewed": "A teacher checked this assessment. This is not the official Bagrut exam."
+      },
+      "waitingTitle": "Your answers are saved",
+      "outOf100": "out of 100",
+      "outOfPoints": "out of {points} points",
+      "hidden": {
+        "title": "Results come at the end",
+        "body": "Results aren't shown during a simulation. They'll appear here when it ends."
+      },
+      "learning": {
+        "title": "Learning session",
+        "body": "Learning sessions have no score. You can repeat any question and ask for help as often as you need."
+      },
+      "withheld": {
+        "part_c_not_answered": "Part C wasn't answered, so there is no total.",
+        "responses_without_a_score": "Some answers have no score yet, so there is no total.",
+        "content_not_approved": "Some questions haven't been checked by a teacher yet, so there is no total."
+      },
+      "practiceMaterial": "The questions in this session are practice material that a teacher hasn't checked yet.",
+      "answer": "Answer {response}",
+      "answerScore": "{display} out of 100 · {points} of {max} points",
+      "state": {
+        "pending": "Being assessed",
+        "scored": "Assessed",
+        "zero": "0 points",
+        "awaiting_teacher": "Waiting for your teacher",
+        "not_assessed": "Not assessed"
+      },
+      "line": {
+        "pending": "This answer is being assessed. It usually takes less than a minute.",
+        "awaiting_teacher": "A teacher will assess this answer. The score will appear here after that.",
+        "not_assessed": "This answer wasn't assessed because of a technical problem. It doesn't count against you.",
+        "zero": "By the exam's rules, this answer gets 0 points:"
+      },
+      "zero": {
+        "foul_language": "The answer contains offensive language.",
+        "empty_file": "The recording is empty.",
+        "unintelligible": "The speech in the recording couldn't be understood.",
+        "not_in_english": "The answer wasn't given in English.",
+        "under_minimum_length": "The answer is shorter than 20 seconds."
+      },
+      "deduction": {
+        "one_question_answered": "Only one of the two questions was answered, so {percent}% was taken off Topic Development, by the exam's rules.",
+        "part_b_length": "You spoke for {seconds} seconds in Part B, so {percent}% was taken off, by the exam's rules."
+      },
+      "criteriaTitle": "The four criteria",
+      "weight": "{weight}% of the score",
+      "criterionScore": "{score}",
+      "criterion": {
+        "topic_development": {
+          "name": "Topic Development",
+          "means": "How fully the answer addresses both questions and develops them with reasons and examples."
+        },
+        "delivery": {
+          "name": "Delivery",
+          "means": "Fluency, pace and clarity of speech. Accent is not assessed."
+        },
+        "vocabulary": {
+          "name": "Vocabulary",
+          "means": "The range of words and expressions, and how well they fit the topic."
+        },
+        "language": {
+          "name": "Language",
+          "means": "Accuracy of grammar and sentence structure."
+        }
+      },
+      "evidence": "From what you said:",
+      "descriptor": "What the rubric says at this level",
+      "assistance": {
+        "light": "You had a little help on this answer (simpler wording or ideas).",
+        "significant": "You had quite a lot of help on this answer, and your progress takes that into account."
+      },
+      "teacherDecided": "Your teacher set the score for this answer.",
+      "transcript": "Transcript of the answer",
+      "transcriptNote": "The transcript is automatic and may contain mistakes.",
+      "feedback": {
+        "title": "Feedback",
+        "strengths": "What worked well",
+        "focuses": "What to work on",
+        "example": "Example",
+        "insteadOf": "Instead of: {text}",
+        "try": "Try: {text}",
+        "next": "Next step"
+      },
+      "review": {
+        "open": "Something doesn't look right?",
+        "label": "What should your teacher check?",
+        "hint": "Your teacher gets the request together with the recording.",
+        "send": "Send a review request",
+        "sent": "Your review request was sent to your teacher.",
+        "failed": "The request wasn't sent. You can try again.",
+        "network": "No connection right now. Try again in a moment."
+      },
+      "next": {
+        "title": "Next step",
+        "part": "More Part {part} practice.",
+        "any": "Another short session with Aria.",
+        "action": "Practice with Aria",
+        "failed": "The session didn't start. You can try again."
+      }
+    }
+  }
 }

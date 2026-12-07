@@ -1,0 +1,105 @@
+/*
+ * The English Unit's design tokens. They live on the unit's own root element,
+ * so nothing here reaches any other screen of the product, and the unit looks
+ * the same whatever skin the rest of the app is in.
+ *
+ * Palette and shapes follow DESIGN.md (the Ocean identity): navy for Aria's
+ * presence, teal for the one primary action, cream page, white cards, the
+ * yellow check for "done". No green, no alarming red.
+ */
+.root {
+  --eu-navy: #203b50;
+  --eu-navy-2: #2c5069;
+  --eu-navy-deep: #1c3447;
+  --eu-ink-2: #3d5466;
+  --eu-muted: #55656f;
+  --eu-teal: #187d83;
+  --eu-teal-hover: #146a6f;
+  --eu-teal-wash: #e4f1f0;
+  --eu-sand: #d6a66c;
+  --eu-sand-ink: #7d5727;
+  --eu-sand-wash: #f8efe2;
+  --eu-sun: #f8c163;
+  --eu-bg: #f6f5f1;
+  --eu-white: #ffffff;
+  --eu-line: #e7e4dc;
+  --eu-line-strong: #cfcabd;
+  --eu-danger: #a8362b;
+  --eu-danger-wash: #fae9e5;
+  --eu-on-navy: #fbfaf6;
+  --eu-on-navy-muted: #c9d6dd;
+
+  --eu-radius-hero: 28px;
+  --eu-radius-card: 20px;
+  --eu-radius-md: 12px;
+  --eu-shadow-card: 0 1px 2px rgba(32, 59, 80, 0.05), 0 10px 28px -12px rgba(32, 59, 80, 0.1);
+  --eu-shadow-hero: 0 28px 56px -28px rgba(32, 59, 80, 0.6);
+  --eu-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  --eu-font: var(--font-heebo), "Heebo", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --eu-font-en: var(--font-manrope), "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --eu-font-mono: var(--font-mono), ui-monospace, "SF Mono", Menlo, monospace;
+
+  --eu-page: 1120px;
+  --eu-gutter: clamp(16px, 4vw, 40px);
+
+  min-height: 100dvh;
+  background: var(--eu-bg);
+  color: var(--eu-navy);
+  font-family: var(--eu-font);
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  /* The unit is laid out with logical properties only; this keeps long English words from breaking a Hebrew line. */
+  overflow-wrap: anywhere;
+}
+
+.root:lang(en) {
+  font-family: var(--eu-font-en);
+}
+
+.root :where(h1, h2, h3, p, ul, ol, figure) {
+  margin: 0;
+}
+
+.root :where(ul, ol) {
+  padding: 0;
+  list-style: none;
+}
+
+.root :where(button, input, select, textarea) {
+  font: inherit;
+  color: inherit;
+}
+
+.root :where(a) {
+  color: inherit;
+}
+
+/* One focus ring everywhere: 2px teal, 2px away. On navy it is white. */
+.root :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--eu-teal);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.root :where([data-eu-navy]) :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline-color: var(--eu-on-navy);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .root :where(*, *::before, *::after) {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Windows high contrast: keep borders and focus visible. */
+@media (forced-colors: active) {
+  .root :where(a, button, input, select, textarea):focus-visible {
+    outline: 2px solid Highlight;
+  }
+}

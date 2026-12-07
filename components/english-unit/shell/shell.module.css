@@ -1,0 +1,202 @@
+/* The frames of the unit's areas: a calm top bar, one column of content, a line that says what this place is. */
+
+.shell {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  min-block-size: 100dvh;
+}
+
+.skip {
+  position: absolute;
+  inset-block-start: -80px;
+  inset-inline-start: 12px;
+  z-index: 50;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: var(--eu-navy);
+  color: var(--eu-on-navy);
+  font-weight: 700;
+  text-decoration: none;
+}
+.skip:focus {
+  inset-block-start: 12px;
+}
+
+.bar {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 20;
+  background: var(--eu-bg);
+  border-block-end: 1px solid var(--eu-line);
+}
+.barInner {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  column-gap: 16px;
+  max-inline-size: var(--eu-page);
+  min-block-size: 64px;
+  margin-inline: auto;
+  padding-inline: var(--eu-gutter);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-block-size: 44px;
+  text-decoration: none;
+}
+.brandUnit {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.nav {
+  display: flex;
+  gap: 4px;
+  margin-inline-start: 8px;
+}
+.navLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 44px;
+  padding-inline: 14px;
+  border-radius: 12px;
+  color: var(--eu-ink-2);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.navLink:hover {
+  color: var(--eu-navy);
+}
+.navLink[aria-current="page"] {
+  background: var(--eu-white);
+  color: var(--eu-navy);
+  box-shadow: inset 0 0 0 1px var(--eu-line);
+}
+
+.end {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-inline-start: auto;
+}
+
+.who {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-inline-size: 0;
+  font-weight: 600;
+}
+.whoName {
+  max-inline-size: 16ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 32px;
+  block-size: 32px;
+  border-radius: 50%;
+  background: var(--eu-navy);
+  color: var(--eu-on-navy);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.lang {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 44px;
+  padding-inline: 10px;
+  border-radius: 12px;
+  color: var(--eu-ink-2);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.lang:hover {
+  color: var(--eu-navy);
+  background: rgba(32, 59, 80, 0.06);
+}
+
+.main {
+  inline-size: 100%;
+  max-inline-size: var(--eu-page);
+  margin-inline: auto;
+  padding-block: clamp(20px, 3.2vw, 36px) 48px;
+  padding-inline: var(--eu-gutter);
+}
+.main:focus {
+  outline: none;
+}
+
+.foot {
+  padding-block: 16px 28px;
+  padding-inline: var(--eu-gutter);
+  color: var(--eu-muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+/* A whole-page state: nothing to show but one explanation and, at most, one action. */
+.state {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  max-inline-size: 520px;
+  margin-block: clamp(32px, 10vh, 96px) 0;
+  margin-inline: auto;
+  text-align: center;
+}
+.stateTitle {
+  font-size: clamp(22px, 3vw, 28px);
+  font-weight: 800;
+  line-height: 1.25;
+}
+.stateBody {
+  color: var(--eu-ink-2);
+}
+.stateAction {
+  margin-block-start: 8px;
+}
+
+/* The room has no dashboard around it: one quiet line at the top, and the conversation. */
+.room {
+  display: grid;
+  grid-template-rows: 1fr;
+  min-block-size: 100dvh;
+}
+.roomMain {
+  display: grid;
+  min-block-size: 100dvh;
+}
+.roomMain:focus {
+  outline: none;
+}
+
+@media (max-width: 640px) {
+  .barInner {
+    min-block-size: 56px;
+  }
+  .whoName {
+    display: none;
+  }
+  .nav {
+    order: 3;
+    inline-size: 100%;
+    margin-inline-start: 0;
+    padding-block-end: 8px;
+    overflow-x: auto;
+  }
+}

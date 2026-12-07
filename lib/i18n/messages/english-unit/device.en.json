@@ -1,3 +1,30 @@
 {
-  "euDevice": {}
+  "euDevice": {
+    "mic": {
+      "title": "Microphone",
+      "off": "Your browser will ask to use the microphone. Recording happens only when you press.",
+      "opening": "Waiting for your answer in the browser's window…",
+      "on": "The microphone is on.",
+      "speak": "The microphone is on. Say something, and the bar will move.",
+      "heard": "We can hear you well.",
+      "unsupported": "This browser can't record. Open the site in an up-to-date Chrome, Edge or Safari.",
+      "denied": "The microphone is blocked. Click the lock next to the site's address, allow the microphone and try again.",
+      "no_device": "No microphone was found. Connect headphones with a microphone and try again.",
+      "in_use": "Another app is using the microphone. Close it and try again.",
+      "failed": "The microphone couldn't start. Try again.",
+      "allow": "Turn on the microphone",
+      "retry": "Try again"
+    },
+    "voice": {
+      "title": "Aria's voice",
+      "sample": "Hi, I'm Aria. I'll read each question to you.",
+      "unknown": "Make sure your speakers or headphones are on.",
+      "playing": "Aria is speaking…",
+      "ok": "The sound works.",
+      "blocked": "The browser didn't play any sound. Press the button again.",
+      "unavailable": "This device can't read English aloud, so the questions will be shown in writing. You can go on.",
+      "test": "Hear Aria",
+      "again": "Hear again"
+    }
+  }
 }

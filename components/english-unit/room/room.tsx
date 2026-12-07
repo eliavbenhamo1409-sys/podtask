@@ -1,0 +1,439 @@
+"use client";
+
+/**
+ * The conversation room. The dashboard is gone: at the top the practice's
+ * name, its part and its mode; in the centre Aria; under her the step; at
+ * the bottom the controls.
+ *
+ * The server decides everything about the session (`SessionView`): which
+ * step comes next, what may be asked, how much time is left. The room shows
+ * that step, runs one change at a time, and turns every refusal into one
+ * calm sentence. Aria's state follows only what really happens: speaking
+ * while sound comes out, listening while the microphone records,
+ * processing while something is saved, reconnecting while the network is
+ * gone, the yellow check when the session is over.
+ */
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
+import { useRouter } from "@/lib/i18n/navigation";
+import { euErrorCode, isTransient } from "@/lib/english-unit/client/errors";
+import { useEu, useEuQuery, type EuPrefetched } from "@/lib/english-unit/client/provider";
+import { euRoutes } from "@/lib/english-unit/client/routes";
+import type { EuActionName, EuInput, EuOutput, SessionView } from "@/lib/english-unit/types";
+import { ClockIcon } from "@/components/podtask/icons";
+import { AriaStage, type AriaState } from "@/components/english-unit/aria/aria-stage";
+import { NoticeDialog } from "@/components/english-unit/legal/notice-dialog";
+import { ProblemState } from "@/components/english-unit/shell/states";
+import { Button, Dialog, Notice, SrOnly } from "@/components/english-unit/ui/ui";
+import { AnswerStep } from "./answer-step";
+import { ChooseStep } from "./choose-step";
+import { FinishedStep } from "./finished-step";
+import { ReadyStep } from "./ready-step";
+import { RoomSkeleton } from "./room-skeleton";
+import { clockText, isSessionView, stepKey, type Activity, type BarRender, type Busy, type RoomProblem, type RoomTools, type VoiceState } from "./room-tools";
+import { useMic, useOnline, useVoice } from "./use-devices";
+import styles from "./room.module.css";
+
+/** Views that show a session from outside the room: changed whenever the session moves on. */
+const SESSION_VIEWS: EuActionName[] = ["student.home", "student.practice_view", "student.simulation_view", "student.progress_view", "student.results_view"];
+
+/** Answers of the server that mean "what is on screen is out of date": the room reloads the session and says so. */
+const STALE = new Set([
+  "answer_not_open",
+  "session_changed",
+  "already_chosen",
+  "nothing_to_choose",
+  "nothing_to_swap",
+  "not_latest_attempt",
+  "answer_not_submitted",
+  "time_not_expired",
+  "session_not_begun",
+  "answer_has_recording",
+  "set_not_offered",
+]);
+
+/** Answers that have their own sentence. */
+const KNOWN = new Set([
+  "time_expired",
+  "session_ended",
+  "too_many_files",
+  "too_many_attempts",
+  "content_withdrawn",
+  "nothing_recorded",
+  "recording_empty",
+  "recording_too_large",
+]);
+
+/** Messages that are information, not a failure. */
+const CALM = new Set(["take_dropped"]);
+const WARN = new Set(["mic_lost", "offline_kept", "too_short", "time_expired", "session_ended", "changed"]);
+
+export function RoomScreen({ sessionId, initial }: { sessionId: string; initial?: Promise<EuPrefetched<"student.session_view">> }) {
+  const query = useEuQuery("student.session_view", { session_id: sessionId }, { initial });
+  if (query.error) {
+    return (
+      <div className={styles.room}>
+        <ProblemState error={query.error} onRetry={query.refresh} retrying={query.fetching} />
+      </div>
+    );
+  }
+  if (!query.data) return <RoomSkeleton />;
+  return <Room view={query.data} onView={query.set} refresh={query.refresh} />;
+}
+
+/** The exam clock, counted down on this device from the server's figure; it starts again from the server's figure with every new view. */
+function useCountdown(clock: SessionView["clock"]): number | null {
+  const remaining = clock.remaining_seconds;
+  const base = clock.now;
+  const [left, setLeft] = useState<{ base: string; value: number } | null>(null);
+  useEffect(() => {
+    if (remaining === null) return;
+    const started = performance.now();
+    const timer = setInterval(() => {
+      setLeft({ base, value: Math.max(0, Math.ceil(remaining - (performance.now() - started) / 1000)) });
+    }, 500);
+    return () => clearInterval(timer);
+  }, [remaining, base]);
+  if (remaining === null) return null;
+  return left !== null && left.base === base ? left.value : Math.max(0, Math.ceil(remaining));
+}
+
+function Room({ view, onView, refresh }: { view: SessionView; onView(view: SessionView): void; refresh(): Promise<void> }) {
+  const t = useTranslations("euSession");
+  const shell = useTranslations("euShell");
+  const router = useRouter();
+  const { call, cache } = useEu();
+  const mic = useMic();
+  const voice = useVoice();
+  const online = useOnline();
+  const remaining = useCountdown(view.clock);
+
+  const [busy, setBusy] = useState<Busy | null>(null);
+  const busyRef = useRef<Busy | null>(null);
+  const [problem, setProblem] = useState<RoomProblem | null>(null);
+  const [activity, setActivity] = useState<Activity>("idle");
+  const [voiceState, setVoiceState] = useState<VoiceState>("unknown");
+  const [lastSubmitted, setLastSubmitted] = useState<string | null>(null);
+  const [finishOpen, setFinishOpen] = useState(false);
+  const [mustSkip, setMustSkip] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const [noticeOpen, setNoticeOpen] = useState(false);
+  const afterNotice = useRef<(() => void) | null>(null);
+  const { speaker } = voice;
+  const sessionId = view.id;
+
+  const apply = useCallback(
+    (next: SessionView) => {
+      onView(next);
+      cache.invalidate(SESSION_VIEWS);
+    },
+    [onView, cache],
+  );
+
+  const fail = useCallback(
+    (error: unknown, retry?: () => void) => {
+      const code = euErrorCode(error);
+      if (code === "notice_not_read") {
+        setNoticeOpen(true);
+        return;
+      }
+      if (code === "answers_remaining") {
+        // The exam still has time: finishing now skips what is left, and she is asked once more.
+        setMustSkip(true);
+        return;
+      }
+      if (code === "not_signed_in") {
+        setProblem({ key: "signed_out" });
+        return;
+      }
+      if (code !== null && STALE.has(code)) {
+        setProblem({ key: "changed" });
+        void refresh();
+        return;
+      }
+      if (code !== null && KNOWN.has(code)) {
+        setProblem({ key: code });
+        if (code === "time_expired" || code === "session_ended") void refresh();
+        return;
+      }
+      if (isTransient(error) || code === "network") {
+        setProblem({ key: "network", retry });
+        return;
+      }
+      setProblem({ key: "generic", retry });
+    },
+    [refresh],
+  );
+
+  const act = useCallback(
+    async <N extends EuActionName>(key: Busy, action: N, input: EuInput<N>): Promise<EuOutput<N> | null> => {
+      if (busyRef.current !== null) return null;
+      busyRef.current = key;
+      setBusy(key);
+      setProblem(null);
+      try {
+        const output = await call(action, input);
+        if (isSessionView(output) && output.id === sessionId) apply(output);
+        return output;
+      } catch (error) {
+        fail(error);
+        return null;
+      } finally {
+        busyRef.current = null;
+        setBusy(null);
+      }
+    },
+    [call, apply, fail, sessionId],
+  );
+
+  // Silence after a press is not the browser waiting for one: the device cannot read aloud (or its speech engine is stuck).
+  const silentAfterPress = useRef(0);
+  const say = useCallback(
+    async (lines: readonly string[]) => {
+      const pressed = typeof navigator !== "undefined" && navigator.userActivation?.isActive === true;
+      const outcome = await speaker.speak(lines);
+      if (outcome === "done") {
+        silentAfterPress.current = 0;
+        setVoiceState("ok");
+      } else if (outcome === "blocked") {
+        silentAfterPress.current += 1;
+        setVoiceState(pressed || silentAfterPress.current >= 2 ? "unavailable" : "blocked");
+      } else if (outcome === "unavailable") {
+        setVoiceState("unavailable");
+      }
+      return outcome;
+    },
+    [speaker],
+  );
+
+  const setFiles = useCallback(
+    (files: number) => {
+      const current = cache.read("student.session_view", { session_id: sessionId });
+      if (current && current.step.kind === "answer") onView({ ...current, step: { ...current.step, files } });
+    },
+    [cache, onView, sessionId],
+  );
+
+  const openNotice = useCallback((then?: () => void) => {
+    afterNotice.current = then ?? null;
+    setNoticeOpen(true);
+  }, []);
+
+  const report = useCallback((next: RoomProblem | null) => setProblem(next), []);
+  const openFinish = useCallback(() => setFinishOpen(true), []);
+
+  // A timed session whose time ran out while no answer was open (choosing a set): what is left is closed by the clock.
+  const step = view.step;
+  useEffect(() => {
+    if (remaining !== 0 || view.status !== "active" || step.kind === "answer" || step.kind === "finished") return;
+    const timer = setTimeout(() => {
+      void call("student.session_finish", { session_id: sessionId })
+        .catch(() => {})
+        .then(() => refresh());
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [remaining, view.status, step.kind, call, sessionId, refresh]);
+
+  async function finish() {
+    speaker.stop();
+    const input: EuInput<"student.session_finish"> = { session_id: sessionId };
+    if (mustSkip) input.skip_rest = true;
+    const done = await act("finish", "student.session_finish", input);
+    if (!done) return;
+    setLeaving(true);
+    cache.invalidate([...SESSION_VIEWS, "student.session_view"]);
+    // Something was answered: its results. Nothing at all: back to the unit's home.
+    const answered = view.progress.some((slot) => slot.state === "done") || (step.kind === "answer" && step.files > 0);
+    router.replace(answered ? euRoutes.results(sessionId) : euRoutes.home());
+  }
+
+  const tools: RoomTools = {
+    view,
+    busy,
+    online,
+    mic,
+    voice,
+    voiceState,
+    remaining,
+    act,
+    call,
+    fail,
+    report,
+    setFiles,
+    say,
+    setActivity,
+    openFinish,
+    openNotice,
+    lastSubmitted,
+    submitted: setLastSubmitted,
+  };
+
+  const finished = step.kind === "finished";
+  const aria: AriaState = finished
+    ? "completed"
+    : !online
+      ? "reconnecting"
+      : voice.speaking
+        ? "speaking"
+        : activity === "listening"
+          ? "listening"
+          : activity === "processing" || busy !== null
+            ? "processing"
+            : "idle";
+  const status = finished
+    ? t("status.completed")
+    : !online
+      ? t("status.offline")
+      : voice.speaking
+        ? t("status.speaking")
+        : activity === "listening"
+          ? t("status.listening")
+          : activity === "processing"
+            ? t("status.saving")
+            : busy !== null
+              ? t("status.working")
+              : t(`status.idle.${step.kind}`);
+
+  const problemTone = problem ? (CALM.has(problem.key) ? "info" : WARN.has(problem.key) ? "warn" : "error") : "info";
+
+  const renderBar: BarRender = ({ centre, end, hint, locked }) => (
+    <div className={styles.bar}>
+      {problem ? (
+        <Notice
+          tone={problemTone}
+          live
+          action={
+            problem.retry ? (
+              <Button
+                tone="secondary"
+                size="small"
+                onClick={() => {
+                  const retry = problem.retry;
+                  setProblem(null);
+                  retry?.();
+                }}
+              >
+                {t("problem.retry")}
+              </Button>
+            ) : (
+              <Button tone="quiet" size="small" onClick={() => setProblem(null)}>
+                {t("problem.dismiss")}
+              </Button>
+            )
+          }
+        >
+          {t(`problem.${problem.key}`)}
+        </Notice>
+      ) : null}
+      <div className={styles.barRow}>
+        <div className={styles.barStart}>
+          {finished ? null : (
+            <Button tone="quiet" onClick={openFinish} disabled={locked || leaving}>
+              {t("finish.open")}
+            </Button>
+          )}
+        </div>
+        <div className={styles.barCentre}>{centre}</div>
+        <div className={styles.barEnd}>{end}</div>
+      </div>
+      <p className={styles.barHint}>{hint ?? " "}</p>
+    </div>
+  );
+
+  let body: ReactNode;
+  const key = stepKey(step);
+  switch (step.kind) {
+    case "ready":
+      body = <ReadyStep key={key} tools={tools} step={step} bar={renderBar} />;
+      break;
+    case "choose":
+      body = <ChooseStep key={key} tools={tools} step={step} bar={renderBar} />;
+      break;
+    case "answer":
+      body = <AnswerStep key={key} tools={tools} step={step} bar={renderBar} />;
+      break;
+    case "finished":
+      body = <FinishedStep key={key} tools={tools} step={step} bar={renderBar} />;
+      break;
+  }
+
+  return (
+    <div className={styles.room}>
+      <Stage view={view} aria={aria} status={status} remaining={remaining} />
+      {body}
+
+      <Dialog
+        open={finishOpen}
+        onClose={() => {
+          setFinishOpen(false);
+          setMustSkip(false);
+        }}
+        title={t("finish.title")}
+        closeLabel={shell("close")}
+        footer={
+          <>
+            <Button tone="quiet" onClick={() => setFinishOpen(false)}>
+              {t("finish.stay")}
+            </Button>
+            <Button onClick={finish} pending={busy === "finish" || leaving}>
+              {mustSkip ? t("finish.skip") : t("finish.confirm")}
+            </Button>
+          </>
+        }
+      >
+        <p>{view.mode === "exam" ? (mustSkip ? t("finish.examSkip") : t("finish.exam")) : view.status === "created" ? t("finish.notBegun") : t("finish.body")}</p>
+      </Dialog>
+
+      <NoticeDialog
+        open={noticeOpen}
+        onClose={() => setNoticeOpen(false)}
+        onAcknowledged={() => {
+          setNoticeOpen(false);
+          const then = afterNotice.current;
+          afterNotice.current = null;
+          then?.();
+        }}
+      />
+    </div>
+  );
+}
+
+/** Aria's panel: the practice's name, its part and its mode; Aria; what is happening, in words; and where the session is. */
+function Stage({ view, aria, status, remaining }: { view: SessionView; aria: AriaState; status: string; remaining: number | null }) {
+  const t = useTranslations("euSession");
+  const title = view.kind === "part" && view.part ? t("kind.part", { part: view.part }) : t(`kind.${view.kind}`);
+  return (
+    <header className={styles.stage}>
+      <div className={styles.top}>
+        <h1 className={styles.title}>
+          {title}
+          {view.part ? <span className={styles.titlePart}>{t(`parts.${view.part}`)}</span> : null}
+        </h1>
+        <div className={styles.pills}>
+          <span className={styles.modePill}>{t(`mode.${view.mode}`)}</span>
+          {view.clock.limit_seconds !== null ? (
+            <span className={styles.clock}>
+              <ClockIcon size={16} aria-hidden />
+              <SrOnly>{t("clock")}</SrOnly>
+              {clockText(remaining ?? view.clock.limit_seconds)}
+            </span>
+          ) : null}
+        </div>
+      </div>
+      <AriaStage state={aria} size="var(--room-aria)" />
+      <p className={styles.status} role="status">
+        {status}
+      </p>
+      {view.progress.length > 1 ? (
+        <ol className={styles.progress} aria-label={t("progress.label")}>
+          {view.progress.map((slot) => (
+            <li key={slot.response} className={styles.progressDot} data-state={slot.state} aria-current={slot.state === "current" ? "step" : undefined}>
+              {slot.response}
+              <SrOnly>{t(`progress.${slot.state}`)}</SrOnly>
+            </li>
+          ))}
+        </ol>
+      ) : null}
+    </header>
+  );
+}

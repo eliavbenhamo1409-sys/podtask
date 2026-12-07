@@ -11,10 +11,14 @@ export const ACCOUNT_ACTIONS: readonly RegisteredAction[] = [
   defineAction("account.whoami", {
     input: nothing,
     scope: async (ctx) => actorOf(ctx),
-    handler: async (_ctx, _input, actor) => ({
-      name: actor.displayName,
-      roles: [...actor.roles],
-      has_school: actor.institutionId !== null,
-    }),
+    handler: async (ctx, _input, actor) => {
+      const student = await ctx.store.get("eu_students", actor.userId);
+      return {
+        name: actor.displayName,
+        roles: [...actor.roles],
+        has_school: actor.institutionId !== null,
+        student: student ? { onboarded: student.onboarded_at !== null, unit_level: student.unit_level } : null,
+      };
+    },
   }),
 ];

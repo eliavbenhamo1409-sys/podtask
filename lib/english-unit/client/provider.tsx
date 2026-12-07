@@ -191,6 +191,8 @@ export interface EuQueryResult<N extends EuActionName> {
   loading: boolean;
   /** A refresh is running behind data that is already on screen. */
   refreshing: boolean;
+  /** Any request for this view is in flight (also a retry after an error). */
+  fetching: boolean;
   refresh(): Promise<void>;
   /** Replaces the view (with the answer of a change). */
   set(data: EuOutput<N>): void;
@@ -253,6 +255,7 @@ export function useEuQuery<N extends EuActionName>(action: N, input: EuInput<N>,
     error: state.data === undefined ? state.error : null,
     loading: enabled && state.data === undefined && state.error === null,
     refreshing: state.fetching && state.data !== undefined,
+    fetching: state.fetching,
     refresh,
     set,
   };

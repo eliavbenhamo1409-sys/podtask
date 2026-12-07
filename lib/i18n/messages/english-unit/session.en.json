@@ -1,3 +1,156 @@
 {
-  "euSession": {}
+  "euSession": {
+    "kind": {
+      "part": "Part {part} practice",
+      "focus": "Focused practice",
+      "simulation": "Exam simulation",
+      "intro": "Meet Aria"
+    },
+    "parts": {
+      "A": "Personal Response",
+      "B": "My Project",
+      "C": "Listening & Speaking"
+    },
+    "mode": {
+      "learning": "Learning",
+      "practice": "Practice",
+      "exam": "Exam mode"
+    },
+    "clock": "Time left:",
+    "progress": {
+      "label": "Progress in this session",
+      "upcoming": "not started",
+      "current": "now",
+      "done": "done"
+    },
+    "status": {
+      "completed": "The session is over.",
+      "offline": "No internet connection. We'll try again when it's back.",
+      "speaking": "Aria is reading the question.",
+      "listening": "Recording. Aria is listening.",
+      "saving": "Saving the recording…",
+      "working": "One moment…",
+      "idle": {
+        "ready": "When everything is ready, start.",
+        "choose": "Choose one of the two sets.",
+        "answer": "When you're ready, press the microphone and answer in English."
+      }
+    },
+    "problem": {
+      "retry": "Try again",
+      "dismiss": "OK",
+      "signed_out": "You were signed out. Please sign in again.",
+      "changed": "Something changed in the meantime. The screen is up to date now.",
+      "time_expired": "Time is up. What you recorded is saved.",
+      "session_ended": "This session has already ended.",
+      "too_many_files": "An answer can have up to two recordings. You can delete them and record again.",
+      "too_many_attempts": "You've reached the most attempts for this answer.",
+      "content_withdrawn": "These questions were taken out of the bank. You can start a new session.",
+      "nothing_recorded": "This answer has no recording yet.",
+      "recording_empty": "The recording arrived empty. Check your microphone and record again.",
+      "recording_too_large": "The recording is too long and was not saved. Record again, a little shorter.",
+      "network": "No connection right now. Try again in a moment.",
+      "generic": "Something didn't work. You can try again.",
+      "upload_failed": "The recording wasn't sent. It is kept on this device, and you can send it again.",
+      "offline_kept": "No internet connection. The recording is kept on this device and will be sent when the connection is back.",
+      "mic_failed": "The microphone didn't record. Try again.",
+      "too_short": "That recording was too short and wasn't saved. Press the microphone and start speaking.",
+      "mic_lost": "The microphone disconnected. What was recorded until then is saved.",
+      "take_dropped": "The recording was cancelled. You can start again."
+    },
+    "finish": {
+      "open": "End session",
+      "title": "End this session?",
+      "stay": "Keep practising",
+      "confirm": "End",
+      "skip": "End and skip the rest",
+      "body": "An answer you recorded is kept. An answer with no recording is simply left out.",
+      "notBegun": "You haven't started yet. You can come back to practise any time.",
+      "exam": "There is still time left. End now?",
+      "examSkip": "Some questions are still unanswered. If you end now, they will count as not answered."
+    },
+    "ready": {
+      "title": "Before we start",
+      "lead": "Three short steps, and Aria begins.",
+      "leadTimed": "Three short steps. The time ({time}) starts only when you press “Start”.",
+      "begin": "Start",
+      "continue": "Continue",
+      "beginTitle": "Start",
+      "beginLine": "Aria reads the questions, and you answer in English.",
+      "instructions": "Instructions",
+      "needMic": "You need a working microphone to start.",
+      "again": {
+        "title": "Picking up where you left off",
+        "line": "The answers you saved are still here."
+      }
+    },
+    "choose": {
+      "title": "Choose a set of questions",
+      "lead": "Aria reads both sets. Choose one and answer both of its questions.",
+      "option": "Set {n}",
+      "pick": "Choose set {n}",
+      "swap": "Show two other sets",
+      "listen": "Hear again",
+      "reading": "Aria is reading…",
+      "noVoice": "This device can't read English aloud, so the questions are shown in writing.",
+      "blocked": "Your browser is waiting for a tap before Aria can speak. Press “Hear again”."
+    },
+    "answer": {
+      "title": "The set you chose",
+      "listen": "Listen",
+      "play": "Play the question",
+      "noVoice": "This device can't read English aloud, so the questions are shown in writing.",
+      "takesLabel": "Recordings of this answer",
+      "take": "Recording {n}",
+      "saved": "saved",
+      "waiting": "waiting for a connection",
+      "unsent": "not sent",
+      "sendAgain": "Send again",
+      "discard": {
+        "action": "Delete recordings",
+        "title": "Delete the recordings?",
+        "body": "All recordings of this answer will be deleted, and you can record it again.",
+        "keep": "Keep them",
+        "confirm": "Delete"
+      },
+      "mic": {
+        "start": "Start recording",
+        "stop": "Stop recording",
+        "saving": "Saving…",
+        "idle": "Record"
+      },
+      "submit": "Finish answer",
+      "hint": {
+        "min": "An answer shorter than {seconds} seconds doesn't count.",
+        "target": "In this part you speak for {min} to {max} seconds.",
+        "recording": "Press the button again when you're done.",
+        "unsent": "A recording hasn't been sent yet.",
+        "full": "You have {max} recordings, the most for one answer. Finish the answer, or delete and record again.",
+        "more": "You can add another recording, or finish the answer.",
+        "start": "Answer both questions in one recording. An answer shorter than {seconds} seconds doesn't count.",
+        "startTarget": "In this part you speak for {min} to {max} seconds."
+      }
+    },
+    "help": {
+      "label": "Help",
+      "supportLabel": "The help you asked for",
+      "simpler": "The questions, in simpler words",
+      "ideas": "Ideas for your answer",
+      "language": "Words and phrases that can help",
+      "recorded": "Help is noted next to the answer.",
+      "action": {
+        "repeat_question": "Can I hear the question again?",
+        "explain_question": "I didn't understand the question",
+        "help": "Can I get some help?",
+        "retry": "Can I try again?"
+      }
+    },
+    "finished": {
+      "title": "The session is over",
+      "ready": "Your results are waiting.",
+      "pending": "Your answers are saved. The results will appear when the assessment is done.",
+      "results": "See results",
+      "retry": "Answer the question again"
+    }
+  }
 }

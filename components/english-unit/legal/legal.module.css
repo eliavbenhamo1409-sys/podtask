@@ -1,0 +1,22 @@
+.intro {
+  color: var(--eu-ink-2);
+}
+
+.items {
+  display: grid;
+  gap: 14px;
+  margin: 16px 0 0;
+}
+.item dt {
+  font-weight: 700;
+}
+.item dd {
+  margin: 2px 0 0;
+  color: var(--eu-ink-2);
+}
+
+.version {
+  margin-block: 16px 8px;
+  color: var(--eu-muted);
+  font-size: 13px;
+}

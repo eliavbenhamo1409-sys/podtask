@@ -1,3 +1,38 @@
 {
-  "euLegal": {}
+  "euLegal": {
+    "notice": {
+      "title": "What is kept, and who can listen",
+      "intro": "Before your first recording, here is exactly what happens with your voice.",
+      "items": {
+        "recorded": {
+          "title": "What is recorded",
+          "body": "When you answer a question, your voice is recorded and saved. There is no camera and no video."
+        },
+        "listen": {
+          "title": "Who can listen",
+          "body": "You, and the teacher of the class you joined. No other student can hear you. Every time a teacher listens, it is logged."
+        },
+        "ai": {
+          "title": "How AI is used",
+          "body": "Only if a parent or the school has approved it, your recording is sent to an AI service that transcribes it and suggests an assessment. Without that approval the unit works as usual, and a teacher assesses your answer."
+        },
+        "never": {
+          "title": "What we never do",
+          "body": "We do not detect emotions, analyse personality or judge your accent. We do not use your recordings to train models."
+        },
+        "kept": {
+          "title": "How long it is kept",
+          "body": "Recordings are kept until you delete them. You can delete your recordings, or all of your data, at any time on the settings screen."
+        },
+        "practice": {
+          "title": "This is a practice environment",
+          "body": "It is not the official Bagrut exam. Scores here are estimates meant to help you prepare."
+        }
+      },
+      "version": "Notice version: {version}",
+      "ack": "I have read it, continue",
+      "later": "Not now",
+      "failed": "We could not save that. Please try again."
+    }
+  }
 }

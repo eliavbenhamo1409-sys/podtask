@@ -197,7 +197,7 @@ async function asksForOtherContent(store: EuStore, open: EuSessionRow, input: Se
   return false;
 }
 
-async function goalOf(store: EuStore, studentId: string, mode: SessionMode, part: ExamPart | null, focus: string | null): Promise<SessionGoal | null> {
+export async function goalOf(store: EuStore, studentId: string, mode: SessionMode, part: ExamPart | null, focus: string | null): Promise<SessionGoal | null> {
   // An exam has no goal: nothing in it is adapted to the student.
   if (mode === "exam") return null;
   if (focus !== null) return goalFor(focus);

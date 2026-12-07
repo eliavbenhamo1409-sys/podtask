@@ -14,6 +14,8 @@ import "server-only";
 import { dispatch, errorBody } from "@/supabase/functions/_shared/english-unit/api/registry.ts";
 import { EU_HOOKS, EU_REGISTRY } from "@/supabase/functions/_shared/english-unit/api/actions.ts";
 import { CONSENT_NOTICE_VERSION } from "@/supabase/functions/_shared/english-unit/consent.ts";
+import { installBuiltinContent } from "@/supabase/functions/_shared/english-unit/content/install.ts";
+import { draft, scriptedAssessor, scriptedSpeech, type AssessorScript } from "@/supabase/functions/_shared/english-unit/evaluation/mock-provider.ts";
 import { makeWorld, PEOPLE, type TestWorld } from "@/supabase/functions/_shared/english-unit/testing/world.ts";
 import { devGateOpen } from "./backend";
 
@@ -47,8 +49,49 @@ interface DevWorld {
 // On `globalThis`, so that the world survives hot reloads of this module.
 const slot = globalThis as unknown as { __euDevWorld?: Promise<DevWorld> };
 
+/**
+ * The local gate has no speech or assessment service. So that the screens
+ * after an answer can be worked on, a student with AI consent on record
+ * (Lior) is "assessed" by a script: the same transcript and the same grades
+ * whatever was said. Nothing about it is real, and it exists only here.
+ */
+const DEV_TRANSCRIPT =
+  "I think it depends on the person. For me, the best part of the week is when I have time for my friends and for music. " +
+  "For example, last week we played together after school and I felt much better. " +
+  "So in my opinion free time is important because it helps me learn better the next day.";
+/** Said on every criterion, so that nobody reads the script's grades as an assessment. */
+const DEV_RATIONALE = "Local development script: the same grade for every answer. No assessment was made.";
+const DEV_SCRIPT: AssessorScript = {
+  coverage: {
+    questions: [
+      { addressed: true, evidence: [{ quote: "the best part of the week is when I have time for my friends and for music" }], note: "" },
+      { addressed: true, evidence: [{ quote: "it helps me learn better the next day" }], note: "" },
+    ],
+    elements_met: [],
+    inaccuracies: [],
+  },
+  criteria: {
+    topic_development: draft(78, "For example, last week we played together after school", { rationale: DEV_RATIONALE }),
+    vocabulary: draft(70, "it depends on the person", { rationale: DEV_RATIONALE }),
+    language: draft(64, "I felt much better", { rationale: DEV_RATIONALE }),
+  },
+  delivery: draft(74, "", { rationale: DEV_RATIONALE, audio_moments: [{ at: 6, note: "steady pace" }] }),
+};
+
 async function build(): Promise<DevWorld> {
-  const world = await makeWorld({ store: { realClock: true }, hooks: EU_HOOKS });
+  const world = await makeWorld({
+    store: { realClock: true },
+    hooks: EU_HOOKS,
+    services: {
+      evaluation: {
+        speech: scriptedSpeech({ text: DEV_TRANSCRIPT }),
+        assessor: scriptedAssessor(DEV_SCRIPT, "dev-script"),
+        secondAssessor: scriptedAssessor(DEV_SCRIPT, "dev-script-2"),
+        versions: { engine: "eu-engine-1", prompt: "dev-script", models: { assessor: "dev-script" } },
+      },
+    },
+  });
+  await installBuiltinContent(world.store);
   world.store.setActor({ userId: FIRST_VISIT, roles: ["student"], institutionId: null, displayName: "Shira Ben-David" });
   // One student whose school recorded consent to AI processing, to see that state next to the one without it.
   await world.store.insert("eu_consents", {

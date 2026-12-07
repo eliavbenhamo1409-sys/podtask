@@ -1,0 +1,36 @@
+.stage {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+.stage > canvas {
+  position: relative;
+}
+
+/* What is there before the canvas loads, and under it afterwards: a still ring of the same size. */
+.ring {
+  position: absolute;
+  inset: 22%;
+  border: 1px solid rgba(251, 250, 246, 0.16);
+  border-radius: 50%;
+}
+.stage[data-tone="day"] .ring {
+  border-color: rgba(32, 59, 80, 0.12);
+}
+
+.stage[data-state="reconnecting"] > canvas {
+  opacity: 0.45;
+}
+.stage[data-state="completed"] > canvas {
+  opacity: 0.6;
+}
+
+.done {
+  position: absolute;
+  inset-block-end: 14%;
+  inset-inline-end: 14%;
+  display: grid;
+  border-radius: 50%;
+  box-shadow: 0 6px 16px -6px rgba(0, 0, 0, 0.45);
+}
