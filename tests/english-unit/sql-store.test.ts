@@ -379,8 +379,8 @@ test("the unit's tables, sequences and functions are closed to anon and authenti
     db,
     `select c.relname as name, c.relrowsecurity as rls,
             (select count(*)::integer from pg_policies p where p.schemaname = 'public' and p.tablename = c.relname) as policies,
-            has_table_privilege('anon', c.oid, 'SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER') as anon,
-            has_table_privilege('authenticated', c.oid, 'SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER') as authed,
+            has_table_privilege('anon', c.oid, 'SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER, MAINTAIN') as anon,
+            has_table_privilege('authenticated', c.oid, 'SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER, MAINTAIN') as authed,
             has_table_privilege('service_role', c.oid, 'SELECT') and has_table_privilege('service_role', c.oid, 'INSERT') as svc_read,
             has_table_privilege('service_role', c.oid, 'UPDATE, DELETE, TRUNCATE') as svc_change
        from pg_class c join pg_namespace n on n.oid = c.relnamespace
@@ -536,6 +536,61 @@ test("who a user is comes from the platform's access model, and content roles fr
     [lecturer.id]: "Dr. Approved",
   });
   assert.deepEqual(await store.displayNames([]), {});
+});
+
+test("on the platform as production has it today (profiles only, no access model), roles come from the profile", async () => {
+  const db = await freshDb();
+  const store = new SqlEuStore(pgliteExecutor(db));
+  const student = await signUp(db, { name: "Noa Levi" });
+  const lecturer = await signUp(db, { name: "Dr. Lecturer" });
+  const admin = await signUp(db, { name: "Site Admin" });
+  const guest = await signUp(db, { email: `guest-${Math.random().toString(36).slice(2)}@guest.podtask.app`, name: "Guest visitor" });
+  const anonymous = "ffffffff-0000-4000-a000-000000000002";
+  await db.query(`insert into auth.users (id, aud, role, is_anonymous) values ($1, 'authenticated', 'authenticated', true)`, [anonymous]);
+  const editor = await signUp(db, { name: "Content Editor" });
+  // Production has no user_access and no platform_admins; lecturers and admins are profile roles set by an administrator.
+  await db.query("update public.profiles set role = 'lecturer' where id = $1", [lecturer.id]);
+  await db.query("update public.profiles set role = 'admin' where id = $1", [admin.id]);
+  await db.exec("drop table public.user_access cascade; drop table public.platform_admins cascade;");
+  await store.insert("eu_staff", { user_id: editor.id, role: "content_admin", granted_by: admin.id, granted_at: AT });
+
+  const roles = async (id: string) => (await store.actor(id)).roles;
+  assert.deepEqual(await roles(student.id), ["student"]);
+  assert.deepEqual(await roles(lecturer.id), ["teacher", "student"]);
+  assert.deepEqual(await roles(admin.id), ["teacher", "student"]);
+  assert.deepEqual(await roles(guest.id), [], "a guest session");
+  assert.deepEqual(await roles(anonymous), [], "an anonymous sign-in");
+  assert.deepEqual(await roles("ffffffff-0000-4000-a000-0000000000ff"), [], "an id with no account");
+  assert.deepEqual(await roles(editor.id), ["student", "content_admin"]);
+  assert.equal((await store.actor(lecturer.id)).displayName, "Dr. Lecturer");
+});
+
+test("as the service role, which is how the eu function runs, the store does everything and append-only tables refuse changes in the database", async () => {
+  const db = await freshDb();
+  const shaped = await shape(db);
+  const who = await people(db);
+  const full = fullRows(shaped, who);
+  await db.exec("set role service_role");
+  try {
+    const store = new SqlEuStore(pgliteExecutor(db));
+    for (const table of insertOrder(shaped)) await store.insert(table, full[table] as never);
+    for (const table of TABLES) assert.deepEqual(await store.get(table, full[table][EU_PRIMARY_KEYS[table]] as string), full[table], table);
+    const session = full.eu_sessions.id as string;
+    assert.equal((await store.update("eu_sessions", session, { status: "completed" }, { status: full.eu_sessions.status as never }))?.status, "completed");
+
+    // The database refuses on its own, whatever the code asks.
+    await rejects(db.query("update public.eu_consents set decision = 'withdrawn'"), "permission denied");
+    await rejects(db.query("delete from public.eu_evaluations"), "permission denied");
+    await rejects(db.query("truncate public.eu_audit_log"), "permission denied");
+    await rejects(db.query("select * from auth.users"), "permission denied");
+
+    assert.deepEqual((await store.actor(who.student)).roles, ["student"]);
+    assert.deepEqual(await store.displayNames([who.teacher]), { [who.teacher]: "Tamar Golan" });
+    assert.equal(await store.purgeStudent(who.student, EU_DELETE_ORDER), Object.keys(EU_STUDENT_COLUMNS).length);
+    assert.deepEqual(await studentRows(db, who.student), none());
+  } finally {
+    await db.exec("reset role");
+  }
 });
 
 /* ------------------------------ the harness itself ------------------------------ */

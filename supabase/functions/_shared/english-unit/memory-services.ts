@@ -8,6 +8,7 @@
  */
 import type { EuHooks, EuServices, FileService, UploadTarget } from "./services.ts";
 import { EU_LIMITS } from "./services.ts";
+import { randomToken, sha256Hex } from "./crypto.ts";
 
 export class MemoryFileService implements FileService {
   readonly objects = new Map<string, Uint8Array>();
@@ -71,18 +72,6 @@ export class MemoryFileService implements FileService {
   async remove(paths: readonly string[]): Promise<void> {
     for (const path of paths) this.objects.delete(path);
   }
-}
-
-async function sha256Hex(text: string): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-function randomToken(bytes: number): string {
-  const raw = crypto.getRandomValues(new Uint8Array(bytes));
-  let out = "";
-  for (const b of raw) out += b.toString(16).padStart(2, "0");
-  return out;
 }
 
 export interface MemoryServices extends EuServices {

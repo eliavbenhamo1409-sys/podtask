@@ -38,6 +38,18 @@ export interface SqlStoreOptions {
 /** Postgres's code for a unique violation. */
 const UNIQUE_VIOLATION = "23505";
 
+/**
+ * The platform's guest rule, as `private.is_guest_email` has it (migration
+ * 20260520000001): guest sessions (`…@guest.podtask.app`) and anonymous
+ * sign-ins (`anon-…@guest.podtask.local`). A profile without an address is
+ * treated as a guest.
+ */
+function isGuestEmail(email: unknown): boolean {
+  if (typeof email !== "string" || email.trim() === "") return true;
+  const address = email.trim();
+  return /@guest\.podtask\.(app|local)$/i.test(address) || /^anon-/i.test(address);
+}
+
 function quote(name: string): string {
   if (!/^[a-z_][a-z0-9_]*$/.test(name)) throw new Error(`not a column name: ${name}`);
   return `"${name}"`;
@@ -245,34 +257,37 @@ export class SqlEuStore implements EuStore {
   }
 
   /**
-   * Who a user is in the unit, from the platform's access model
-   * (`user_access`, the source `profiles.role` mirrors):
-   *  - a guest, an anonymous session, a suspended account, one awaiting
-   *    deletion, or an account with no profile or access row has no role;
-   *  - an approved, active lecturer is a teacher (and may try the unit with
-   *    their own voice);
-   *  - everyone else is a student (a lecturer awaiting approval too, as
-   *    everywhere on the platform).
-   * Content roles come from `eu_staff` only; being a platform administrator
-   * gives nothing here by itself.
+   * Who a user is in the unit, from the account's profile, which every
+   * version of the platform has (`profiles.role`: student, lecturer, admin):
+   *  - no profile, or a guest (the platform's own rule, `is_guest_email`:
+   *    guest sessions and anonymous sign-ins): no role at all;
+   *  - a lecturer or an administrator: a teacher (who may also try the unit
+   *    with their own voice);
+   *  - anyone else: a student.
+   * Where the platform's access model exists (`user_access`), an account
+   * that is a guest there, suspended or awaiting deletion has no role
+   * either; a lecturer awaiting approval is a student there, as
+   * `profiles.role` already says. Content roles come from `eu_staff` only.
+   * Nothing here reads `auth.users`, which the service role cannot read.
    */
   async actor(userId: string): Promise<EuActor> {
+    const none: EuActor = { userId, roles: [], institutionId: null, displayName: null };
     const rows = await this.run(
-      `select ua.role::text as access_role, ua.status::text as access_status, ua.lecturer_approval::text as approval,
-              p.institution_id, coalesce(nullif(btrim(p.full_name), ''), nullif(btrim(p.username), '')) as display_name,
-              coalesce(u.is_anonymous, false) as anonymous, s.role as staff_role
+      `select p.role::text as role, p.email, p.institution_id,
+              coalesce(nullif(btrim(p.full_name), ''), nullif(btrim(p.username), '')) as display_name,
+              s.role as staff_role, to_regclass('public.user_access') is not null as access_model
          from public.profiles p
-         join auth.users u on u.id = p.id
-         join public.user_access ua on ua.user_id = p.id
          left join public.eu_staff s on s.user_id = p.id
         where p.id = $1::uuid`,
       [userId],
     );
     const found = rows[0];
-    if (!found || found.anonymous === true || found.access_role === "guest" || found.access_status !== "active") {
-      return { userId, roles: [], institutionId: null, displayName: null };
+    if (!found || isGuestEmail(found.email)) return none;
+    if (found.access_model === true) {
+      const [access] = await this.run(`select role::text as role, status::text as status from public.user_access where user_id = $1::uuid`, [userId]);
+      if (!access || access.role === "guest" || access.status !== "active") return none;
     }
-    const roles: EuRole[] = found.access_role === "lecturer" && found.approval === "approved" ? ["teacher", "student"] : ["student"];
+    const roles: EuRole[] = found.role === "lecturer" || found.role === "admin" ? ["teacher", "student"] : ["student"];
     if (found.staff_role === "content_admin") roles.push("content_admin");
     if (found.staff_role === "eu_admin") roles.push("content_admin", "eu_admin");
     return {
