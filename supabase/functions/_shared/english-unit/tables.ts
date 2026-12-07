@@ -46,8 +46,13 @@ export interface EuStudentRow {
   /** Language of written feedback. English examples are always in English. */
   feedback_language: UiLocale;
   onboarded_at: IsoTime | null;
-  /** Granted by a teacher only (the official exam gives extra time as an accommodation). server */
-  accommodations: { extra_time_percent?: number };
+  /**
+   * Granted by a teacher only. `extra_time_percent`: the official exam gives
+   * extra time as an accommodation. `question_text`: a product accommodation,
+   * the full wording of a question stays on screen in a simulation (the exam
+   * itself speaks the question and shows only keywords). server
+   */
+  accommodations: { extra_time_percent?: number; question_text?: boolean };
   created_at: IsoTime;
   updated_at: IsoTime;
 }
@@ -259,6 +264,13 @@ export interface EuQuestionSetRow {
   intro: string;
   /** Exactly two prompts, answered together in one recording. */
   questions: [string, string];
+  /**
+   * Words of each question that stay on screen in a simulation, where the
+   * question itself is spoken and not shown (as in the exam). Product
+   * content, reviewed with the set; every keyword is taken from the
+   * question's own words, so it can never add a hint. Null: none are shown.
+   */
+  keywords: [string[], string[]] | null;
   answer_key: AnswerKey | null;
   support: QuestionSupport | null;
   /** A personal topic: in practice the student may ask for a different set. */
@@ -441,7 +453,20 @@ export interface RecordingSignal {
  * never evidence of anything.
  */
 export interface ResponseEvent {
-  type: "recording_started" | "upload_failed" | "discarded" | "clip_failed" | "skipped" | "time_expired" | "session_interrupted";
+  type:
+    | "recording_started"
+    | "upload_failed"
+    | "discarded"
+    | "clip_failed"
+    | "skipped"
+    | "time_expired"
+    | "session_interrupted"
+    /**
+     * A simulation showed the question in writing because the device could
+     * not speak it. Information for a teacher only: it never changes a
+     * score, the clock or what the answer is.
+     */
+    | "prompt_shown_in_writing";
   at: IsoTime;
   detail?: string;
 }

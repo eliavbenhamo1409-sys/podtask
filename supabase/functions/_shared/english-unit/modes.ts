@@ -42,6 +42,12 @@ export interface ModePolicy {
   timed: boolean;
   /** The student picks topic, set or clip freely, or exactly as the exam lets them. */
   choice: "free" | "as_in_exam";
+  /**
+   * How a question is put to the student. "shown": its wording is on screen
+   * (and read aloud). "keywords": it is spoken, can be heard again, and only
+   * its keywords stay on screen, as in the exam.
+   */
+  questionText: "shown" | "keywords";
   /** How much an answer's evidence counts in the learning profile, before help is taken into account (0..1). */
   evidenceWeight: number;
 }
@@ -60,6 +66,7 @@ export const MODE_POLICIES: Record<SessionMode, ModePolicy> = {
     banks: ["practice"],
     timed: false,
     choice: "free",
+    questionText: "shown",
     evidenceWeight: 0.3,
   },
   practice: {
@@ -75,6 +82,7 @@ export const MODE_POLICIES: Record<SessionMode, ModePolicy> = {
     banks: ["practice"],
     timed: false,
     choice: "free",
+    questionText: "shown",
     evidenceWeight: 0.7,
   },
   exam: {
@@ -90,6 +98,7 @@ export const MODE_POLICIES: Record<SessionMode, ModePolicy> = {
     banks: ["practice", "confidential"],
     timed: true,
     choice: "as_in_exam",
+    questionText: "keywords",
     evidenceWeight: 1,
   },
 };

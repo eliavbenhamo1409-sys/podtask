@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import {
   activeRubric,
   buildSessionResult,
-  contentApprovalOf,
+  contentApproval,
   evaluateStoredResponse,
   measureRecording,
   transcriptAgreement,
@@ -96,6 +96,7 @@ async function addSet(w: World, part: "A" | "B" | "C", over: Partial<EuQuestionS
     skills: ["opinion", "explanation"],
     intro: "Today I'd like you to talk about homework.",
     questions: ["Do you think students should have less homework? Explain your opinion.", "Describe how this could affect their daily lives."],
+    keywords: null,
     answer_key: null,
     support: null,
     sensitive: false,
@@ -239,7 +240,7 @@ test("slice: store -> evaluation -> engine -> result view, and the same input is
   assert.equal(w.store.count("eu_evaluations"), 1);
 
   const responses = await w.store.find("eu_responses", { where: { session_id: w.session.id } });
-  const approval = await contentApprovalOf(w.store, responses);
+  const approval = await contentApproval(w.store, responses);
   const result = buildSessionResult({
     session: w.session,
     responses,
@@ -554,7 +555,7 @@ async function simulation(approveC: boolean): Promise<{ w: World; responses: EuR
 }
 
 async function resultOf(w: World, responses: EuResponseRow[], reviews: EuReviewRow[] = []) {
-  const approval = await contentApprovalOf(w.store, responses);
+  const approval = await contentApproval(w.store, responses);
   return buildSessionResult({
     session: w.session,
     responses,

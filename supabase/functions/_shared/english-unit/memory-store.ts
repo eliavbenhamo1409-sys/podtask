@@ -12,6 +12,8 @@ export interface MemoryStoreOptions {
   /** Start of the clock, ISO. Each `now()` call advances it by `tickMs`. */
   startAt?: string;
   tickMs?: number;
+  /** Use the real time instead of the stepping clock (the development gate; tests keep the stepping clock). */
+  realClock?: boolean;
 }
 
 function sameValue(a: unknown, b: unknown): boolean {
@@ -25,11 +27,13 @@ export class MemoryEuStore implements EuStore {
   private readonly actors = new Map<string, EuActor>();
   private clock: number;
   private readonly tickMs: number;
+  private readonly realClock: boolean;
   private counter = 0;
 
   constructor(options: MemoryStoreOptions = {}) {
     this.clock = Date.parse(options.startAt ?? "2026-12-07T08:00:00.000Z");
     this.tickMs = options.tickMs ?? 1000;
+    this.realClock = options.realClock === true;
   }
 
   setActor(actor: EuActor): void {
@@ -150,6 +154,7 @@ export class MemoryEuStore implements EuStore {
   }
 
   now(): string {
+    if (this.realClock) return new Date().toISOString();
     const at = new Date(this.clock).toISOString();
     this.clock += this.tickMs;
     return at;
@@ -157,6 +162,7 @@ export class MemoryEuStore implements EuStore {
 
   /** The current time without advancing the clock (for fakes that share it). */
   peek(): string {
+    if (this.realClock) return new Date().toISOString();
     return new Date(this.clock).toISOString();
   }
 

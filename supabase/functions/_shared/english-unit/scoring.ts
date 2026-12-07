@@ -28,7 +28,7 @@
 import { bandForScore, type RubricVersion, type ZeroConditionKey } from "./rubric-registry.ts";
 import { CRITERION_KEYS, PART_OF_RESPONSE, RESPONSE_KEYS, type BandKey, type Citation, type CriterionKey, type ResponseKey } from "./types.ts";
 
-/** Points one response is worth in the exam (S1 p.3: A 25, B 25, C 25 + 25). */
+/** Points one response is worth in the exam (S1 p.4-6: Part A 25, Part B 25, Part C 50 as two sets of 25, the split printed under the table on p.6). */
 export const RESPONSE_POINTS = 25;
 /** Sets hold two questions (S1 p.3). The one-question deduction is defined for that shape only. */
 export const QUESTIONS_PER_SET = 2;

@@ -9,7 +9,8 @@
     "test:grading": "node --test 'grading/**/*.test.ts'",
     "test:sql": "node --test --test-concurrency=1 'sql/**/*.test.ts'",
     "test:pedagogy": "node --test 'pedagogy/**/*.test.ts' 'grounding/**/*.test.ts'",
-    "test:english-unit": "node --test 'english-unit/**/*.test.ts'"
+    "test:english-unit": "node --test 'english-unit/**/*.test.ts'",
+    "check:english-unit": "cd .. && npx tsc -p tests/english-unit/tsconfig.engine.json && npx tsc -p tests/english-unit/tsconfig.json"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.5.9",

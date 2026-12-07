@@ -8,7 +8,7 @@
  * do not depend on another group's code. Never imported by app code.
  */
 import { CONSENT_NOTICE_VERSION } from "../consent.ts";
-import { MemoryEuStore } from "../memory-store.ts";
+import { MemoryEuStore, type MemoryStoreOptions } from "../memory-store.ts";
 import { memoryServices, NO_HOOKS, type MemoryServices } from "../memory-services.ts";
 import type { EuHooks, EuServices } from "../services.ts";
 import type { ConsentBasis, EuClassRow, EuQuestionSetRow, EuStudentRow, EuVideoRow, ReviewStatus } from "../tables.ts";
@@ -55,10 +55,12 @@ export interface WorldOptions {
   students?: boolean;
   /** AI consent of Noa, Lior and Maya (school basis). Dana never has it. Default false. */
   aiConsent?: boolean;
+  /** Options of the store (the development gate asks for the real clock). */
+  store?: MemoryStoreOptions;
 }
 
 export async function makeWorld(options: WorldOptions = {}): Promise<TestWorld> {
-  const store = new MemoryEuStore();
+  const store = new MemoryEuStore(options.store);
   const services = memoryServices({ clock: () => Date.parse(store.peek()), ...options.services });
   const hooks = options.hooks ?? NO_HOOKS;
 
@@ -174,6 +176,7 @@ export function fixtureSet(store: MemoryEuStore, part: "A" | "B" | "C", over: Pa
     skills: ["opinion", "explanation"],
     intro: `Fixture ${part} set ${n}: I'd like you to talk about this topic.`,
     questions: [`Fixture ${part}${n} question one: what do you think about it?`, `Fixture ${part}${n} question two: how does it affect your daily life?`],
+    keywords: [["think"], ["affect", "daily life"]],
     answer_key: {
       questions: [
         { expected: [{ id: `${part}${n}-q1-e1`, element: "ANSWER-KEY-ELEMENT states a position", alternatives: ["ANSWER-KEY-ALTERNATIVE any reasoned view"], open: true }], notes: "ANSWER-KEY-NOTE" },

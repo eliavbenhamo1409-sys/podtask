@@ -1,0 +1,570 @@
+# English Unit: evaluation architecture
+
+| | |
+| --- | --- |
+| Status | Describes the evaluation pipeline as built on 2026-12-07. It runs end to end in tests, on scripted providers and synthetic recordings. **No real speech or assessment model has run through it, no edge function calls it, and the repository has no migration for the `eu_*` tables.** Nothing here is a claim of accuracy (`CALIBRATION-PROTOCOL.md`). |
+| Verified against | The code, by reading it and by running it: tests E-01 to E-21 and S-01 to S-26 (47, all passing on 2026-12-07; the ids are listed in `SOURCE-TRACEABILITY.md`, section 5), and scratch runs of `evaluateResponse` and `evaluateStoredResponse` for paths no test covers, marked "observed". The exam rules the pipeline hands to the engine are those of S1 (Table of Specifications, Rubrics and Guidelines, Winter - Summer 2027 edition, updated 2026-09-15, read 2026-12-07), as recorded in `SCORING-RULES.md`. No exam rule is stated here for the first time. |
+| Code described | Under `supabase/functions/_shared/`: `english-unit/evaluation/` (`pipeline.ts`, `audio.ts`, `wav.ts`, `types.ts`, `mock-provider.ts`), `english-unit/usecases/` (`evaluation.ts`, `evaluation-deps.ts`), and in `english-unit/` itself `results.ts`, `modes.ts`, `consent.ts`, `services.ts`, `tables.ts` and `api/types.ts`; `grading/evidence.ts` and `grading/hash.ts`. Commit 317c761. |
+| Open items | Section 15: five gaps found in the code while writing this. Section 13: every constant is an engineering value that no measurement supports yet. Section 14: what is not built. |
+
+One recorded answer goes in. A score comes out together with everything it
+rests on: what code measured in the recording, the transcript, which
+questions were answered, a grade and quotes for each criterion, and every
+reason a person should look.
+
+Models propose grades and quotes. Code measures the recording, checks what
+the models returned, and does the arithmetic. Whatever cannot be stood
+behind is withheld, and the answer goes to a person as `needs_review`. It is
+never turned into a number.
+
+## 1. One response is the unit
+
+The pipeline assesses one response: one recorded answer to one question set
+(`A`, `B`, `C1` or `C2`). An exam is four responses, evaluated one by one.
+The exam grade is put together afterwards from the scores in force
+(`combineExam`, called by `buildSessionResult`; `SCORING-RULES.md`, sections
+5 and 8).
+
+What follows from that:
+
+- Each response has its own evaluations, its own claim, its own flags and
+  its own review. A failed recording in Part A says nothing about Part B.
+- Practice (one answer) and a simulation (four) run the same code.
+- An evaluation never reads another response, another session or the
+  conversation with Aria. `evaluateResponse(deps, request)` is given one
+  `EvaluationRequest` and nothing else:
+
+| Field | What it holds | Where it comes from |
+| --- | --- | --- |
+| `response` | the response row's id, its key, its `availability`, and its recording files (path, type, size, duration) | `EuResponseRow` |
+| `rubric` | the locked rubric version of the session | `getRubric(session.rubric_id)` |
+| `set` | the examiner's lead-in line, the two questions and the set's answer key if it has one; for Part C the clip's main idea, key facts and events; for Part B the title of the student's project, the facts that code located in her document, and her own corrections | `loadSetForEvaluation` |
+| `mode` | `practice` or `exam`. Read by code only, to decide whether a second evaluation always runs. It is not passed on to any provider. | `session.mode` |
+
+Learning sessions are never evaluated: `evaluateStoredResponse` skips them
+with `learning_is_never_scored` (E-16).
+
+## 2. The pipeline as built
+
+`evaluateResponse` in `evaluation/pipeline.ts`. Every path ends in
+`scoreResponse`, so every outcome has the same shape and the engine's rules
+apply to all of them.
+
+| Step | What happens | Done by | The pipeline stops here when | Outcome | Tests |
+| --- | --- | --- | --- | --- | --- |
+| 1 | The session's own account of the answer is read. | code | `availability` is not `recorded` | The engine decides from the availability alone: `missing` is scored as the official zero for an empty file (`SOURCE-TRACEABILITY.md`, section 3, row b), a technical failure or unavailable content is `not_assessed`. | S-22 to S-24 (engine layer) |
+| | | | it is `recorded` and there is no file | `not_assessed`, `technical_failure` | none; read |
+| 2 | Each file is read from storage, parsed as 16-bit PCM WAV and measured: length, peak, average level, clipping, stretches of speech. Two files are one recording, in order. | code | a file cannot be read (`recording_not_loaded`) or is not such a WAV file (`unreadable_recording`) | `not_assessed`, `technical_failure` | E-01, E-07 |
+| 3 | The signal is checked before any transcription. | code | the recording carried no signal (`no_signal`, `empty_or_corrupt_file`) | `not_assessed`, `technical_failure` | E-07 |
+| | | | the recording itself is shorter than 20 seconds | The length is vouched for with no uncertainty, and the engine gives the official zero. No model is called. | E-05, E-19 |
+| | | | the file is long enough, but the speech found in it spans less than 20 seconds | `needs_review`, `little_speech_detected`, `length_unknown`. Never a short answer. | E-06 |
+| 4 | Is there an automatic assessment for this answer? | code | `deps.speech` or `deps.assessor` is `null` | `needs_review`, `awaiting_teacher_assessment`. The measured length is kept. | E-19, E-21 |
+| 5 | The answer is transcribed in the language spoken, with times. The checks of step 3 run again, now with the words. | model, then code | the transcription service throws (`transcription_unavailable`) | `needs_review`. Says nothing about the recording. | E-20 |
+| | | | sound was found and no words came back (`speech_not_transcribed`) | `needs_review` | observed |
+| | | | the provider returned a second transcription and the two share less than 0.6 of the longer one's words (`transcript_unreliable`) | `needs_review`. Nothing is graded from either. | E-02, E-08 |
+| 6 | The share of English in the speech, as the speech provider reports it, is compared with 0.5. An empty report counts as English. | model reports, code compares | less than half is English | `needs_review`, `proposed_zero:not_in_english`. No grading runs. Only a person can confirm the zero. | E-09 |
+| 7 | The first evaluation: which questions were addressed, with quotes; Topic Development, Vocabulary and Language from the transcript, with quotes; Delivery from the audio, and only when the audio quality is `ok`. Code then looks for every quote in the transcript. | model, then code | the assessment service throws (`assessment_unavailable`) | `needs_review`. The transcript is kept for the teacher. | E-03, E-10, E-11, E-20 |
+| 8 | A second, independent evaluation, when the first is not enough on its own (section 6). | model, then code | never | Grades the two do not agree on are withheld. | E-12, E-13, E-14 |
+| 9 | The engine scores what is left. | code | always | `scored`, `zero`, `needs_review` or `not_assessed` (`SCORING-RULES.md`, section 2) | all |
+
+Three things look alike to a model. Code keeps them apart before any model
+is asked (`evaluation/audio.ts`):
+
+| What happened | How it is told | What it becomes |
+| --- | --- | --- |
+| The recording failed | an unreadable file, or a peak at or below -60 dBFS | a technical failure, never a zero |
+| Too little could be heard reliably | a long file with a short span of speech; no words; two transcriptions that disagree | a person looks |
+| A real answer that is short | the recording itself is under 20 seconds, or a span of speech the code vouches for | the official length rules |
+
+Observed on 2026-12-07 with the scripted providers of
+`evaluation/mock-provider.ts`: a synthetic 80-second recording with speech
+from second 2 to second 77, a scripted transcript, and a scripted first
+evaluation of 84, 82, 80 and 66 (Topic Development, Delivery, Vocabulary,
+Language). Four points, Part A, practice mode unless the row says
+otherwise. 0.6 x 84 + 0.1 x 82 + 0.2 x 80 + 0.1 x 66 = 81.2.
+
+| Case | Status | Final | Flags and deductions |
+| --- | --- | --- | --- |
+| Nothing unusual | `scored` | 81.2 | none |
+| Speech at 3-20, 35-50 and 70-85 seconds of a 90-second file | `scored` | 81.2 | none; the answer is 82 seconds long, pauses included |
+| Part B, 45 seconds of speech | `scored` | 64.96 | none; `part_b_length` 20% |
+| Part B, 40.5 seconds of speech | `scored` | 64.96 | `length_near_threshold`; `part_b_length` 20% |
+| A 12-second recording | `zero` | 0 | none; no model was called |
+| A 60-second file with 8 seconds of speech | `needs_review` | none | `length_unknown`, `little_speech_detected` |
+| Digital silence for 40 seconds | `not_assessed` | none | `technical_failure`, `no_signal` |
+| A clipped recording | `needs_review` | none | `audio_poor`, `delivery_needs_clear_audio`, `criterion_not_assessed:delivery` |
+| No providers | `needs_review` | none | `awaiting_teacher_assessment`, `coverage_unknown`, four `criterion_not_assessed`; the 75-second length is on record |
+| Sound, and no words came back | `needs_review` | none | `speech_not_transcribed`, `coverage_unknown`, four `criterion_not_assessed` |
+| The model returned 80.5 for Vocabulary | `needs_review` | none | `criterion_not_assessed:vocabulary` |
+
+## 3. The ten stages of the specification, in the code
+
+The product specification (section 16) names ten stages. Each exists as
+code or as a contract. The last two are contracts only.
+
+| # | Stage | Code | Stored in | State |
+| --- | --- | --- | --- | --- |
+| 1 | Student audio | `RecordingFile` (at most two per answer by the row type; the pipeline reads as many as it is given); `FileService` (a private bucket, paths from `EU_PATHS.recording`, 16 MB a file); `EvaluationDeps.loadAudio`; `parseWav` | `EuResponseRow.files` | Reading a recording is built. The browser recorder and the upload use case are not. |
+| 2 | Audio quality validation | `measureRecording`, `assessSignal`, `validateAudio` | `EuEvaluationRow.audio` (`AudioFindings`) | Built. Tested on synthetic recordings only. |
+| 3 | Transcription and audio analysis | `SpeechProvider.transcribe` returns segments with times, the languages heard and, when it ran two models, a second transcription; `transcriptAgreement`; `englishShare`; `detectSpeech` for where speech starts and ends | `transcript`, `audio.languages`, `audio.transcript_agreement`, `audio.speech_span` | The contract and the checks are built. No provider exists. "Audio analysis" means signal levels and the span of speech. Nothing analyses emotion, personality or accent, and no field could hold such a result. |
+| 4 | Question requirement mapping | `AssessmentProvider.coverage`, checked in `runPass` | `coverage` (`CoverageFinding`): each question addressed or not, with quotes; `questions_answered`; expected elements met; Part C statements that contradict the clip | Contract and checks built. No provider. |
+| 5 | Rubric-based assessment | `assessTranscript` (Topic Development, Vocabulary, Language) and `assessDelivery` (from the audio) | `criteria` (`CriterionFinding`: grade, band, rationale, quotes, audio moments, uncertainty, basis) | Contract built. No provider and no prompt. |
+| 6 | Evidence validation | `verifyQuotes`, `locateQuote`, `usableGrades` | `EvidenceQuote.verified` and `segment_id` | Built (section 5). |
+| 7 | Deterministic scoring | `scoreResponse`; for an exam, `combineExam` | `score` (`ResponseScore`) | Built (`SCORING-RULES.md`). |
+| 8 | Confidence and consistency check | `secondPassReasons`, a second `runPass`, the agreement rule. Earlier in the pipeline: transcript agreement and the uncertainty of the measured length. | `second_pass`, `review_flags` | Built (section 6), with the gap in section 15, item 1. |
+| 9 | Student feedback | `FeedbackProvider.write`, `EuHooks.afterEvaluation` | `EuFeedbackRow` | Contract only (section 11). |
+| 10 | Teacher review when required | `EuReviewRow`; `buildSessionResult`; the actions `teacher.review_queue`, `teacher.response_view`, `teacher.review_decide`, `teacher.evaluation_rerun` and `student.review_request` | `eu_reviews` (append-only) | The result layer is built and tested (E-18, E-21). The actions have a contract and no handler. |
+
+Two more requirements of that section:
+
+- A voice model never decides a score. Nothing of the conversation is in
+  `EvaluationRequest`, the evaluation runs after the answer was submitted,
+  and in exam mode no generative voice model takes part at all
+  (`MODE_POLICIES.exam.liveVoice` is `false`).
+- The heavier checks are kept for where they matter. A second evaluation
+  runs for every simulation answer and, in practice, only when the first
+  evaluation calls for it.
+
+## 4. Measured by code, judged by a model
+
+| Fact | Established by | How | What a model can do about it |
+| --- | --- | --- | --- |
+| The file is a readable recording | code | `parseWav`: RIFF/WAVE, 16-bit PCM, mono or stereo, 8 to 48 kHz. A file cut off by the recorder is read as far as it goes. | nothing |
+| Length of the recording | code | samples divided by sample rate. The `duration_ms` and `signal` that the browser reported are not used for it. | nothing |
+| Signal level and clipping | code | peak, average level, share of samples at full scale | nothing |
+| Where speech starts and ends | code | an energy detector with an adaptive noise floor (`detectSpeech`). It errs towards hearing speech: noise can make an answer look longer, never shorter. | nothing |
+| Length of the answer | code | from the first speech to the last, pauses included; assumed error of one second | nothing |
+| Under 20 seconds; the Part B length bracket | code | the engine, on that length | nothing |
+| The words | model | the speech provider | It is the model's output. Checked against a second transcription when the provider supplies one. |
+| Languages spoken | model | the speech provider reports shares | cause a proposal that a person confirms or rejects |
+| Which questions were addressed | model, checked by code | "Addressed" counts only with a quote that code finds in the transcript. "Not addressed" costs points only when a second evaluation says the same. | propose |
+| Topic Development, Vocabulary, Language | model, checked by code | a whole grade from 0 to 100 and at least one quote that code finds in the transcript | propose |
+| Delivery | a model that hears the audio | only when the audio quality is `ok`, never from a transcript (`basis: "audio"`). There are no quotes to check; the moments it names are stored as given. | propose |
+| Foul language, unintelligible speech, not in English | a model proposes, a person confirms | `model_judged_zero_needs_human` | propose |
+| The band of a grade | code | `bandForScore` on the rubric version | nothing |
+| Weights, deductions, points, the exam total | code | the engine | nothing. In E-15 an answer talked the model into 100 for everything and still lost half for its length. |
+
+A model's `uncertainty` is its own report. It is used for one thing: `high`
+on a criterion it graded calls for a second evaluation.
+
+## 5. Evidence verification
+
+An evaluator has to quote the student for every claim it makes about the
+words: each question it says was addressed, each of the three grades it
+gives from the transcript, and each statement it says contradicts the clip.
+
+Code then looks for every quote in the transcript (`verifyQuotes`, using
+`locateQuote` from `grading/evidence.ts`):
+
+- The quote and the transcript are split into words. Case, diacritics and
+  apostrophes are ignored.
+- A quote is found when at least 0.8 of its words appear in the transcript
+  as one unbroken run. A sentence the model trimmed or changed slightly is
+  still found. An invented sentence is not.
+- A quote of fewer than three words is never found: it is too generic to
+  prove anything. Quotes are cut to 60 words before matching.
+- A found quote is stored with the id of the transcript segment it sits in,
+  so a screen can point at the moment in the answer.
+
+What an unlocated quote costs:
+
+| What the model returned | What code does | Flag |
+| --- | --- | --- |
+| A transcript grade with no quote found | The grade is withheld from the engine. It stays on record in `criteria`, for the reviewer. | `evidence_unverified:<criterion>`, then `criterion_not_assessed:<criterion>` |
+| "Addressed" with no quote found | The count of answered questions is withheld. | `coverage_unverified`, then `coverage_unknown` |
+| A number of coverage entries other than the number of questions | A missing entry counts as not addressed, and the count is withheld. | `coverage_malformed`, then `coverage_unknown` |
+| A grade that is not a whole number from 0 to 100 | Treated as no grade. | `criterion_not_assessed:<criterion>` |
+| A statement said to contradict the clip, with no quote found | Stored as unverified. | none |
+
+In every row but the last the answer comes out as `needs_review` (E-10;
+the others observed).
+
+What this check does not do:
+
+- It shows that the student said the words. It does not show that the words
+  justify the grade. That is what the second evaluation, the teacher's
+  review and calibration are for.
+- It can only be as good as the transcript. That is why a transcript that a
+  second transcription does not confirm is not graded at all.
+- It does not cover Delivery. Delivery's safeguards are the audio quality
+  gate, the second evaluation when one runs, and review.
+- Statements that contradict the clip are recorded, not priced. S1 gives no
+  amount for inaccuracy in Part C, so the Topic Development grade carries it
+  (`RUBRICS-B1-B2.md`, section 6).
+
+## 6. The second, independent evaluation
+
+### When it runs
+
+`secondPassReasons` lists why the first evaluation is not enough on its own.
+Any one reason is enough.
+
+| Reason | When |
+| --- | --- |
+| `simulation` | The session is in exam mode. Every simulation answer that reaches step 7 has this reason. |
+| `question_claimed_unanswered` | The first evaluation says a question was not addressed. |
+| `coverage_undecided` | The count of answered questions was withheld (section 5). |
+| `evidence_unverified:<criterion>` | The model gave a grade and code withheld it. |
+| `uncertain:<criterion>` | The model reported high uncertainty on a criterion it graded. |
+| `near_band_boundary:<criterion>` | A usable grade is less than 3 away from the lowest grade of a band: 74 to 78, 53 to 57 or 24 to 28. |
+
+### What "independent" means here
+
+The second evaluator is a second `AssessmentProvider`
+(`EvaluationDeps.secondAssessor`): another model or a fresh call, as
+configured. It is given the same rubric, question set, transcript and audio
+as the first, and nothing the first one returned. Its grades go through the
+same evidence check. It does not get a transcription of its own.
+
+### How the two are put together
+
+| Case | What code does |
+| --- | --- |
+| Both have a usable grade for a criterion, in the same band and at most 10 apart | The first evaluation's grade is used, unchanged. The second's is stored next to it (`second_pass.criteria`). |
+| Different bands, or more than 10 apart, or only one of them has a usable grade | The criterion is withheld: `evaluators_disagree:<criterion>`. No number. A person decides, with both on record. |
+| Neither has a usable grade | Nothing to compare. The criterion was already withheld. |
+| They count the answered questions differently, or the first could not decide | `coverage_disputed`. The count is withheld. |
+| Either one suspects a zero condition | Both lists are joined and proposed. A person confirms. |
+| No second evaluator is configured, or it throws | `second_evaluation_unavailable`. The first evaluation's grades stand. If it claimed that a question went unanswered, the count is withheld, so the one-question deduction is never taken on one evaluator's word (E-14). |
+
+### Why two evaluations are never averaged
+
+- A grade is a judgement against a band description, backed by quotes. The
+  mean of 84 and 58 is 71: a grade that neither evaluator gave and that no
+  quote supports.
+- A disagreement is information. It says the answer is hard to judge, which
+  is exactly when a person is needed. An average hides it.
+- A stored number has to lead back to one evaluation: its grades, its
+  quotes, its rationale. A blend leads back to nothing.
+
+So agreement confirms the first evaluation and changes no number, and
+disagreement produces no number at all. The specification asks for the same
+thing.
+
+### Observed
+
+Same scripted answer as in section 2.
+
+| Case | Status | Final | `second_pass` | Flags |
+| --- | --- | --- | --- | --- |
+| Exam, second evaluator gives 79 for Topic Development | `scored` | 81.2 | ran, agrees | none (E-12 tests this path) |
+| Exam, second evaluator gives 58 for Topic Development | `needs_review` | none | ran, disagrees | `evaluators_disagree:topic_development` (E-13) |
+| Practice, 78 against 90 for Topic Development: one band, 12 apart | `needs_review` | none | ran, disagrees | `evaluators_disagree:topic_development` |
+| Practice, high uncertainty on Language, second evaluator agrees | `scored` | 81.2 | ran, agrees | none |
+| Practice, Topic Development 77 (near 76), no second evaluator | `scored` | 77, from 46.2 + 8.2 + 16 + 6.6 | did not run | `second_evaluation_unavailable` |
+| Practice, a Vocabulary quote the student never said, no second evaluator | `needs_review` | none | did not run | `evidence_unverified:vocabulary`, `second_evaluation_unavailable` |
+| **Exam, no second evaluator configured** | `scored` | 81.2 | did not run | `second_evaluation_unavailable` |
+| **Exam, second evaluator throws** | `scored` | 81.2 | did not run | `second_evaluation_unavailable` |
+
+The last two rows are the gap of section 15, item 1.
+
+## 7. When no automatic assessment runs
+
+A recording is one thing and its automatic assessment another.
+
+| Situation | Decided in | What the pipeline does |
+| --- | --- | --- |
+| The student has no AI consent on record | `evaluationDepsFor` (`usecases/evaluation-deps.ts`): without `mayUseAi(consent)` no provider is handed to the pipeline at all, so an evaluation cannot send anything to an AI service | step 4: `awaiting_teacher_assessment` |
+| No provider is configured | the same function; `EvaluationService.speech` or `assessor` is `null` | step 4: `awaiting_teacher_assessment` |
+| The transcription service fails | step 5 | `transcription_unavailable` |
+| The assessment service fails | step 7 | `assessment_unavailable`; the transcript is kept |
+
+In all four the recording is still measured by code and the objective rules
+still apply: a recording under 20 seconds is the official zero, and a dead
+microphone is a technical failure (E-19). The answer is `needs_review`,
+never "failed". A teacher listens and gives the four criterion grades and
+the number of questions answered; the engine scores them with the same
+weights and the measured length (review decision `assessed`, E-21).
+
+`mayUseAi` needs two things: the current notice was read, and AI processing
+was granted on a guardian's, the school's or a staff basis. A student's own
+click is not enough, because students here are 15 to 18 (`consent.ts`). The
+file says that these rules still wait for legal confirmation.
+
+Without providers the stored versions are `prompt: "none"` and no models.
+That gives the evaluation its own input hash: once consent or a provider
+arrives, the next call is a new evaluation and not a reuse of the old one
+(observed).
+
+`evaluationDepsFor` has no caller and no test yet (section 14).
+
+## 8. Idempotency and claims
+
+`evaluateStoredResponse(store, deps, responseId, options)` in
+`usecases/evaluation.ts` is the only way a stored response is evaluated. It
+can be called any number of times, by anyone who may: a results page, a
+teacher, a server job. There is no queue.
+
+**The input hash.** `evaluationInputHash` is the SHA-256 of a canonical JSON
+(keys sorted) of everything the evaluation reads:
+
+| In the hash | Why |
+| --- | --- |
+| response id, response key, availability | which answer, and what the session says happened to it |
+| each file's path, size and duration | which recording |
+| rubric id | which rubric version |
+| the whole `set` (lead-in, questions, answer key, clip facts, project facts and corrections) | what the answer is judged against |
+| mode | whether a second evaluation always runs |
+| versions: engine, prompt, models | which evaluator |
+
+Three things to know about it:
+
+- The files are named by path, size and duration, not by content.
+- The set is read by its row id as it is at that moment. The response also
+  stores a `content_version`; the evaluation does not compare the two.
+- For Part B the project is the student's latest one at the time of the
+  call. If she changes it after answering, the hash changes and the next
+  call evaluates again, against the changed project.
+
+**Reuse.** If the response already has an evaluation with the same hash, it
+is returned (`reused: true`) and no model is called (E-03). `force: true`
+skips the reuse and runs again.
+
+**Claims.** Otherwise the response is claimed with one conditional update:
+status `evaluating` and `claimed_at` now, on condition that the row still
+has the status and claim that were just read. If the update changes nothing,
+someone else took it and the caller gets `busy`. Two calls at once give one
+`evaluated` and one `busy`, and one stored evaluation (observed, on the
+in-memory store; a database store has to make the same update atomic). A
+claim younger than `EVALUATION_CLAIM_STALE_MS` (5 minutes) is respected; an
+older one was left behind by a worker that died, and is taken over (E-16).
+
+**Result.** A new row is added to `eu_evaluations` with `run` one higher
+than the last. The table is append-only: earlier runs are never changed or
+deleted, except by erasure of the student's data on request. The response
+then points at the new row (`current_evaluation_id`) and takes its status:
+
+| Engine status | Response status |
+| --- | --- |
+| `scored`, `zero` | `evaluated` |
+| `needs_review` | `needs_review` |
+| `not_assessed` | `not_assessed` |
+
+**Failure.** If the evaluation throws, the claim is released, the response
+goes back to its earlier status (`submitted`, when a stale claim had been
+taken over), and the error is passed on. The next call tries again. A
+provider that fails does not throw: it produces a stored `needs_review`
+(section 7).
+
+**Skips.** A learning session (`learning_is_never_scored`) and a response
+that is still open (`not_submitted`).
+
+Section 15, items 2 and 3, describe two ways in which reuse goes wrong
+today.
+
+## 9. What the evaluator is never given
+
+An assessor receives an `AssessmentContext` (the rubric version, the
+question set, the transcript and its segments) and, for Delivery, the audio.
+A speech provider receives the audio and where code found speech in it.
+Nothing else exists that could be put in a prompt. In particular:
+
+| Never given | Why it matters |
+| --- | --- |
+| The student's name, school, class, school year or accommodations | A score must not depend on who the student is. The unit level is known, through the rubric version. |
+| Earlier scores, other answers of the session, earlier sessions | Each answer is judged on its own. |
+| The learning profile and skill estimates | Memory is for teaching. It is never read by the evaluator (`tables.ts`, `memory/skills.ts`). |
+| The help the student received | Help changes how much an answer counts as evidence in the learning profile. It never changes a score (`modes.ts`). |
+| Anything the voice model said or thought | The evaluation is independent of the conversation. |
+| The attempt number | A third try is judged like a first. |
+| The mode | It decides how much checking code does. An evaluator does not need it. |
+| The first evaluator's output, for the second evaluator | Otherwise the second is not independent. |
+
+E-04 serialises the context passed to `coverage` and `assessTranscript` and
+checks that it contains neither the student's id, nor the session id, nor
+anything about assistance.
+
+What an evaluator is given, and what that can carry:
+
+- The recording. A voice is personal data, and a student may say her name.
+- For Part B, the title, facts and corrections of her own project.
+- The storage path of each recording file. See section 15, item 4.
+
+## 10. Versions stored
+
+| What | Where | Used for |
+| --- | --- | --- |
+| Rubric version | `EuSessionRow.rubric_id` (fixed when the session is created) and `EuEvaluationRow.versions.rubric_id` | The same answer under another rubric version is another evaluation. |
+| Engine version | `versions.engine` | The arithmetic and, by convention, the constants of section 13. |
+| Prompt version | `versions.prompt`; `"none"` when no model ran | Which instructions the evaluators had. |
+| Models | `versions.models`, a free record of role to model id | Which models transcribed and assessed. |
+| Question set and clip versions | `EuResponseRow.content_version`; `FormSlot` in the session's locked form | What the student was asked. |
+| Feedback prompt and model | `EuFeedbackRow.versions` | Which writer produced the feedback. |
+| Run number and input hash | `EuEvaluationRow.run`, `input_hash` | The order of evaluations of one answer, and what each one read. |
+
+All of `versions` is part of the input hash.
+
+Not enforced today:
+
+- `versions` is copied from configuration (`EvaluationService.versions`).
+  The providers have a `name`, and the pipeline does not write it anywhere.
+  Nothing checks that the models named are the ones that ran, or that the
+  second evaluator's model is named at all.
+- The constants of section 13 have no version of their own. The engine
+  version has to change when one of them changes, and nothing makes it.
+- `second_pass` says whether a second evaluation ran, why, and what it
+  returned. It does not say which model it was.
+
+## 11. After the evaluation
+
+**The score in force.** `buildSessionResult` (`results.ts`) takes the latest
+attempt of each response, its current evaluation and the latest review of
+the response, and decides which score counts and what the result may be
+called. `SCORING-RULES.md`, section 8, has the tables. A review counts only
+if it refers to the current evaluation.
+
+**Feedback.** The contract: a `FeedbackProvider` is given one evaluation,
+the questions and the language, and returns one or two strengths, at most
+two things to work on, one example and one next action, each about this
+answer and never about the person (`EuFeedbackRow`). The mode decides when
+the student sees it: after each answer in practice, after the session in a
+simulation, never in learning. The place for it is the `afterEvaluation`
+hook (`EuHooks`), and a hook that fails must never fail the evaluation.
+Today there is no writer, no check of what a writer returns, and no hook
+other than one that does nothing.
+
+**Review.** The contract: a teacher sees the recording through a
+short-lived signed URL, the transcript, both evaluations and the rubric, and
+decides: `approved`, `adjusted` (a reason is required), `assessed` or
+`returned` (a reason is required). She gives criterion grades and facts,
+never a final score. A review is a new row; the evaluation it refers to
+never changes. The result layer is built and tested by inserting review rows
+(E-18, E-21). The actions that would write them are not.
+
+## 12. Review triggers
+
+What sends an answer to a person. The flags are explained one by one in
+`SCORING-RULES.md`, section 7.
+
+| Reason | Flags | Is there a number meanwhile |
+| --- | --- | --- |
+| The recording failed | `technical_failure` with `unreadable_recording`, `recording_not_loaded`, `no_signal` or `empty_or_corrupt_file` | no (`not_assessed`) |
+| Too little could be heard | `little_speech_detected`, `length_unknown`, `speech_not_transcribed`, `transcript_unreliable` | no |
+| No automatic assessment ran | `awaiting_teacher_assessment`, `transcription_unavailable`, `assessment_unavailable` | no |
+| A grade has nothing to stand on | `evidence_unverified:<criterion>`, `criterion_not_assessed:<criterion>`, `audio_poor` with `delivery_needs_clear_audio` | no |
+| It is not established what was answered | `coverage_malformed`, `coverage_unverified`, `coverage_disputed`, `coverage_unknown` | no |
+| Two evaluations disagree | `evaluators_disagree:<criterion>` | no |
+| A zero condition is suspected | `proposed_zero:<condition>` | no |
+| The measured length sits on an official threshold | `length_near_threshold` | yes |
+| A second evaluation was called for and did not run | `second_evaluation_unavailable` | yes, unless the first evaluation claimed an unanswered question |
+| The student asks for a person to look | `EuResponseRow.review_requested` | whatever is in force |
+| A teacher sends an evaluation back | review decision `returned` | no |
+
+Which of these put an answer in the teacher's queue is not written yet:
+`teacher.review_queue` has a contract (`reasons`, as codes) and no handler.
+
+## 13. Policy constants
+
+None of these comes from the Ministry. All were set by engineering
+judgement, none has been measured against real recordings, and
+`CALIBRATION-PROTOCOL.md` (section 6) says each has to be confirmed or
+replaced.
+
+`EVALUATION_POLICY` and `EVIDENCE_RULES` decide whether a number is
+produced. They never change a number that is produced. `SPEECH_DETECTION`
+is different: it produces the measured length, and the official length
+rules are applied to that length (`SOURCE-TRACEABILITY.md`, section 3, rows
+f and g).
+
+`EVALUATION_POLICY` (`evaluation/types.ts`):
+
+| Constant | Value | Meaning |
+| --- | --- | --- |
+| `deadSignalPeakDbfs` | -60 | A recording whose loudest point is at or below this carried no signal: a technical failure. |
+| `poorSignalRmsDbfs` | -50 | An average level at or below this makes the audio `poor`: Delivery is not judged. |
+| `poorClippingRatio` | 0.2 | This share of samples at full scale, or more, makes the audio `poor`. |
+| `minTranscriptAgreement` | 0.6 | Two transcriptions that share less than this of the longer one's words are not trusted. Word order is ignored. |
+| `minEnglishShare` | 0.5 | Below this share of English the answer is proposed as "not in English". |
+| `speechSpanUncertaintySeconds` | 1 | How far off the measured start and end of speech may be. Decides when `length_near_threshold` is raised. |
+| `bandBoundaryMargin` | 3 | A grade closer than this to the lowest grade of a band calls for a second evaluation. |
+| `agreementTolerance` | 10 | Two evaluations agree on a criterion when they pick the same band and differ by no more than this. |
+
+`SPEECH_DETECTION` (`evaluation/wav.ts`):
+
+| Constant | Value | Meaning |
+| --- | --- | --- |
+| `frameMs` | 20 | The level is measured in frames of this length. |
+| `floorPercentile` | 0.03 | The noise floor is the level at the 3rd percentile of the frames: the quietest ones. |
+| `floorLowestDbfs` | -70 | The floor is never assumed quieter than this. |
+| `loudPercentile` | 0.95 | "Loud" is the level that 95% of the frames stay under. |
+| `aboveFloorDb` | 12 | Speech has to stand this far above the floor. |
+| `minimumDbfs` | -45 | And above this level, whatever the floor. |
+| `belowLoudDb` | 3 | The threshold never comes closer than this to the loud level. |
+| `flatRangeDb` | 6 | With less range than this between floor and loud, the recording has one steady level, and anything above `minimumDbfs` counts as sound. |
+| `bridgeGapMs` | 400 | A gap shorter than this inside speech is part of the speech. |
+| `minimumRegionMs` | 150 | A burst shorter than this is a click, not speech. |
+
+`EVIDENCE_RULES` (`grading/evidence.ts`):
+
+| Constant | Value | Meaning |
+| --- | --- | --- |
+| `minQuoteTokens` | 3 | A shorter quote is never found. |
+| `minMatchRatio` | 0.8 | The share of a quote's words that has to appear as one unbroken run. |
+| `maxQuoteTokens` | 60 | A quote is cut to this length before matching. |
+
+`EVIDENCE_RULES`, `locateQuote` (with the word splitter of `overlap.ts`)
+and the hash helper belong to the main product and are imported from it. A
+change there changes the English Unit too.
+
+`EVALUATION_CLAIM_STALE_MS` (`usecases/evaluation.ts`) is 5 minutes: the age
+at which another worker may take over a claim.
+
+## 14. Not built yet
+
+The state of the repository at commit 317c761 on 2026-12-07. Other work
+was in progress in the same tree while this was written, so this table has
+to be brought up to date when that work lands.
+
+| Missing | What exists instead |
+| --- | --- |
+| Provider adapters for real models: no `SpeechProvider`, `AssessmentProvider`, `FeedbackProvider`, `ProjectAnalysisProvider` or `VoiceService` is implemented | The interfaces, and scripted providers for tests (`evaluation/mock-provider.ts`) that return exactly what a test gives them |
+| Prompts for the evaluators | Nothing. The prompt versions in the tests are labels. |
+| A run on a recording of a person | Synthetic recordings: a tone where speech should be, faint noise elsewhere. The speech detector has never heard a voice. |
+| A migration for the `eu_*` tables and their row level security, a storage bucket with its policies, and a Supabase `EuStore` | `MemoryEuStore` and `MemoryFileService` |
+| An edge function, and the handlers of `student.evaluate`, `teacher.evaluation_rerun`, `teacher.review_decide`, `teacher.review_queue`, `student.review_request` and `student.results_view` | The action contract (`api/types.ts`), the role table and the dispatcher. The only callers of `evaluateStoredResponse` are tests. `evaluationDepsFor` has no caller and no test. An uncommitted `api/actions.ts` registered one action (`account.whoami`), with hooks that do nothing, when this was written. |
+| The browser recorder and the use cases that upload a recording, discard or submit an answer and set its `availability` | The action contract (`student.recording_start`, `recording_commit`, `recording_failed`, `answer_discard`, `answer_submit`), the row types and the storage limits. A decision table for `availability` (`sessions/availability.ts`) was being added, uncommitted, when this was written. |
+| Feedback: the writer, the check of what it returns, the hook | The contract. `services.ts` names a `feedback.ts` that is not in the tree. |
+| The teacher's review use case, which would score her grades with the engine and write the review | The row type and the result layer |
+| A calibration: anchors, raters, a bench for the English Unit | `CALIBRATION-PROTOCOL.md` |
+
+## 15. Gaps found in the code
+
+Found while writing this document. None was changed.
+
+1. **A simulation answer can get a number from one evaluation.** The mode
+   policy says a second evaluation `always` runs in exam mode. When no
+   second evaluator is configured, or it throws, the pipeline adds
+   `second_evaluation_unavailable` and scores from the first evaluation
+   alone. `buildSessionResult` does not read flags, so that score can count
+   towards a full simulation total. Observed (section 6); no test covers
+   it. To decide: whether such an answer should wait for a person.
+2. **A forced re-run is undone by the next ordinary call.** Reuse returns
+   the first evaluation of the response that has the same input hash, and
+   points the response back at it. After a forced re-run with unchanged
+   input there are two rows with that hash, so the next call without
+   `force` puts run 1 back in force. Observed: run 1, forced run 2, an
+   ordinary call, and the response's current evaluation is run 1 again. A
+   review made on run 2 would then be ignored, because it refers to an
+   evaluation that is no longer current.
+3. **An outcome caused by a failing service is stored and reused.** An
+   evaluation that ended in `transcription_unavailable`,
+   `assessment_unavailable` or `recording_not_loaded` has the same input
+   hash as a healthy one. After the service is back, an ordinary call
+   returns the stored failure, and only a forced call evaluates again.
+   Then item 2 applies. Observed: outage (run 1, `needs_review`), forced
+   run 2 (`scored`, 81.2), ordinary call, and the response is
+   `needs_review` again.
+4. **Identifiers reach the provider interfaces.** `transcribe` and
+   `assessDelivery` are handed each file's storage path, and
+   `EU_PATHS.recording` builds it from the student's id, the session id and
+   the response id. `FeedbackProvider.write` is handed the whole evaluation
+   row, which has `student_id`. These are random ids, not names, and an
+   adapter has no need to send them on. E-04 checks the context of
+   `coverage` and `assessTranscript` only.
+5. **Two functions decide whether content was approved by a person, and
+   they differ.** `contentApprovalOf` (`usecases/evaluation.ts`, used by the
+   tests) accepts a Part C set whose clip is approved, or that has no clip
+   at all. `contentApproval` (`views/shared.ts`, used by
+   `loadSessionResult`) also requires the clip to exist, to be published
+   and to be playable under its rights. The answer decides whether a
+   simulation result is "full".

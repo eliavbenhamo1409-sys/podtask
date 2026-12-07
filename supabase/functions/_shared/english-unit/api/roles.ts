@@ -20,8 +20,10 @@ export type ActionRoles = readonly EuRole[] | "public";
 const STUDENT = ["student"] as const;
 const TEACHER = ["teacher"] as const;
 const CONTENT = ["content_admin", "eu_admin"] as const;
+const ANYONE = ["student", "teacher", "content_admin", "eu_admin"] as const;
 
 export const ACTION_ROLES: Record<EuActionName, ActionRoles> = {
+  "account.whoami": ANYONE,
   "student.home": STUDENT,
   "student.onboard": STUDENT,
   "student.settings_view": STUDENT,
@@ -45,6 +47,7 @@ export const ACTION_ROLES: Record<EuActionName, ActionRoles> = {
   "student.answer_discard": STUDENT,
   "student.answer_submit": STUDENT,
   "student.clip_failed": STUDENT,
+  "student.prompt_fallback": STUDENT,
   "student.help": STUDENT,
   "student.session_finish": STUDENT,
   "student.session_voice": STUDENT,

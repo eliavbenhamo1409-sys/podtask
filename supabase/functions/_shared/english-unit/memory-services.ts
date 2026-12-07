@@ -14,11 +14,14 @@ export class MemoryFileService implements FileService {
   /** Upload targets that were handed out and not used yet: token -> path. */
   readonly pending = new Map<string, { path: string; maxBytes: number; expiresAt: number }>();
   private counter = 0;
+  private readonly bucket: string;
+  private readonly clock: () => number;
 
-  constructor(
-    private readonly bucket: string,
-    private readonly clock: () => number = () => Date.now(),
-  ) {}
+  // Plain fields, not parameter properties: this file also runs under Node's type stripping.
+  constructor(bucket: string, clock: () => number = () => Date.now()) {
+    this.bucket = bucket;
+    this.clock = clock;
+  }
 
   async createUpload(path: string, options: { contentType: string; maxBytes: number }): Promise<UploadTarget> {
     this.counter += 1;

@@ -475,6 +475,20 @@ export const SCORING_PRODUCT_DECISIONS: readonly ProductDecision[] = [
   },
 ];
 
+/** One active rubric per level, and unique ids: checked once, when the module loads. */
+function assertRegistry(versions: readonly RubricVersion[]): void {
+  const ids = new Set<string>();
+  const active = new Set<number>();
+  for (const version of versions) {
+    if (ids.has(version.id)) throw new Error(`rubric id used twice: ${version.id}`);
+    ids.add(version.id);
+    if (version.status !== "active") continue;
+    if (active.has(version.level)) throw new Error(`two active rubrics for level ${version.level}`);
+    active.add(version.level);
+  }
+}
+assertRegistry(RUBRIC_VERSIONS);
+
 export function getRubric(id: string): RubricVersion {
   const found = RUBRIC_VERSIONS.find((r) => r.id === id);
   if (!found) throw new Error(`unknown rubric version: ${id}`);

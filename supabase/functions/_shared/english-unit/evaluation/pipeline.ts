@@ -305,10 +305,13 @@ export async function evaluateResponse(deps: EvaluationDeps, request: Evaluation
     return finish(early.findings, [], engineInput({ ...measured, reviewFlags: [...early.flags, "awaiting_teacher_assessment"] }));
   }
 
+  // What a provider is handed: the sound, never the storage path (it names the student and the session).
+  const heard: LoadedAudio[] = audio.map((item, index) => ({ file: { ...item.file, path: `recording-${index + 1}.wav` }, bytes: item.bytes }));
+
   // 5. Transcribe, then validate again with the words. A transcription service that fails says nothing about the recording.
   let speech;
   try {
-    speech = await deps.speech.transcribe(audio, measurement);
+    speech = await deps.speech.transcribe(heard, measurement);
   } catch {
     return finish(early.findings, [], engineInput({ ...measured, reviewFlags: [...early.flags, "transcription_unavailable"] }));
   }
@@ -332,7 +335,7 @@ export async function evaluateResponse(deps: EvaluationDeps, request: Evaluation
   const canJudgeAudio = decision.findings.quality === "ok";
   let first: EvaluatorPass;
   try {
-    first = await runPass(deps.assessor, context, audio, canJudgeAudio);
+    first = await runPass(deps.assessor, context, heard, canJudgeAudio);
   } catch {
     return finish(decision.findings, speech.segments, engineInput({ ...lengthFacts, reviewFlags: [...decision.flags, "assessment_unavailable"] }));
   }
@@ -350,7 +353,7 @@ export async function evaluateResponse(deps: EvaluationDeps, request: Evaluation
     let second: EvaluatorPass | null = null;
     if (deps.secondAssessor) {
       try {
-        second = await runPass(deps.secondAssessor, context, audio, canJudgeAudio);
+        second = await runPass(deps.secondAssessor, context, heard, canJudgeAudio);
       } catch {
         second = null;
       }
@@ -360,6 +363,12 @@ export async function evaluateResponse(deps: EvaluationDeps, request: Evaluation
       second_pass = { ran: false, reason: reasons.join(","), agrees: null, criteria: null };
       // A deduction that rests on one evaluator's word is not applied.
       if (first.claimsUnanswered) answered = null;
+      // A simulation is checked twice, always. With no second evaluation its grades are not put in
+      // force: they stay in the findings for a teacher, who decides.
+      if (request.mode === "exam") {
+        for (const key of CRITERION_KEYS) grades[key] = null;
+        flags.push("second_evaluation_required");
+      }
     } else {
       const other = usableGrades(second).grades;
       for (const zero of second.proposedZero) proposedZero.add(zero);

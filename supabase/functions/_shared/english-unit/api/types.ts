@@ -25,6 +25,7 @@ import type {
   EuProjectRow,
   EuQuestionSetRow,
   EuReviewRow,
+  EuRole,
   EuSessionRow,
   EuVideoRow,
   FeedbackPoint,
@@ -48,6 +49,17 @@ import type { BandKey, Citation, CriterionKey, ExamPart, LocalizedText, Response
 import type { ZeroConditionKey } from "../rubric-registry.ts";
 
 export type Grade = 10 | 11 | 12 | null;
+
+/* ================================================================== */
+/* Anyone signed in                                                    */
+/* ================================================================== */
+
+/** Who the caller is to the unit: which areas the shell may offer. Roles come from the server, never from the client. */
+export interface WhoAmIView {
+  name: string | null;
+  roles: EuRole[];
+  has_school: boolean;
+}
 
 /* ================================================================== */
 /* Student                                                             */
@@ -93,6 +105,8 @@ export interface StudentSummary {
   ui_language: UiLocale;
   feedback_language: UiLocale;
   extra_time_percent: number | null;
+  /** A teacher set that questions stay written on screen in a simulation. */
+  question_text: boolean;
 }
 
 export interface HomeView {
@@ -180,6 +194,8 @@ export interface SetPromptView {
   set_id: Uuid;
   intro: string;
   questions: [string, string];
+  /** Per question: the words that stay on screen where the question is spoken and not shown. Null: none. */
+  keywords: [string[], string[]] | null;
   topic: LocalizedText | null;
   /** A personal topic: in practice the student may ask for a different set. */
   sensitive: boolean;
@@ -244,6 +260,13 @@ export interface SessionView {
   goal: SessionGoal | null;
   /** Help the student may ask for in this mode. Empty in exam mode. */
   help: HelpAction[];
+  /**
+   * How the questions are put on screen. "shown": their wording is visible.
+   * "keywords": they are spoken (and can be heard again) and only their
+   * keywords are visible, as in the exam; the wording appears only when the
+   * device cannot speak, and the screen then reports it (`student.prompt_fallback`).
+   */
+  question_text: "shown" | "keywords";
   voice: LiveVoiceView;
   /** The content was not yet reviewed by a person: shown as practice material. */
   practice_material: boolean;
@@ -440,6 +463,7 @@ export interface TeacherStudentRow {
   ai_consent: ConsentState["ai"];
   ai_basis: ConsentBasis | null;
   extra_time_percent: number | null;
+  question_text: boolean;
 }
 
 export interface TeacherClassView {
@@ -581,7 +605,7 @@ export type VideoFields = Partial<
 >;
 
 export type SetFields = Partial<
-  Pick<EuQuestionSetRow, "key" | "part" | "set_no" | "video_id" | "levels" | "topic" | "skills" | "intro" | "questions" | "answer_key" | "support" | "sensitive" | "bank">
+  Pick<EuQuestionSetRow, "key" | "part" | "set_no" | "video_id" | "levels" | "topic" | "skills" | "intro" | "questions" | "keywords" | "answer_key" | "support" | "sensitive" | "bank">
 >;
 
 export type ContentRef = { kind: "video" | "set"; id: Uuid };
@@ -597,6 +621,9 @@ type Ok = { ok: true };
  * exactly these names; the registry refuses anything else.
  */
 export interface EuApi {
+  /* ---- anyone signed in ---- */
+  "account.whoami": { input: Record<string, never>; output: WhoAmIView };
+
   /* ---- student: account ---- */
   "student.home": { input: Record<string, never>; output: HomeView };
   "student.onboard": { input: OnboardInput; output: OnboardResult };
@@ -623,6 +650,8 @@ export interface EuApi {
   "student.answer_discard": { input: { response_id: Uuid }; output: { files: number } };
   "student.answer_submit": { input: { response_id: Uuid; reason: SubmitReason }; output: SessionView };
   "student.clip_failed": { input: { session_id: Uuid; detail: string }; output: SessionView };
+  /** A simulation had to show a question in writing (the device could not speak it). Recorded for the teacher; changes nothing else. */
+  "student.prompt_fallback": { input: { response_id: Uuid; detail: string }; output: Ok };
   "student.help": { input: { response_id: Uuid; action: HelpAction }; output: SessionView };
   /**
    * Ends a session. In an exam with parts still unanswered the student has to
@@ -659,7 +688,7 @@ export interface EuApi {
   "teacher.member_remove": { input: { class_id: Uuid; student_id: Uuid }; output: Ok };
   "teacher.consent_record": { input: { class_id: Uuid; student_ids: Uuid[]; reference: string }; output: { recorded: number } };
   "teacher.consent_withdraw": { input: { student_id: Uuid }; output: Ok };
-  "teacher.accommodation_set": { input: { student_id: Uuid; extra_time_percent: number | null }; output: Ok };
+  "teacher.accommodation_set": { input: { student_id: Uuid; extra_time_percent: number | null; question_text?: boolean }; output: Ok };
   "teacher.activity_view": { input: { class_id?: Uuid; kind?: "practice" | "simulation" }; output: TeacherActivityView };
   "teacher.student_view": { input: { student_id: Uuid }; output: TeacherStudentView };
   "teacher.session_view": { input: { session_id: Uuid }; output: { student: { id: Uuid; name: string | null }; result: SessionResult; responses: Array<{ response_id: Uuid; response: ResponseKey; status: ResponseStatus | "pending" }> } };

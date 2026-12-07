@@ -7,7 +7,6 @@
  * input hash is reused, and a claim left behind by a worker that died is
  * taken over after `staleClaimMs`. There is no queue to operate.
  */
-import { questionSetUsable } from "../content-rules.ts";
 import { evaluateResponse, evaluationInputHash, type EvaluationOutcome } from "../evaluation/pipeline.ts";
 import type { EvaluationDeps, EvaluationRequest, SetForEvaluation } from "../evaluation/types.ts";
 import { getRubric } from "../rubric-registry.ts";
@@ -15,6 +14,25 @@ import { notFound, type EuStore } from "../store.ts";
 import type { EuEvaluationRow, EuResponseRow, EuSessionRow } from "../tables.ts";
 
 export const EVALUATION_CLAIM_STALE_MS = 5 * 60 * 1000;
+
+/**
+ * Outcomes that say a service failed, not what the answer is: the file could
+ * not be read, the transcription or the assessment did not answer. Such an
+ * evaluation is not reused as "the same input was already evaluated": the
+ * next ordinary call runs again, up to `EVALUATION_AUTOMATIC_RUNS` runs in
+ * all. After that it waits for a teacher, who can still ask for a re-run.
+ */
+export const TRANSIENT_EVALUATION_FLAGS = ["recording_not_loaded", "transcription_unavailable", "assessment_unavailable"] as const;
+export const EVALUATION_AUTOMATIC_RUNS = 3;
+
+export function isTransientOutcome(evaluation: Pick<EuEvaluationRow, "review_flags">): boolean {
+  return evaluation.review_flags.some((flag) => (TRANSIENT_EVALUATION_FLAGS as readonly string[]).includes(flag));
+}
+
+/** An ordinary call would run this response's evaluation again (a service failed last time and runs are left). */
+export function evaluationRetryable(current: Pick<EuEvaluationRow, "review_flags"> | null, runs: number): boolean {
+  return current !== null && isTransientOutcome(current) && runs < EVALUATION_AUTOMATIC_RUNS;
+}
 
 export type EvaluateResult =
   | { status: "evaluated"; evaluation: EuEvaluationRow; reused: boolean }
@@ -78,9 +96,10 @@ export async function evaluateStoredResponse(
   const hash = await evaluationInputHash(request, deps.versions);
   const earlier = await store.find("eu_evaluations", { where: { response_id: response.id }, orderBy: "run" });
 
-  // The same input was already evaluated: reuse it (a re-run is `force`).
-  const same = earlier.find((e) => e.input_hash === hash);
-  if (same && !options.force) {
+  // The same input was already evaluated: reuse its LATEST run (a re-run is `force`, and its result
+  // stays in force afterwards). A run that only says a service failed is not an evaluation to reuse.
+  const same = [...earlier].reverse().find((e) => e.input_hash === hash);
+  if (same && !options.force && !evaluationRetryable(same, earlier.length)) {
     if (response.current_evaluation_id !== same.id || response.status === "submitted") {
       await store.update("eu_responses", response.id, { current_evaluation_id: same.id, status: responseStatusFor(same), claimed_at: null });
     }
@@ -127,19 +146,4 @@ export async function evaluateStoredResponse(
     await store.update("eu_responses", response.id, { status: response.status === "evaluating" ? "submitted" : response.status, claimed_at: null });
     throw error;
   }
-}
-
-/** Whether a response's content was approved by a person (its set and, for Part C, its clip). */
-export async function contentApprovalOf(store: EuStore, responses: EuResponseRow[]): Promise<Map<string, boolean>> {
-  const out = new Map<string, boolean>();
-  for (const response of responses) {
-    const set = await store.get("eu_question_sets", response.question_set_id);
-    let approved = !!set && set.review_status === "approved" && questionSetUsable(set, "exam");
-    if (approved && set && set.video_id) {
-      const video = await store.get("eu_videos", set.video_id);
-      approved = !!video && video.review_status === "approved";
-    }
-    out.set(response.id, approved);
-  }
-  return out;
 }

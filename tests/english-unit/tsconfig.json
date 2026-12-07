@@ -1,0 +1,8 @@
+{
+  "//": "The English Unit tests together with the engine they exercise.",
+  "extends": "./tsconfig.engine.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["./**/*.ts", "../../supabase/functions/_shared/english-unit/**/*.ts"]
+}
