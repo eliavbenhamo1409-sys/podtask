@@ -1,0 +1,68 @@
+/**
+ * The storage boundary of the English Unit.
+ *
+ * Every use case reads and writes through `EuStore`, a small repository
+ * typed by `tables.ts`. Two implementations exist: the Supabase one (rows
+ * in the `eu_*` tables) and the in-memory one (`memory-store.ts`), which
+ * the tests and the local development gate run the same use cases against.
+ *
+ * The store carries no rules. Who may do what is decided in the use cases
+ * (and, again, by row level security in the database).
+ */
+import type { EuActor, EuTable, EuTables } from "./tables.ts";
+
+export interface FindOptions<R> {
+  /** Columns that must equal the given values. */
+  where?: Partial<R>;
+  /** One column that must be one of the given values. */
+  anyOf?: { column: keyof R & string; values: ReadonlyArray<string | number> };
+  orderBy?: keyof R & string;
+  descending?: boolean;
+  limit?: number;
+}
+
+export interface EuStore {
+  get<T extends EuTable>(table: T, id: string): Promise<EuTables[T] | null>;
+  find<T extends EuTable>(table: T, options?: FindOptions<EuTables[T]>): Promise<Array<EuTables[T]>>;
+  insert<T extends EuTable>(table: T, row: EuTables[T]): Promise<EuTables[T]>;
+  /**
+   * Changes a row only if it still matches `expect` (every listed column
+   * equal). Returns the new row, or null when the row is gone or no longer
+   * matches: the way to claim work without two workers taking it.
+   */
+  update<T extends EuTable>(
+    table: T,
+    id: string,
+    patch: Partial<EuTables[T]>,
+    expect?: Partial<EuTables[T]>,
+  ): Promise<EuTables[T] | null>;
+  /** Who a signed-in user is in the English Unit. */
+  actor(userId: string): Promise<EuActor>;
+  /** Server time and new ids, so that tests are deterministic. */
+  now(): string;
+  newId(): string;
+}
+
+export class EuError extends Error {
+  readonly code: string;
+  readonly status: number;
+  constructor(code: string, status = 400, message?: string) {
+    super(message ?? code);
+    this.name = "EuError";
+    this.code = code;
+    this.status = status;
+  }
+}
+
+export function forbidden(code = "forbidden"): EuError {
+  return new EuError(code, 403);
+}
+export function notFound(code = "not_found"): EuError {
+  return new EuError(code, 404);
+}
+export function conflict(code: string): EuError {
+  return new EuError(code, 409);
+}
+export function invalid(code: string): EuError {
+  return new EuError(code, 422);
+}

@@ -1,0 +1,138 @@
+/**
+ * The in-memory `EuStore`: the same contract as the database, in a Map.
+ * Used by the Node tests and by the local development gate (never in a
+ * production build). It mirrors the two database behaviours the use cases
+ * rely on: append-only tables refuse updates, and a conditional update is
+ * atomic.
+ */
+import type { EuStore, FindOptions } from "./store.ts";
+import { EU_APPEND_ONLY, EU_PRIMARY_KEYS, type EuActor, type EuTable, type EuTables } from "./tables.ts";
+
+export interface MemoryStoreOptions {
+  /** Start of the clock, ISO. Each `now()` call advances it by `tickMs`. */
+  startAt?: string;
+  tickMs?: number;
+}
+
+function sameValue(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (a === null || b === null || typeof a !== "object" || typeof b !== "object") return false;
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+export class MemoryEuStore implements EuStore {
+  private readonly tables = new Map<EuTable, Map<string, unknown>>();
+  private readonly actors = new Map<string, EuActor>();
+  private clock: number;
+  private readonly tickMs: number;
+  private counter = 0;
+
+  constructor(options: MemoryStoreOptions = {}) {
+    this.clock = Date.parse(options.startAt ?? "2026-12-07T08:00:00.000Z");
+    this.tickMs = options.tickMs ?? 1000;
+  }
+
+  setActor(actor: EuActor): void {
+    this.actors.set(actor.userId, structuredClone(actor));
+  }
+
+  /** Moves the clock forward (to test stale claims and time limits). */
+  advance(ms: number): void {
+    this.clock += ms;
+  }
+
+  private table<T extends EuTable>(name: T): Map<string, EuTables[T]> {
+    let rows = this.tables.get(name);
+    if (!rows) {
+      rows = new Map();
+      this.tables.set(name, rows);
+    }
+    return rows as Map<string, EuTables[T]>;
+  }
+
+  private keyOf<T extends EuTable>(table: T, row: EuTables[T]): string {
+    const column = EU_PRIMARY_KEYS[table] as keyof EuTables[T];
+    const key = row[column];
+    if (typeof key !== "string" || key.length === 0) throw new Error(`${table}: missing primary key ${String(column)}`);
+    return key;
+  }
+
+  async get<T extends EuTable>(table: T, id: string): Promise<EuTables[T] | null> {
+    const row = this.table(table).get(id);
+    return row ? structuredClone(row) : null;
+  }
+
+  async find<T extends EuTable>(table: T, options: FindOptions<EuTables[T]> = {}): Promise<Array<EuTables[T]>> {
+    let rows = [...this.table(table).values()];
+    const where = options.where as Record<string, unknown> | undefined;
+    if (where) {
+      rows = rows.filter((row) => Object.entries(where).every(([k, v]) => sameValue((row as Record<string, unknown>)[k], v)));
+    }
+    if (options.anyOf) {
+      const { column, values } = options.anyOf;
+      rows = rows.filter((row) => values.includes((row as Record<string, unknown>)[column] as string | number));
+    }
+    if (options.orderBy) {
+      const column = options.orderBy;
+      const direction = options.descending ? -1 : 1;
+      rows.sort((a, b) => {
+        const x = (a as Record<string, unknown>)[column] as string | number;
+        const y = (b as Record<string, unknown>)[column] as string | number;
+        return x < y ? -direction : x > y ? direction : 0;
+      });
+    }
+    if (options.limit !== undefined) rows = rows.slice(0, options.limit);
+    return rows.map((row) => structuredClone(row));
+  }
+
+  async insert<T extends EuTable>(table: T, row: EuTables[T]): Promise<EuTables[T]> {
+    const key = this.keyOf(table, row);
+    const rows = this.table(table);
+    if (rows.has(key)) throw new Error(`${table}: duplicate key ${key}`);
+    rows.set(key, structuredClone(row));
+    return structuredClone(row);
+  }
+
+  async update<T extends EuTable>(
+    table: T,
+    id: string,
+    patch: Partial<EuTables[T]>,
+    expect?: Partial<EuTables[T]>,
+  ): Promise<EuTables[T] | null> {
+    if (EU_APPEND_ONLY.includes(table)) throw new Error(`${table} is append-only`);
+    const rows = this.table(table);
+    const current = rows.get(id);
+    if (!current) return null;
+    if (expect) {
+      const matches = Object.entries(expect as Record<string, unknown>).every(([k, v]) =>
+        sameValue((current as Record<string, unknown>)[k], v),
+      );
+      if (!matches) return null;
+    }
+    const next = { ...current, ...structuredClone(patch) } as EuTables[T];
+    rows.set(id, next);
+    return structuredClone(next);
+  }
+
+  async actor(userId: string): Promise<EuActor> {
+    const found = this.actors.get(userId);
+    return found ? structuredClone(found) : { userId, roles: ["student"], institutionId: null };
+  }
+
+  now(): string {
+    const at = new Date(this.clock).toISOString();
+    this.clock += this.tickMs;
+    return at;
+  }
+
+  newId(): string {
+    this.counter += 1;
+    const tail = this.counter.toString(16).padStart(12, "0");
+    return `00000000-0000-4000-8000-${tail}`;
+  }
+
+  /** Number of rows in a table (tests). */
+  count(table: EuTable): number {
+    return this.table(table).size;
+  }
+}
