@@ -331,6 +331,11 @@ function setProblems(video: EuVideoRow, set: EuQuestionSetRow, window: PlaybackW
   return problems;
 }
 
+/** The problems of one Part C set measured against its clip (its playback range, its levels, its bank), without the set's key in front. */
+export function validateClipSet(video: EuVideoRow, set: EuQuestionSetRow): string[] {
+  return setProblems(video, set, videoPlaybackWindow(video));
+}
+
 /**
  * The problems of the question sets that describe one clip: the sets in
  * `sets` whose `video_id` is this clip's id. Other sets are ignored, so a

@@ -24,8 +24,30 @@ export function uuid(value: unknown, field: string): string {
   return value.toLowerCase();
 }
 
+/**
+ * Whether Postgres can store the text: no NUL character and no half of a
+ * surrogate pair (it refuses both, in text and in jsonb). A loop and not a
+ * regular expression with a lookbehind, which older Safari cannot parse.
+ */
+function storable(value: string): boolean {
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i);
+    if (code === 0) return false;
+    if (code >= 0xd800 && code <= 0xdbff) {
+      const next = value.charCodeAt(i + 1);
+      if (!(next >= 0xdc00 && next <= 0xdfff)) return false;
+      i += 1;
+    } else if (code >= 0xdc00 && code <= 0xdfff) {
+      return false;
+    }
+  }
+  return true;
+}
+
 export function text(value: unknown, field: string, options: { min?: number; max: number; trim?: boolean } = { max: 2000 }): string {
   if (typeof value !== "string") throw invalid(`${field}_must_be_text`);
+  // Refused at the door, so that both stores refuse it the same way (and never with a database error).
+  if (!storable(value)) throw invalid(`${field}_malformed`);
   const out = options.trim === false ? value : value.trim();
   if (out.length < (options.min ?? 0)) throw invalid(`${field}_too_short`);
   if (out.length > options.max) throw invalid(`${field}_too_long`);
@@ -44,6 +66,12 @@ export function integer(value: unknown, field: string, options: { min: number; m
 
 export function number(value: unknown, field: string, options: { min: number; max: number }): number {
   if (typeof value !== "number" || !Number.isFinite(value) || value < options.min || value > options.max) throw invalid(`${field}_out_of_range`);
+  return value;
+}
+
+/** A point in time as the server wrote it (an ISO 8601 string), for example the `updated_at` a screen showed. */
+export function time(value: unknown, field: string): string {
+  if (typeof value !== "string" || value.length > 40 || !Number.isFinite(Date.parse(value))) throw invalid(`${field}_must_be_a_time`);
   return value;
 }
 

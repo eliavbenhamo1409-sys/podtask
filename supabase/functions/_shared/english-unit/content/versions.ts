@@ -20,7 +20,12 @@
 import { conflict, invalid, notFound, type EuStore } from "../store.ts";
 import type { EuQuestionSetRow, EuVideoRow } from "../tables.ts";
 
-/** The fields an editor may change (`SetFields`, `VideoFields`). A save that changes none of them changes nothing. */
+/**
+ * The content of a row: the fields an editor may change (`SetFields`,
+ * `VideoFields`), and for a video the record of how its analysis was made,
+ * which the server sets when the analysis changes. A save that changes none
+ * of them changes nothing.
+ */
 export const SET_CONTENT_FIELDS = [
   "key",
   "part",
@@ -61,8 +66,12 @@ export const VIDEO_CONTENT_FIELDS = [
   "main_idea",
   "key_facts",
   "vocabulary",
+  "analysis_meta",
   "bank",
 ] as const satisfies ReadonlyArray<keyof EuVideoRow>;
+
+/** The fields that make up a clip's analysis. Changing any of them makes the analysis a person's (`analysis_meta`). */
+export const VIDEO_ANALYSIS_FIELDS = ["events", "visual_summary", "spoken_summary", "main_idea", "key_facts", "vocabulary"] as const satisfies ReadonlyArray<keyof EuVideoRow>;
 
 /** What the player is pointed at. A playback check is about exactly these. */
 const PLAYBACK_FIELDS = ["source_url", "provider", "provider_ref", "playback_start", "playback_end"] as const satisfies ReadonlyArray<keyof EuVideoRow>;
@@ -156,8 +165,13 @@ export async function saveSetChange(store: EuStore, actorId: string, current: Eu
   const now = store.now();
 
   if (inPlace) {
-    const updated = await store.update("eu_question_sets", current.id, { ...pick(next, SET_CONTENT_FIELDS), ...reviewAfterEdit(current), updated_at: now }, { publication_status: "draft" });
-    // Published in the meantime: the caller reads the row again and the change becomes a new version.
+    const updated = await store.update(
+      "eu_question_sets",
+      current.id,
+      { ...pick(next, SET_CONTENT_FIELDS), ...reviewAfterEdit(current), updated_at: now },
+      { publication_status: "draft", updated_at: current.updated_at },
+    );
+    // Changed or published in the meantime: the caller reads the row again, and nobody's edit is lost.
     if (!updated) throw conflict("content_changed");
     return updated;
   }
@@ -182,10 +196,16 @@ export interface SavedVideo {
   sets: EuQuestionSetRow[];
 }
 
-/** The latest version of each set (by key) that describes the given video row. */
-function latestSetsOf(sets: readonly EuQuestionSetRow[]): EuQuestionSetRow[] {
+/**
+ * The sets a clip offers: of the given sets (those of one video row), for
+ * each key its latest version that is neither disabled nor rejected. A new
+ * version of the clip gets copies of these, and publishing the clip checks
+ * them and publishes those not yet published (`content/publish.ts`).
+ */
+export function clipSetsOnOffer(sets: readonly EuQuestionSetRow[]): EuQuestionSetRow[] {
   const latest = new Map<string, EuQuestionSetRow>();
   for (const set of sets) {
+    if (set.publication_status === "disabled" || set.review_status === "rejected") continue;
     const seen = latest.get(set.key);
     if (!seen || set.content_version > seen.content_version) latest.set(set.key, set);
   }
@@ -205,7 +225,12 @@ export async function saveVideoChange(store: EuStore, actorId: string, current: 
   const availability = sameContent(current, next, PLAYBACK_FIELDS) ? current.availability : null;
 
   if (inPlace) {
-    const updated = await store.update("eu_videos", current.id, { ...pick(next, VIDEO_CONTENT_FIELDS), ...reviewAfterEdit(current), availability, updated_at: now }, { publication_status: "draft" });
+    const updated = await store.update(
+      "eu_videos",
+      current.id,
+      { ...pick(next, VIDEO_CONTENT_FIELDS), ...reviewAfterEdit(current), availability, updated_at: now },
+      { publication_status: "draft", updated_at: current.updated_at },
+    );
     if (!updated) throw conflict("content_changed");
     return { video: updated, sets: [] };
   }
@@ -225,9 +250,9 @@ export async function saveVideoChange(store: EuStore, actorId: string, current: 
     updated_at: now,
   });
 
-  // The clip's sets describe one exact video row: the new row gets its own copies, as drafts.
+  // The clip's sets describe one exact video row: the new row gets its own copies of those on offer, as drafts.
   const sets: EuQuestionSetRow[] = [];
-  for (const set of latestSetsOf(await store.find("eu_question_sets", { where: { video_id: current.id } }))) {
+  for (const set of clipSetsOnOffer(await store.find("eu_question_sets", { where: { video_id: current.id } }))) {
     const copy = newSetVersion(store, actorId, { ...set, video_id: video.id }, await nextSetVersion(store, set.key), now);
     sets.push(await store.insert("eu_question_sets", copy));
   }

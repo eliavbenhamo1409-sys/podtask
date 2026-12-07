@@ -713,6 +713,8 @@ export const AUDIT_ACTIONS = [
   "review.request",
   "class.update",
   "class.code_reset",
+  "content.save",
+  "content.playback",
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 

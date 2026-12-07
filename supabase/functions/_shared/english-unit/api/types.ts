@@ -566,16 +566,27 @@ export interface ContentHomeView {
   analysis_available: boolean;
 }
 
+/** One review decision on a row, from the audit log: the only place its note is kept. */
+export interface ContentReviewEntry {
+  at: IsoTime;
+  decision: "in_review" | "approved" | "rejected";
+  note: string;
+  reviewer_name: string | null;
+}
+
 export interface ContentVideoView {
   video: EuVideoRow;
+  /** Every set that describes this video row, all versions, by set number. */
   sets: EuQuestionSetRow[];
   status: ContentStatusView;
+  reviews: ContentReviewEntry[];
 }
 
 export interface ContentSetView {
   set: EuQuestionSetRow;
   video: Pick<EuVideoRow, "id" | "title" | "provider" | "provider_ref" | "playback_start" | "playback_end"> | null;
   status: ContentStatusView;
+  reviews: ContentReviewEntry[];
 }
 
 /** The fields of a video an editor may change. Status fields change only through review and publish. */
@@ -712,12 +723,16 @@ export interface EuApi {
   "content.home": { input: Record<string, never>; output: ContentHomeView };
   "content.install_builtin": { input: Record<string, never>; output: { installed: number; updated: number } };
   "content.video_view": { input: { video_id: Uuid }; output: ContentVideoView };
-  "content.video_save": { input: { video_id?: Uuid; fields: VideoFields }; output: { video_id: Uuid } };
-  "content.video_playback": { input: { video_id: Uuid; embeddable: boolean; detail: string }; output: Ok };
+  /** Without `video_id`: a new clip. With it: `updated_at` is the row's as the editor's screen showed it. */
+  "content.video_save": { input: { video_id?: Uuid; updated_at?: IsoTime; fields: VideoFields }; output: { video_id: Uuid } };
+  /** The result of playing the clip in the provider's own player, for the video the editor's screen pointed it at (`provider_ref`). */
+  "content.video_playback": { input: { video_id: Uuid; provider_ref: string; embeddable: boolean; detail: string }; output: Ok };
   "content.set_view": { input: { set_id: Uuid }; output: ContentSetView };
-  "content.set_save": { input: { set_id?: Uuid; fields: SetFields }; output: { set_id: Uuid } };
-  "content.review": { input: ContentRef & { decision: "in_review" | "approved" | "rejected"; note: string }; output: Ok };
-  "content.publish": { input: ContentRef & { publish: boolean }; output: { published: boolean; blockers: string[] } };
+  "content.set_save": { input: { set_id?: Uuid; updated_at?: IsoTime; fields: SetFields }; output: { set_id: Uuid } };
+  /** `updated_at`: the row as the reviewer saw it. A row changed since is refused, so nobody approves text she did not read. */
+  "content.review": { input: ContentRef & { decision: "in_review" | "approved" | "rejected"; note: string; updated_at: IsoTime }; output: Ok };
+  /** `published`: whether the row is published once the call returns. `blockers`: what kept the call from doing what it asked. */
+  "content.publish": { input: ContentRef & { publish: boolean; updated_at: IsoTime }; output: { published: boolean; blockers: string[] } };
 }
 
 export type EuActionName = keyof EuApi;
