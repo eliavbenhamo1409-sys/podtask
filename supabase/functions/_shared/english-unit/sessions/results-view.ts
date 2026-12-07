@@ -171,7 +171,8 @@ export async function buildResultsView(store: EuStore, session: EuSessionRow): P
     if (!row) continue;
     const evaluation = row.current_evaluation_id ? (loaded.evaluations.find((e) => e.id === row.current_evaluation_id) ?? null) : null;
     const review = reviewInForce(loaded.reviews, row);
-    const feedback = latestBy(feedbackRows.filter((f) => f.response_id === row.id));
+    // Feedback speaks about one evaluation: shown while that evaluation's own result is in force, never beside a teacher's.
+    const feedback = item.source === "evaluation" && row.current_evaluation_id !== null ? latestBy(feedbackRows.filter((f) => f.evaluation_id === row.current_evaluation_id)) : null;
     if (feedback && (!latestFeedback || feedback.created_at > latestFeedback.row.created_at)) latestFeedback = { row: feedback, response: item.response };
 
     const setRow = content.sets.get(row.question_set_id) ?? (await store.get("eu_question_sets", row.question_set_id));

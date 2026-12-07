@@ -264,6 +264,7 @@ create table public.eu_evaluations (
 create table public.eu_feedback (
   id uuid primary key,
   response_id uuid not null references public.eu_responses(id) on delete cascade,
+  evaluation_id uuid not null references public.eu_evaluations(id) on delete cascade,
   session_id uuid not null references public.eu_sessions(id) on delete cascade,
   student_id uuid not null references auth.users(id) on delete cascade,
   language text not null check (language in ('he', 'en')),
@@ -368,6 +369,8 @@ create unique index eu_videos_key_version on public.eu_videos (key, content_vers
 create unique index eu_responses_slot_attempt on public.eu_responses (session_id, response_key, attempt);
 -- Evaluation runs of one response count up.
 create unique index eu_evaluations_response_run on public.eu_evaluations (response_id, run);
+-- One feedback per evaluation.
+create unique index eu_feedback_evaluation on public.eu_feedback (evaluation_id);
 -- One active membership per class and student (leaving and rejoining reuses the row).
 create unique index eu_class_members_active on public.eu_class_members (class_id, student_id) where status = 'active';
 -- A join code and a guardian link are looked up by their hash.

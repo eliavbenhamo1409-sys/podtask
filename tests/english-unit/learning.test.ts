@@ -24,7 +24,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { call, type EuActionName, type EuInput, type EuOutput, type SessionView } from "../../supabase/functions/_shared/english-unit/index.ts";
-import { EU_HOOKS, EU_REGISTRY } from "../../supabase/functions/_shared/english-unit/api/actions.ts";
+import { EU_REGISTRY } from "../../supabase/functions/_shared/english-unit/api/actions.ts";
 import { draft, scriptedAssessor, scriptedSpeech, synthRecording, type AssessorScript } from "../../supabase/functions/_shared/english-unit/evaluation/mock-provider.ts";
 import type { CoverageDraft } from "../../supabase/functions/_shared/english-unit/evaluation/types.ts";
 import { EVIDENCE_WEIGHTS, measuredSkills, measureWeight } from "../../supabase/functions/_shared/english-unit/memory/evidence.ts";
@@ -210,7 +210,6 @@ test("a skill she shows strong is never her goal", () => {
 /* ------------------------------ the profile, session by session ------------------------------ */
 
 test("three sessions make a pattern, one does not; a strong pattern is no goal, a weaker one is", async () => {
-  assert.equal(EU_HOOKS, LEARNING_HOOKS, "the edge function and the development gate run these hooks");
   const { w, script } = await learningWorld();
 
   // Noa answers both questions, at length.
@@ -245,9 +244,11 @@ test("three sessions make a pattern, one does not; a strong pattern is no goal, 
 
   // Feedback on an answer points somewhere else: with nothing open in the pattern, that is the goal.
   const { response } = await rowsOf(w, first.sessionId, first.responseId);
+  assert.ok(response.current_evaluation_id);
   await w.store.insert("eu_feedback", {
     id: w.store.newId(),
     response_id: response.id,
+    evaluation_id: response.current_evaluation_id,
     session_id: response.session_id,
     student_id: PEOPLE.noa,
     language: "he",

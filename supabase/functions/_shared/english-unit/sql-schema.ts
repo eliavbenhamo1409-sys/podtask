@@ -231,6 +231,7 @@ export const EU_SCHEMA: { [T in EuTable]: Columns<EuTables[T]> } = {
   eu_feedback: {
     id: col("uuid"),
     response_id: col("uuid"),
+    evaluation_id: col("uuid"),
     session_id: col("uuid"),
     student_id: userId(),
     language: col("text", { values: LOCALE }),

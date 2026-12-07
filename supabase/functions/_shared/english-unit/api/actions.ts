@@ -12,9 +12,28 @@ import { STUDENT_ACCOUNT_ACTIONS } from "../usecases/student-account.ts";
 import { STUDENT_SESSION_ACTIONS } from "../usecases/student-sessions.ts";
 import { TEACHER_CORE_ACTIONS } from "../usecases/teacher.ts";
 import type { EuHooks } from "../services.ts";
+import { writeFeedback } from "../feedback.ts";
 import { LEARNING_HOOKS } from "../memory/hooks.ts";
 
 export const EU_REGISTRY: ActionRegistry = buildRegistry([ACCOUNT_ACTIONS, STUDENT_ACCOUNT_ACTIONS, STUDENT_SESSION_ACTIONS, TEACHER_CORE_ACTIONS], { complete: false });
 
-/** After an evaluation or a teacher's decision: the learning profile follows (`memory/hooks.ts`). */
-export const EU_HOOKS: EuHooks = LEARNING_HOOKS;
+/**
+ * After an evaluation: feedback for the student (`feedback.ts`), then the
+ * learning profile, which reads the latest feedback for its goal
+ * (`memory/hooks.ts`). After a teacher's decision: the learning profile.
+ * A failure of one never stops the other, and neither ever fails the
+ * evaluation or the decision (their callers catch).
+ */
+export const EU_HOOKS: EuHooks = {
+  afterEvaluation: async (input) => {
+    try {
+      await writeFeedback(input.store, input.services, input.session, input.response);
+    } catch {
+      // No written feedback this time; the result and its criteria still explain the score.
+    }
+    await LEARNING_HOOKS.afterEvaluation(input);
+  },
+  afterReview: async (input) => {
+    await LEARNING_HOOKS.afterReview(input);
+  },
+};

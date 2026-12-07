@@ -72,6 +72,9 @@ export interface EvaluationService {
 /** What a feedback writer returns. Code checks it (`feedback.ts`) before anything is stored. */
 export type FeedbackDraft = Pick<EuFeedbackRow, "strengths" | "focuses" | "example" | "next_action">;
 
+/** What a feedback writer reads of an evaluation: its findings, and nothing that says whose answer it was. */
+export type FeedbackEvidence = Pick<EuEvaluationRow, "transcript" | "coverage" | "criteria" | "score" | "audio">;
+
 export interface FeedbackProvider {
   readonly name: string;
   readonly version: string;
@@ -79,7 +82,7 @@ export interface FeedbackProvider {
    * Writes feedback about ONE answer from its evaluation. It is given the
    * evaluation, the questions and the language, never who the student is.
    */
-  write(input: { evaluation: EuEvaluationRow; set: Pick<EuQuestionSetRow, "intro" | "questions" | "part">; language: UiLocale }): Promise<FeedbackDraft>;
+  write(input: { evaluation: FeedbackEvidence; set: Pick<EuQuestionSetRow, "intro" | "questions" | "part">; language: UiLocale }): Promise<FeedbackDraft>;
 }
 
 export interface ProjectAnalysisProvider {

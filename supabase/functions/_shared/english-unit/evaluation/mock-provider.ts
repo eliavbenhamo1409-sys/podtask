@@ -5,6 +5,7 @@
  * what a model said and checks what the pipeline does with it.
  */
 import type { ZeroConditionKey } from "../rubric-registry.ts";
+import type { FeedbackDraft, FeedbackProvider } from "../services.ts";
 import type { TranscriptSegment } from "../tables.ts";
 import type {
   AssessmentProvider,
@@ -113,6 +114,26 @@ export function scriptedAssessor(script: AssessorScript, name = "scripted-assess
     async assessDelivery() {
       calls.delivery += 1;
       return script.delivery ? { delivery: structuredClone(script.delivery), proposed_zero: [] } : null;
+    },
+  };
+}
+
+export interface ScriptedFeedback extends FeedbackProvider {
+  /** Every input the writer was given, in order. */
+  readonly inputs: Array<Parameters<FeedbackProvider["write"]>[0]>;
+}
+
+/** A feedback writer that returns the given draft (or what the function makes of the input), as a model would. */
+export function scriptedFeedback(draft: unknown | ((input: Parameters<FeedbackProvider["write"]>[0]) => unknown), name = "scripted-feedback"): ScriptedFeedback {
+  const inputs: Array<Parameters<FeedbackProvider["write"]>[0]> = [];
+  return {
+    name,
+    version: "scripted-1",
+    inputs,
+    async write(input) {
+      inputs.push(structuredClone(input));
+      // What a model returns is unchecked data: the draft is handed over as it is, malformed or not.
+      return structuredClone(typeof draft === "function" ? (draft as (i: typeof input) => unknown)(input) : draft) as FeedbackDraft;
     },
   };
 }

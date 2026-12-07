@@ -599,6 +599,8 @@ export interface EuFeedbackRow {
   id: Uuid;
   /** Feedback is per response; a session's feedback is the set of its responses' rows. */
   response_id: Uuid;
+  /** The evaluation it was written on, once. Shown only while that evaluation's own result is in force. */
+  evaluation_id: Uuid;
   session_id: Uuid;
   student_id: Uuid;
   language: UiLocale;
@@ -820,6 +822,7 @@ export const EU_UNIQUE_RULES: ReadonlyArray<{ name: string; table: EuTable; colu
   { name: "eu_videos_key_version", table: "eu_videos", columns: ["key", "content_version"] },
   { name: "eu_responses_slot_attempt", table: "eu_responses", columns: ["session_id", "response_key", "attempt"] },
   { name: "eu_evaluations_response_run", table: "eu_evaluations", columns: ["response_id", "run"] },
+  { name: "eu_feedback_evaluation", table: "eu_feedback", columns: ["evaluation_id"] },
   { name: "eu_class_members_active", table: "eu_class_members", columns: ["class_id", "student_id"], where: { column: "status", equals: "active" } },
   { name: "eu_classes_join_code", table: "eu_classes", columns: ["join_code_hash"] },
   { name: "eu_guardian_links_token", table: "eu_guardian_links", columns: ["token_hash"] },
