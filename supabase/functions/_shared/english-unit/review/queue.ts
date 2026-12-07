@@ -71,13 +71,27 @@ function waitingSince(entry: QueueEntry): string {
  * Everything that waits for a teacher among the given students' answers,
  * newest first. The caller decides whose students these are (the scope
  * rule lives in `api/scope.ts`) and how many items it shows.
+ *
+ * A caller that already read every response and every session of these
+ * students (a class screen does) passes them as `loaded`, and only the
+ * reviews are read here.
  */
-export async function loadReviewQueue(store: EuStore, studentIds: readonly string[], now: IsoTime): Promise<QueueEntry[]> {
+export async function loadReviewQueue(
+  store: EuStore,
+  studentIds: readonly string[],
+  now: IsoTime,
+  loaded?: { responses: readonly EuResponseRow[]; sessions: readonly EuSessionRow[] },
+): Promise<QueueEntry[]> {
   if (studentIds.length === 0) return [];
   const students = { column: "student_id", values: studentIds } as const;
-  const responses = latestAttempts(await store.find("eu_responses", { anyOf: students }));
-  const simulations = await store.find("eu_sessions", { where: { kind: "simulation", status: "completed" }, anyOf: students });
-  const sessions = new Map<string, EuSessionRow>(simulations.map((session) => [session.id, session]));
+  const responses = latestAttempts(loaded ? loaded.responses : await store.find("eu_responses", { anyOf: students }));
+  const sessions = new Map<string, EuSessionRow>();
+  if (loaded) {
+    for (const session of loaded.sessions) sessions.set(session.id, session);
+  } else {
+    for (const session of await store.find("eu_sessions", { where: { kind: "simulation", status: "completed" }, anyOf: students })) sessions.set(session.id, session);
+  }
+  const completedSimulations = new Set([...sessions.values()].filter((session) => session.kind === "simulation" && session.status === "completed").map((session) => session.id));
 
   const candidates = responses.filter(
     (response) =>
@@ -85,7 +99,7 @@ export async function loadReviewQueue(store: EuStore, studentIds: readonly strin
       response.status === "submitted" ||
       response.status === "evaluating" ||
       response.review_requested !== null ||
-      (response.status === "evaluated" && sessions.has(response.session_id)),
+      (response.status === "evaluated" && completedSimulations.has(response.session_id)),
   );
   if (candidates.length === 0) return [];
 

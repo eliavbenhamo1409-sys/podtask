@@ -583,6 +583,13 @@ test("a simulation is full only with four scores AND content a person approved",
   assert.equal(full.total, 80.2);
   assert.equal(full.totalDisplay, 80);
   assert.deepEqual(full.withheld, []);
+
+  // An approved Part C set rests on its clip: once the clip's approval is gone, so is the full simulation.
+  const [video] = await approved.w.store.find("eu_videos");
+  await approved.w.store.update("eu_videos", video.id, { review_status: "ai_draft" });
+  const withdrawn = await resultOf(approved.w, approved.responses);
+  assert.deepEqual([withdrawn.kind, withdrawn.total, withdrawn.withheld], ["partial_simulation", null, ["content_not_approved"]]);
+  assert.deepEqual(withdrawn.responses.map((r) => r.contentApproved), [true, true, false, false]);
 });
 
 test("acceptance 20 (result layer): a teacher's adjusted grades are in force, the original evaluation stays", async () => {

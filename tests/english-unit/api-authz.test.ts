@@ -71,7 +71,7 @@ test("every action that is not public refuses a caller who is not signed in, and
 });
 
 /** Noa's Part B practice answer, submitted and evaluated (no AI consent: it waits for a teacher). */
-async function evaluatedAnswer(w: TestWorld): Promise<{ responseId: string; evaluationId: string }> {
+async function evaluatedAnswer(w: TestWorld): Promise<{ responseId: string; evaluationId: string; sessionId: string }> {
   await addContent(w.store);
   const call = (name: EuActionName, input: unknown) => dispatch(EU_REGISTRY, w.as(PEOPLE.noa), name, input);
   const { session_id } = (await call("student.session_start", { kind: "part", mode: "practice", part: "B" })) as { session_id: string };
@@ -85,12 +85,41 @@ async function evaluatedAnswer(w: TestWorld): Promise<{ responseId: string; eval
   await call("student.evaluate", { response_id: responseId });
   const row = await w.store.get("eu_responses", responseId);
   assert.ok(row?.current_evaluation_id);
-  return { responseId, evaluationId: row.current_evaluation_id };
+  return { responseId, evaluationId: row.current_evaluation_id, sessionId: session_id };
 }
 
-/** The teacher actions that name a row, with the input that names Noa's rows and the code a stranger gets. */
-function cases(classId: string, responseId: string, evaluationId: string): Array<{ name: EuActionName; input: Record<string, unknown>; random: Record<string, unknown>; code: string; perClass?: boolean }> {
+/**
+ * The teacher actions that name a row, with the input that names Noa's rows and the code a stranger gets.
+ * `perClass`: the action works on a student through a class, so it answers for the class first.
+ * `classOnly`: the action names only a class, which stays hers in any status: it still answers her after
+ * Noa left and once the class is archived, and Noa is in nothing it returns (none of these inputs writes).
+ */
+function cases(
+  classId: string,
+  responseId: string,
+  evaluationId: string,
+  sessionId: string,
+): Array<{ name: EuActionName; input: Record<string, unknown>; random: Record<string, unknown>; code: string; perClass?: boolean; classOnly?: boolean }> {
   return [
+    { name: "teacher.class_update", input: { class_id: classId, name: "Yud-Alef 3" }, random: { class_id: RANDOM_ID, name: "Yud-Alef 3" }, code: "class_not_found", classOnly: true },
+    { name: "teacher.class_view", input: { class_id: classId }, random: { class_id: RANDOM_ID }, code: "class_not_found", classOnly: true },
+    { name: "teacher.activity_view", input: { class_id: classId }, random: { class_id: RANDOM_ID }, code: "class_not_found", classOnly: true },
+    {
+      name: "teacher.member_remove",
+      input: { class_id: classId, student_id: PEOPLE.noa },
+      random: { class_id: RANDOM_ID, student_id: PEOPLE.noa },
+      code: "class_not_found",
+      perClass: true,
+    },
+    { name: "teacher.accommodation_set", input: { student_id: PEOPLE.noa, extra_time_percent: 25 }, random: { student_id: RANDOM_ID, extra_time_percent: 25 }, code: "student_not_found" },
+    { name: "teacher.student_view", input: { student_id: PEOPLE.noa }, random: { student_id: RANDOM_ID }, code: "student_not_found" },
+    { name: "teacher.session_view", input: { session_id: sessionId }, random: { session_id: RANDOM_ID }, code: "session_not_found" },
+    {
+      name: "teacher.school_assessment_create",
+      input: { session_id: sessionId, title: "School rubric", score: 8, max_score: 10, comment: null },
+      random: { session_id: RANDOM_ID, title: "School rubric", score: 8, max_score: 10, comment: null },
+      code: "session_not_found",
+    },
     { name: "teacher.class_code_reset", input: { class_id: classId }, random: { class_id: RANDOM_ID }, code: "class_not_found", perClass: true },
     {
       name: "teacher.consent_record",
@@ -113,26 +142,36 @@ function cases(classId: string, responseId: string, evaluationId: string): Array
 
 test("a teacher reaches only the students she teaches now: anyone else's ids are answered like ids that do not exist", async () => {
   const w = await makeWorld();
-  const { responseId, evaluationId } = await evaluatedAnswer(w);
+  const { responseId, evaluationId, sessionId } = await evaluatedAnswer(w);
   const klass = w.classes.tamar.id;
   const before = await allRows(w);
 
-  for (const c of cases(klass, responseId, evaluationId)) {
+  for (const c of cases(klass, responseId, evaluationId, sessionId)) {
     const unknown = await refusal(dispatch(EU_REGISTRY, w.as(PEOPLE.tamar), c.name, c.random));
     assert.deepEqual(unknown, { code: c.code, status: 404 }, `${c.name}: an id that does not exist`);
     for (const stranger of [PEOPLE.yael, PEOPLE.rami]) {
       assert.deepEqual(await refusal(dispatch(EU_REGISTRY, w.as(stranger), c.name, c.input)), unknown, `${c.name} as ${stranger}: the same answer`);
     }
   }
-  for (const stranger of [PEOPLE.yael, PEOPLE.rami]) assert.deepEqual(await dispatch(EU_REGISTRY, w.as(stranger), "teacher.review_queue", {}), { items: [] });
+  for (const stranger of [PEOPLE.yael, PEOPLE.rami]) {
+    assert.deepEqual(await dispatch(EU_REGISTRY, w.as(stranger), "teacher.review_queue", {}), { items: [] });
+    // Her lists over all her students hold nobody of Tamar's.
+    for (const name of ["teacher.home", "teacher.activity_view"] as const) {
+      assert.equal(JSON.stringify(await dispatch(EU_REGISTRY, w.as(stranger), name, {})).includes(PEOPLE.noa), false, `${name} as ${stranger}`);
+    }
+  }
   assert.equal(await allRows(w), before, "no refused call writes anything");
 
   // Noa leaves the class: she is no longer Tamar's student.
   const [membership] = await w.store.find("eu_class_members", { where: { student_id: PEOPLE.noa, status: "active" } });
   await w.store.update("eu_class_members", membership.id, { status: "removed", removed_at: w.store.peek() });
   const left = await allRows(w);
-  for (const c of cases(klass, responseId, evaluationId)) {
+  for (const c of cases(klass, responseId, evaluationId, sessionId)) {
     if (c.name === "teacher.class_code_reset") continue; // the class is still hers
+    if (c.classOnly) {
+      assert.equal(JSON.stringify(await dispatch(EU_REGISTRY, w.as(PEOPLE.tamar), c.name, c.input)).includes(PEOPLE.noa), false, `${c.name} after she left`);
+      continue;
+    }
     const expected = c.perClass ? { code: "student_not_found", status: 404 } : { code: c.code, status: 404 };
     assert.deepEqual(await refusal(dispatch(EU_REGISTRY, w.as(PEOPLE.tamar), c.name, c.input)), expected, `${c.name} after she left`);
   }
@@ -143,7 +182,11 @@ test("a teacher reaches only the students she teaches now: anyone else's ids are
   await w.store.update("eu_class_members", membership.id, { status: "active", removed_at: null });
   await w.store.update("eu_classes", klass, { status: "archived" });
   const archived = await allRows(w);
-  for (const c of cases(klass, responseId, evaluationId)) {
+  for (const c of cases(klass, responseId, evaluationId, sessionId)) {
+    if (c.classOnly) {
+      assert.equal(JSON.stringify(await dispatch(EU_REGISTRY, w.as(PEOPLE.tamar), c.name, c.input)).includes(PEOPLE.noa), false, `${c.name} once the class is archived`);
+      continue;
+    }
     const expected = c.perClass ? { code: "class_archived", status: 409 } : { code: c.code, status: 404 };
     assert.deepEqual(await refusal(dispatch(EU_REGISTRY, w.as(PEOPLE.tamar), c.name, c.input)), expected, `${c.name} once the class is archived`);
   }

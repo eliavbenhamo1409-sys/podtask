@@ -158,6 +158,18 @@ export async function settleSession(store: EuStore, session: EuSessionRow, now: 
   return interrupted;
 }
 
+/**
+ * The sessions as they stand now, in the order given: `settleSession` for
+ * every one that has not ended. A list of a student's sessions (hers or her
+ * teacher's) reads them through this, so that both show an exam whose time
+ * ran out the same way.
+ */
+export async function settleSessions(store: EuStore, sessions: readonly EuSessionRow[], now: IsoTime): Promise<EuSessionRow[]> {
+  const out: EuSessionRow[] = [];
+  for (const session of sessions) out.push(sessionEnded(session) ? session : await settleSession(store, session, now));
+  return out;
+}
+
 /* ------------------------------ what a student may see ------------------------------ */
 
 /**

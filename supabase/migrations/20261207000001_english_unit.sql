@@ -293,17 +293,19 @@ create table public.eu_reviews (
   seq bigint generated always as identity
 );
 
+-- The bounds of SCHOOL_ASSESSMENT_RULES (usecases/teacher-classes.ts), so that both stores refuse the same rows.
 create table public.eu_school_assessments (
   id uuid primary key,
   session_id uuid not null references public.eu_sessions(id) on delete cascade,
   student_id uuid not null references auth.users(id) on delete cascade,
   teacher_id uuid not null,
-  title text not null,
+  title text not null check (char_length(title) between 1 and 120),
   score double precision not null,
-  max_score double precision not null,
-  comment text,
+  max_score double precision not null check (max_score between 1 and 1000),
+  comment text check (comment is null or char_length(comment) between 1 and 1000),
   created_at timestamp with time zone not null,
-  seq bigint generated always as identity
+  seq bigint generated always as identity,
+  check (score between 0 and max_score)
 );
 
 -- ------------------------------------------------------------------

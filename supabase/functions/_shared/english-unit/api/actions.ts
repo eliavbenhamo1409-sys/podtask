@@ -12,13 +12,14 @@ import { STUDENT_ACCOUNT_ACTIONS } from "../usecases/student-account.ts";
 import { STUDENT_SESSION_ACTIONS } from "../usecases/student-sessions.ts";
 import { STUDENT_PROJECT_ACTIONS } from "../usecases/student-project.ts";
 import { TEACHER_CORE_ACTIONS } from "../usecases/teacher.ts";
+import { TEACHER_CLASS_ACTIONS } from "../usecases/teacher-classes.ts";
 import { CONTENT_ACTIONS } from "../usecases/content.ts";
 import type { EuHooks } from "../services.ts";
 import { writeFeedback } from "../feedback.ts";
 import { LEARNING_HOOKS } from "../memory/hooks.ts";
 
 export const EU_REGISTRY: ActionRegistry = buildRegistry(
-  [ACCOUNT_ACTIONS, STUDENT_ACCOUNT_ACTIONS, STUDENT_SESSION_ACTIONS, STUDENT_PROJECT_ACTIONS, TEACHER_CORE_ACTIONS, CONTENT_ACTIONS],
+  [ACCOUNT_ACTIONS, STUDENT_ACCOUNT_ACTIONS, STUDENT_SESSION_ACTIONS, STUDENT_PROJECT_ACTIONS, TEACHER_CORE_ACTIONS, TEACHER_CLASS_ACTIONS, CONTENT_ACTIONS],
   { complete: false },
 );
 

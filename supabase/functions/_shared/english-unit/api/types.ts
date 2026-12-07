@@ -459,14 +459,22 @@ export interface TeacherHomeView {
   awaiting_review: number;
 }
 
+/**
+ * One student as her teacher's lists show her. Every count follows the
+ * definitions in `views/shared.ts`, the same ones her own screens use.
+ */
 export interface TeacherStudentRow {
   student_id: Uuid;
   name: string | null;
   unit_level: UnitLevel;
   joined_at: IsoTime;
+  /** The latest time she opened, began or ended a session, or submitted an answer. */
   last_activity_at: IsoTime | null;
+  /** Practice sessions (one part or one skill) that ended with at least one answer submitted. */
   sessions: number;
+  /** Simulations she finished, or that the clock or a lost connection cut short. */
   simulations: number;
+  /** Her answers in the review queue, by the queue's own rules. */
   awaiting_review: number;
   ai_consent: ConsentState["ai"];
   ai_basis: ConsentBasis | null;
@@ -476,7 +484,16 @@ export interface TeacherStudentRow {
 
 export interface TeacherClassView {
   class: { id: Uuid; name: string; unit_level: UnitLevel; grade: Grade; status: "active" | "archived"; has_join_code: boolean };
+  /** Empty for an archived class: it teaches nobody. */
   students: TeacherStudentRow[];
+  /** Students with at least one practice session behind them (`sessions` above zero). */
+  students_with_practice: number;
+  /** Answers of the class in the review queue. */
+  awaiting_review: number;
+  /** The class's evidence, skill by skill: how many students it shows at each level, and how many it says nothing about yet. */
+  skills: Array<{ skill: string; label: LocalizedText; criterion: CriterionKey; building: number; steady: number; strong: number; unknown: number }>;
+  /** Skills most of the class is still building (`CLASS_SNAPSHOT_RULES` in `views/teacher.ts`), widest first. Empty when the evidence shows none. */
+  gaps: string[];
 }
 
 export interface TeacherSessionRow extends SessionSummaryView {
@@ -506,13 +523,49 @@ export interface ReviewQueueView {
   }>;
 }
 
+/** A school's own assessment of a session, on its own scale. Never a COBE score, and never mixed into one. */
+export interface SchoolAssessmentView {
+  id: Uuid;
+  session_id: Uuid;
+  title: string;
+  score: number;
+  max_score: number;
+  comment: string | null;
+  created_at: IsoTime;
+}
+
+/**
+ * One student, for her teacher: what her own progress screen shows her
+ * (the goal and the skills come from the same builders), her sessions, and
+ * the school's own assessments. Nothing about her project.
+ */
 export interface TeacherStudentView {
   student: TeacherStudentRow;
   class: { id: Uuid; name: string } | null;
   goal: SessionGoal | null;
   skills: ProgressView["skills"];
+  /** Her history, newest first: sessions that ended with at least one answer submitted (the rule of her own history). */
   sessions: SessionSummaryView[];
-  school_assessments: Array<{ id: Uuid; session_id: Uuid; title: string; score: number; max_score: number; comment: string | null; created_at: IsoTime }>;
+  /** Newest first. */
+  school_assessments: SchoolAssessmentView[];
+}
+
+/**
+ * One session of a student, for her teacher: the result as the results page
+ * builds it (scores, criteria, deductions; no transcript and no recording:
+ * those are in `teacher.response_view`, which logs the access).
+ */
+export interface TeacherSessionView {
+  student: { id: Uuid; name: string | null };
+  session: { id: Uuid; kind: SessionKind; mode: SessionMode; unit_level: UnitLevel; part: ExamPart | null; status: EuSessionRow["status"]; started_at: IsoTime | null; ended_at: IsoTime | null };
+  /** Null for a session whose mode is never assessed (learning). */
+  result: SessionResult | null;
+  /** The attempt of each answer that counts. `status` is null in a session that is never assessed. */
+  responses: Array<{ response_id: Uuid; response: ResponseKey; status: ResponseStatus | "pending" | null }>;
+  /** Oldest first. */
+  school_assessments: SchoolAssessmentView[];
+  /** A school assessment may be added: the session ended and its mode is assessed. */
+  can_assess: boolean;
 }
 
 export interface RubricCriterionView {
@@ -716,7 +769,7 @@ export interface EuApi {
   "teacher.accommodation_set": { input: { student_id: Uuid; extra_time_percent: number | null; question_text?: boolean }; output: Ok };
   "teacher.activity_view": { input: { class_id?: Uuid; kind?: "practice" | "simulation" }; output: TeacherActivityView };
   "teacher.student_view": { input: { student_id: Uuid }; output: TeacherStudentView };
-  "teacher.session_view": { input: { session_id: Uuid }; output: { student: { id: Uuid; name: string | null }; result: SessionResult; responses: Array<{ response_id: Uuid; response: ResponseKey; status: ResponseStatus | "pending" }> } };
+  "teacher.session_view": { input: { session_id: Uuid }; output: TeacherSessionView };
   "teacher.review_queue": { input: Record<string, never>; output: ReviewQueueView };
   "teacher.response_view": { input: { response_id: Uuid }; output: TeacherResponseView };
   "teacher.review_decide": { input: ReviewDecideInput; output: { in_force: ResponseResult | null } };

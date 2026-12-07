@@ -11,23 +11,20 @@
 import { audit } from "../api/audit.ts";
 import { defineAction, type ActionContext, type RegisteredAction } from "../api/registry.ts";
 import { actorOf, ownRowsOnly, ownStudent } from "../api/scope.ts";
-import type { Grade, HomeView, OnboardInput, PracticeView, ProgressView, SessionSummaryView, SettingsInput, SettingsView } from "../api/types.ts";
+import type { Grade, HomeView, OnboardInput, PracticeView, ProgressView, SettingsInput, SettingsView } from "../api/types.ts";
 import * as v from "../api/validate.ts";
 import { hashJoinCode, JOIN_CODE_LENGTH, normalizeJoinCode } from "../classes/code.ts";
 import { CONSENT_NOTICE_VERSION, CONSENT_POLICY, loadConsent, type ConsentState } from "../consent.ts";
 import { simulationBlockers, usableClips, usableSets } from "../content-select.ts";
 import { getDomain, PART_A_DOMAINS } from "../content/taxonomy.ts";
-import { skillLevel } from "../memory/profile.ts";
 import { projectDocumentPaths } from "../project/facts.ts";
-import { LEARNER_SKILLS, learnerSkill } from "../memory/skills.ts";
 import { loadUsage } from "../sessions/form.ts";
-import { sessionEnded } from "../sessions/rules.ts";
-import { settleSession } from "../sessions/view.ts";
+import { settleSessions } from "../sessions/view.ts";
 import { conflict, type EuStore } from "../store.ts";
 import { EU_STUDENT_COLUMNS, type ConsentBasis, type EuConsentRow, type EuGuardianLinkRow, type EuSessionRow, type EuStudentRow, type EuTable, type IsoTime } from "../tables.ts";
 import { EXAM_PARTS, UNIT_LEVELS, type UiLocale } from "../types.ts";
 import { activityOf, nextStep, partCards, SESSION_MINUTES } from "../views/cards.ts";
-import { liveVoiceView, loadSessionResult, sessionPart, sessionSummary, studentSummary } from "../views/shared.ts";
+import { answeredSessions, goalView, inHistory, liveVoiceView, loadSessionResults, sessionPart, sessionSummary, simulationTaken, skillsView, studentSummary } from "../views/shared.ts";
 import { goalOf } from "./student-sessions.ts";
 
 const GRADES = [10, 11, 12] as const;
@@ -45,10 +42,7 @@ function gradeInput(value: unknown): Grade {
 
 /** The student's sessions, newest first, with an exam whose time ran out already closed. */
 async function recentSessions(store: EuStore, studentId: string, now: IsoTime, limit = 40): Promise<EuSessionRow[]> {
-  const rows = await store.find("eu_sessions", { where: { student_id: studentId }, orderBy: "created_at", descending: true, limit });
-  const out: EuSessionRow[] = [];
-  for (const row of rows) out.push(sessionEnded(row) ? row : await settleSession(store, row, now));
-  return out;
+  return await settleSessions(store, await store.find("eu_sessions", { where: { student_id: studentId }, orderBy: "created_at", descending: true, limit }), now);
 }
 
 async function classOf(store: EuStore, studentId: string): Promise<{ id: string; name: string } | null> {
@@ -134,7 +128,7 @@ export async function buildHome(ctx: Ctx, student: EuStudentRow | null): Promise
   ]);
   const voice = liveVoiceView(null, consent, services);
   const parts = await partCards(store, { level, consent, profile, activity: activityOf(responses) });
-  const goal = profile && profile.goal && learnerSkill(profile.goal.skill) ? profile.goal : null;
+  const goal = goalView(profile);
   const blockers = [...(consent.notice ? [] : ["notice_not_read"]), ...simBlockers];
   const project = projects[0] ?? null;
   return {
@@ -425,31 +419,23 @@ export const STUDENT_ACCOUNT_ACTIONS: RegisteredAction[] = [
       const { store } = ctx;
       const id = student.user_id;
       const now = store.now();
-      const [consent, profile, responses, sessions] = await Promise.all([
+      const [consent, profile, responses, sessions, simulations] = await Promise.all([
         loadConsent(store, id),
         store.get("eu_learning_profiles", id),
         store.find("eu_responses", { where: { student_id: id } }),
         recentSessions(store, id, now, 60),
+        store.find("eu_sessions", { where: { student_id: id, kind: "simulation" } }),
       ]);
-      const answered = new Set(responses.filter((r) => r.status !== "open").map((r) => r.session_id));
-      const history: SessionSummaryView[] = [];
-      for (const session of sessions) {
-        if (history.length >= HISTORY_LIMIT) break;
-        if (!sessionEnded(session) || !answered.has(session.id)) continue;
-        history.push(sessionSummary(await loadSessionResult(store, session)));
-      }
+      // The rules of her teacher's screens too (`views/shared.ts`).
+      const answered = answeredSessions(responses);
+      const history = sessions.filter((session) => inHistory(session, answered)).slice(0, HISTORY_LIMIT);
+      const settled = new Map(sessions.map((session) => [session.id, session]));
       return {
-        goal: profile && profile.goal && learnerSkill(profile.goal.skill) ? profile.goal : null,
+        goal: goalView(profile),
         parts: await partCards(store, { level: student.unit_level, consent, profile, activity: activityOf(responses) }),
-        skills: LEARNER_SKILLS.map((skill) => ({
-          skill: skill.id,
-          label: skill.label,
-          criterion: skill.criterion,
-          level: skillLevel(profile, skill.id),
-          sessions: profile?.skills[skill.id]?.sessions ?? 0,
-        })),
-        history,
-        simulations: sessions.filter((s) => s.kind === "simulation" && (s.status === "completed" || s.status === "interrupted")).length,
+        skills: skillsView(profile),
+        history: (await loadSessionResults(store, history, responses)).map(sessionSummary),
+        simulations: simulations.map((session) => settled.get(session.id) ?? session).filter(simulationTaken).length,
       };
     },
   }),

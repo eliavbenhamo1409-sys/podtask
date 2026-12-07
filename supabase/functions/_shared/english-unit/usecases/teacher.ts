@@ -42,7 +42,7 @@ const CONSENT_BATCH_MAX = 200;
 
 /* ------------------------------ input ------------------------------ */
 
-function className(value: unknown): string {
+export function className(value: unknown): string {
   return v.text(value, "name", { min: 1, max: 80 });
 }
 
@@ -50,7 +50,7 @@ function gradeInput(value: unknown): Grade {
   return v.nullable(value, (x) => v.oneOf(x, "grade", GRADES));
 }
 
-function classIdInput(raw: unknown): { class_id: string } {
+export function classIdInput(raw: unknown): { class_id: string } {
   return { class_id: v.uuid(v.object(raw).class_id, "class_id") };
 }
 
@@ -61,7 +61,7 @@ function responseIdInput(raw: unknown): { response_id: string } {
 /* ------------------------------ shared steps ------------------------------ */
 
 /** A class that still takes students, codes and consent. Her own archived class is no secret to her, so it is named. */
-function stillActive(klass: EuClassRow): EuClassRow {
+export function stillActive(klass: EuClassRow): EuClassRow {
   if (klass.status !== "active") throw conflict("class_archived");
   return klass;
 }
