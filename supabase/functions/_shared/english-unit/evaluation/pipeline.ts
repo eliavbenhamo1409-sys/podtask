@@ -79,7 +79,14 @@ const NO_AUDIO: AudioFindings = {
 
 const NO_CRITERIA: Record<CriterionKey, number | null> = { topic_development: null, delivery: null, vocabulary: null, language: null };
 
-/** The hash of everything an evaluation reads. The same input is never evaluated twice. */
+/**
+ * The hash of everything an evaluation reads, except her project. The same
+ * input is never evaluated twice. The project is the one input she can
+ * change after answering (content and recordings are versioned): it is read
+ * as it is when the evaluation runs, and editing it later never makes an
+ * ordinary call evaluate an answer again. A run a teacher asks for reads it
+ * as it is then.
+ */
 export async function evaluationInputHash(request: EvaluationRequest, versions: EvaluationDeps["versions"]): Promise<string> {
   return await hashInput({
     response: {
@@ -89,7 +96,7 @@ export async function evaluationInputHash(request: EvaluationRequest, versions: 
       files: request.response.files.map((f) => ({ path: f.path, bytes: f.bytes, duration_ms: f.duration_ms })),
     },
     rubric: request.rubric.id,
-    set: request.set,
+    set: { ...request.set, project: null },
     mode: request.mode,
     versions,
   });

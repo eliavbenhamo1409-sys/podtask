@@ -183,8 +183,12 @@ export interface EuProjectRow {
   analysis_status: "none" | "pending" | "ready" | "failed" | "flagged";
   /** Facts from the document only. Never from conversation. server */
   facts: ProjectFact[];
-  /** server */
-  analysis_meta: { model: string; prompt_version: string; analyzed_at: IsoTime; injection_signals: string[] } | null;
+  /**
+   * server. While the analysis runs ("pending"), `analyzed_at` is when it
+   * started: it is the analysis's claim on the row, which only the analysis
+   * writes. `problem` says why a "failed" analysis failed.
+   */
+  analysis_meta: { model: string; prompt_version: string; analyzed_at: IsoTime; injection_signals: string[]; problem?: "unreadable" | "error" } | null;
   corrections: ProjectCorrection[];
   created_at: IsoTime;
   updated_at: IsoTime;
@@ -828,4 +832,5 @@ export const EU_UNIQUE_RULES: ReadonlyArray<{ name: string; table: EuTable; colu
   { name: "eu_class_members_active", table: "eu_class_members", columns: ["class_id", "student_id"], where: { column: "status", equals: "active" } },
   { name: "eu_classes_join_code", table: "eu_classes", columns: ["join_code_hash"] },
   { name: "eu_guardian_links_token", table: "eu_guardian_links", columns: ["token_hash"] },
+  { name: "eu_projects_student", table: "eu_projects", columns: ["student_id"] },
 ];

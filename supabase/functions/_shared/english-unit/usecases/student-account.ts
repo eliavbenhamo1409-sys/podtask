@@ -18,6 +18,7 @@ import { CONSENT_NOTICE_VERSION, CONSENT_POLICY, loadConsent, type ConsentState 
 import { simulationBlockers, usableClips, usableSets } from "../content-select.ts";
 import { getDomain, PART_A_DOMAINS } from "../content/taxonomy.ts";
 import { skillLevel } from "../memory/profile.ts";
+import { projectDocumentPaths } from "../project/facts.ts";
 import { LEARNER_SKILLS, learnerSkill } from "../memory/skills.ts";
 import { loadUsage } from "../sessions/form.ts";
 import { sessionEnded } from "../sessions/rules.ts";
@@ -344,7 +345,8 @@ export const STUDENT_ACCOUNT_ACTIONS: RegisteredAction[] = [
         }
       }
       if (input.scope === "everything") {
-        const documents = (await store.find("eu_projects", { where: { student_id: id } })).map((project) => project.document_path).filter((path): path is string => path !== null);
+        // Every path a document of hers can have, so that a file uploaded and never committed goes too.
+        const documents = (await store.find("eu_projects", { where: { student_id: id } })).flatMap((project) => projectDocumentPaths(id, project.id));
         if (documents.length > 0) await services.documents.remove(documents);
         await store.purgeStudent(id, Object.keys(EU_STUDENT_COLUMNS) as EuTable[]);
       }

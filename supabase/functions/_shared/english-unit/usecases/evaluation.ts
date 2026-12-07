@@ -16,6 +16,7 @@
  */
 import { evaluateResponse, evaluationInputHash, type EvaluationOutcome } from "../evaluation/pipeline.ts";
 import type { EvaluationDeps, EvaluationRequest, SetForEvaluation } from "../evaluation/types.ts";
+import { projectForModels } from "../project/facts.ts";
 import { latestReview } from "../results.ts";
 import { getRubric } from "../rubric-registry.ts";
 import { notFound, type EuStore } from "../store.ts";
@@ -102,8 +103,9 @@ export async function loadSetForEvaluation(store: EuStore, session: EuSessionRow
   }
   let project: SetForEvaluation["project"] = null;
   if (set.part === "B") {
-    const [own] = await store.find("eu_projects", { where: { student_id: session.student_id }, orderBy: "updated_at", descending: true, limit: 1 });
-    if (own) project = { title: own.title, facts: own.facts.filter((f) => f.verified), corrections: own.corrections.map((c) => c.correction) };
+    // One project per student (a unique index); read as it is when the evaluation runs.
+    const [own] = await store.find("eu_projects", { where: { student_id: session.student_id }, limit: 1 });
+    if (own) project = projectForModels(own);
   }
   return { response: response.response_key, intro: set.intro, questions: set.questions, answerKey: set.answer_key, clip, project };
 }

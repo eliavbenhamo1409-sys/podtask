@@ -387,7 +387,8 @@ create index eu_class_members_class on public.eu_class_members (class_id);
 create index eu_class_members_student on public.eu_class_members (student_id);
 create index eu_consents_student on public.eu_consents (student_id, scope, created_at);
 create index eu_guardian_links_student on public.eu_guardian_links (student_id);
-create index eu_projects_student on public.eu_projects (student_id);
+-- One project per student: Part B is about her own project.
+create unique index eu_projects_student on public.eu_projects (student_id);
 create index eu_question_sets_video on public.eu_question_sets (video_id);
 create index eu_question_sets_part on public.eu_question_sets (part, publication_status);
 create index eu_sessions_student on public.eu_sessions (student_id, status);

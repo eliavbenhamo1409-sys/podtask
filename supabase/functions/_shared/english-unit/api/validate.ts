@@ -29,7 +29,7 @@ export function uuid(value: unknown, field: string): string {
  * surrogate pair (it refuses both, in text and in jsonb). A loop and not a
  * regular expression with a lookbehind, which older Safari cannot parse.
  */
-function storable(value: string): boolean {
+export function storable(value: string): boolean {
   for (let i = 0; i < value.length; i++) {
     const code = value.charCodeAt(i);
     if (code === 0) return false;

@@ -38,7 +38,7 @@ What follows from that:
 | --- | --- | --- |
 | `response` | the response row's id, its key, its `availability`, and its recording files (path, type, size, duration) | `EuResponseRow` |
 | `rubric` | the locked rubric version of the session | `getRubric(session.rubric_id)` |
-| `set` | the examiner's lead-in line, the two questions and the set's answer key if it has one; for Part C the clip's main idea, key facts and events; for Part B the title of the student's project, the facts that code located in her document, and her own corrections | `loadSetForEvaluation` |
+| `set` | the examiner's lead-in line, the two questions and the set's answer key if it has one; for Part C the clip's main idea, key facts and events; for Part B what `projectForModels` (`project/facts.ts`) gives: her project's title, the facts that code located in her document and that she has not corrected (each with its excerpt), and, kept apart, her own details and corrections (each correction next to the statement it replaces) | `loadSetForEvaluation` |
 | `mode` | `practice` or `exam`. Read by code only, to decide whether a second evaluation always runs. It is not passed on to any provider. | `session.mode` |
 
 Learning sessions are never evaluated: `evaluateStoredResponse` skips them
@@ -306,7 +306,7 @@ teacher, a server job. There is no queue.
 | response id, response key, availability | which answer, and what the session says happened to it |
 | each file's path, size and duration | which recording |
 | rubric id | which rubric version |
-| the whole `set` (lead-in, questions, answer key, clip facts, project facts and corrections) | what the answer is judged against |
+| the whole `set` except her project (lead-in, questions, answer key, clip facts) | what the answer is judged against |
 | mode | whether a second evaluation always runs |
 | versions: engine, prompt, models | which evaluator |
 
@@ -315,9 +315,10 @@ Three things to know about it:
 - The files are named by path, size and duration, not by content.
 - The set is read by its row id as it is at that moment. The response also
   stores a `content_version`; the evaluation does not compare the two.
-- For Part B the project is the student's latest one at the time of the
-  call. If she changes it after answering, the hash changes and the next
-  call evaluates again, against the changed project.
+- For Part B the project is read as it is when the evaluation runs, and it
+  is left out of the hash: it is the one input she can change after
+  answering, and editing it never makes an ordinary call evaluate that
+  answer again. A run a teacher asks for (`force`) reads it as it is then.
 
 **Reuse.** If the response already has an evaluation with the same hash, it
 is returned (`reused: true`) and no model is called (E-03). `force: true`
@@ -403,7 +404,9 @@ anything about assistance.
 What an evaluator is given, and what that can carry:
 
 - The recording. A voice is personal data, and a student may say her name.
-- For Part B, the title, facts and corrections of her own project.
+- For Part B, what `projectForModels` gives of her own project: its title,
+  the facts of her document she has not corrected, her details and her
+  corrections. Nothing from a document whose analysis was flagged.
 - The storage path of each recording file. See section 15, item 4.
 
 ## 10. Versions stored

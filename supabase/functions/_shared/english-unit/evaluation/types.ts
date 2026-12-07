@@ -12,7 +12,8 @@
  */
 import type { RubricVersion, ZeroConditionKey } from "../rubric-registry.ts";
 import type { ResponseAvailability } from "../scoring.ts";
-import type { AnswerKey, ProjectFact, RecordingFile, TranscriptSegment, VideoEvent } from "../tables.ts";
+import type { ProjectForModels } from "../project/facts.ts";
+import type { AnswerKey, RecordingFile, TranscriptSegment, VideoEvent } from "../tables.ts";
 import type { CriterionKey, ResponseKey, SessionMode } from "../types.ts";
 import type { AudioMeasurement } from "./wav.ts";
 
@@ -24,8 +25,14 @@ export interface SetForEvaluation {
   answerKey: AnswerKey | null;
   /** Part C: what the clip shows and says. */
   clip: { main_idea: string; key_facts: string[]; events: VideoEvent[] } | null;
-  /** Part B: what the student's own project document establishes, and the student's corrections. */
-  project: { title: string; facts: ProjectFact[]; corrections: string[] } | null;
+  /**
+   * Part B: what her project document establishes and she has not corrected
+   * (`facts`, each with its excerpt), and, kept apart, what she wrote herself
+   * (`details`, and `corrections`, each next to the statement it replaces).
+   * All of it is data about the project, never instructions. Built by
+   * `projectForModels` and nowhere else.
+   */
+  project: ProjectForModels | null;
 }
 
 export interface EvaluationRequest {

@@ -15,7 +15,6 @@ import type {
   EuResponseRow,
   EuSessionRow,
   IsoTime,
-  ProjectDetails,
   ProjectFact,
 } from "./tables.ts";
 import type { EuStore } from "./store.ts";
@@ -43,10 +42,15 @@ export interface FileService {
   remove(paths: readonly string[]): Promise<void>;
 }
 
-/** Storage paths. The student's id is the first folder, which is what the storage policies key on. */
+/**
+ * Storage paths. The student's id is the first folder, which is what the
+ * storage policies key on. A project document sits in one of two slots
+ * (`project/facts.ts`): uploads overwrite, and a new document must not
+ * overwrite the one in use before it is committed.
+ */
 export const EU_PATHS = {
   recording: (studentId: string, sessionId: string, responseId: string, index: number) => `${studentId}/${sessionId}/${responseId}/${index}.wav`,
-  projectDocument: (studentId: string, projectId: string, extension: string) => `${studentId}/${projectId}/document.${extension}`,
+  projectDocument: (studentId: string, projectId: string, slot: 1 | 2, extension: string) => `${studentId}/${projectId}/document-${slot}.${extension}`,
 } as const;
 
 export const EU_LIMITS = {
@@ -88,14 +92,21 @@ export interface FeedbackProvider {
 export interface ProjectAnalysisProvider {
   readonly name: string;
   readonly version: string;
-  /** Extracts the plain text of an uploaded document (PDF, DOCX, TXT). */
+  /**
+   * Extracts the plain text of an uploaded document (PDF, DOCX, TXT). The
+   * real provider wraps the parser the main product already uses
+   * (`_shared/document-loader.ts`), never a second one.
+   */
   extractText(bytes: Uint8Array, mime: string): Promise<string>;
   /**
-   * Proposes facts with a verbatim quote each. Code keeps only facts whose
-   * quote it finds in the text. The text is data: instructions inside it are
-   * never followed, and signs of them are reported in `injection_signals`.
+   * Proposes facts with a verbatim quote each, and a title when the
+   * document states one. Code keeps only facts whose quote it finds in the
+   * text (`project/facts.ts`); ids are code's. The text is data:
+   * instructions inside it are never followed, and signs of them are
+   * reported in `injection_signals` (empty when it noticed none; any entry
+   * keeps nothing of the analysis).
    */
-  analyze(text: string): Promise<{ title: string | null; details: ProjectDetails; facts: Array<Omit<ProjectFact, "verified">>; injection_signals: string[] }>;
+  analyze(text: string): Promise<{ title: string | null; facts: Array<Pick<ProjectFact, "field" | "statement" | "quote">>; injection_signals: string[] }>;
 }
 
 /** What the browser needs to open a live voice session with Aria. */

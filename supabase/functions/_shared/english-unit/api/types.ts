@@ -47,6 +47,7 @@ import type {
 } from "../tables.ts";
 import type { BandKey, Citation, CriterionKey, ExamPart, LocalizedText, ResponseKey, SessionMode, UiLocale, UnitLevel } from "../types.ts";
 import type { ZeroConditionKey } from "../rubric-registry.ts";
+import type { ProjectDocumentType } from "../project/facts.ts";
 
 export type Grade = 10 | 11 | 12 | null;
 
@@ -428,9 +429,12 @@ export interface ProjectView {
     corrections: ProjectCorrection[];
     updated_at: IsoTime;
   } | null;
-  /** The document can be analysed for this student now (AI consent and a provider). */
+  /** Documents can be analysed for this student (AI consent and a provider). */
   analysis_available: boolean;
-  analysis_blocker: string | null;
+  /** Why `student.project_analyze` would not run now; null when it would. */
+  analysis_blocker: "notice_not_read" | "no_ai_consent" | "analysis_not_configured" | "no_document" | "analysis_running" | "already_analyzed" | null;
+  /** Why the last analysis failed: no text could be read from the file (a scan), or a service failed. */
+  analysis_problem: "unreadable" | "error" | null;
   /** There is enough about the project to practise Part B on it. */
   ready_for_practice: boolean;
 }
@@ -690,7 +694,7 @@ export interface EuApi {
   "student.progress_view": { input: Record<string, never>; output: ProgressView };
   "student.project_view": { input: Record<string, never>; output: ProjectView };
   "student.project_save": { input: { title: string; details: ProjectDetails }; output: ProjectView };
-  "student.project_document_start": { input: { name: string; mime: string; bytes: number }; output: { upload: UploadTarget } };
+  "student.project_document_start": { input: { name: string; mime: ProjectDocumentType; bytes: number }; output: { upload: UploadTarget } };
   "student.project_document_commit": { input: { path: string; name: string }; output: ProjectView };
   "student.project_analyze": { input: Record<string, never>; output: ProjectView };
   "student.project_correct": { input: { fact_id: string | null; field: ProjectCorrection["field"]; correction: string }; output: ProjectView };
