@@ -179,6 +179,21 @@ export interface AnswerKey {
   guidance: string[];
 }
 
+/**
+ * Help written in advance for a set, used in learning and practice when the
+ * student asks for it. It is content like the questions themselves (authored,
+ * reviewed, versioned), so help never depends on what a voice model happens
+ * to say. Never shown, spoken or sent to any model in exam mode.
+ */
+export interface QuestionSupport {
+  /** Each question again in simpler English: same meaning, easier words. */
+  simpler: [string, string];
+  /** Directions an answer could take, as ideas, never as sentences to repeat. */
+  ideas: string[];
+  /** Useful words and sentence openers for the topic. */
+  language: string[];
+}
+
 export interface EuQuestionSetRow {
   id: Uuid;
   /** Stable human key, unique per content version ("a.school.homework-load"). */
@@ -195,6 +210,7 @@ export interface EuQuestionSetRow {
   /** Exactly two prompts, answered together in one recording. */
   questions: [string, string];
   answer_key: AnswerKey | null;
+  support: QuestionSupport | null;
   /** A personal topic: in practice the student may ask for a different set. */
   sensitive: boolean;
   bank: ContentBank;

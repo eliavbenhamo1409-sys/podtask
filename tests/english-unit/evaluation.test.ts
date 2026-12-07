@@ -97,6 +97,7 @@ async function addSet(w: World, part: "A" | "B" | "C", over: Partial<EuQuestionS
     intro: "Today I'd like you to talk about homework.",
     questions: ["Do you think students should have less homework? Explain your opinion.", "Describe how this could affect their daily lives."],
     answer_key: null,
+    support: null,
     sensitive: false,
     bank: "practice",
     origin: "builtin",
