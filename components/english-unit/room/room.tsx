@@ -242,9 +242,8 @@ function Room({ view, onView, refresh }: { view: SessionView; onView(view: Sessi
     if (!done) return;
     setLeaving(true);
     cache.invalidate([...SESSION_VIEWS, "student.session_view"]);
-    // Something was answered: its results. Nothing at all: back to the unit's home.
-    const answered = view.progress.some((slot) => slot.state === "done") || (step.kind === "answer" && step.files > 0);
-    router.replace(answered ? euRoutes.results(sessionId) : euRoutes.home());
+    // The server says whether the ended session holds an answer: then its results, otherwise the unit's home.
+    router.replace(done.results ? euRoutes.results(sessionId) : euRoutes.home());
   }
 
   const tools: RoomTools = {

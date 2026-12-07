@@ -261,6 +261,32 @@ test("practice: an answer can be tried again as a new attempt, and the latest at
   assert.equal(done.responses[0].needs_evaluation, true);
 });
 
+test("practice: asking to answer again and then ending with nothing recorded keeps the answer before, and the end says there are results", async () => {
+  const w = await makeWorld(WITH_AI);
+  await addContent(w.store);
+  const { id, view } = await startPart(w, PEOPLE.noa, "B");
+  const first = answerStep(view);
+  await answer(w, PEOPLE.noa, view, 70);
+  await go(w, PEOPLE.noa, "student.evaluate", { response_id: first.response_id });
+  const again = answerStep(await go(w, PEOPLE.noa, "student.help", { response_id: first.response_id, action: "retry" }));
+  assert.equal(again.attempt, 2);
+
+  const ended = await go(w, PEOPLE.noa, "student.session_finish", { session_id: id });
+  assert.deepEqual(ended, { ok: true, results: true });
+  const responses = await w.store.find("eu_responses", { where: { session_id: id } });
+  assert.deepEqual(responses.map((row) => row.id), [first.response_id], "the empty attempt is dropped");
+  const session = await w.store.get("eu_sessions", id);
+  assert.equal(session?.status, "completed");
+  const results = await go(w, PEOPLE.noa, "student.results_view", { session_id: id });
+  assert.equal(results.responses[0].response_id, first.response_id);
+  assert.equal(results.responses[0].display, 80);
+
+  // Ending a session with nothing in it says so, and ending it again changes nothing.
+  const other = await startPart(w, PEOPLE.noa, "A");
+  assert.deepEqual(await go(w, PEOPLE.noa, "student.session_finish", { session_id: other.id }), { ok: true, results: false });
+  assert.deepEqual(await go(w, PEOPLE.noa, "student.session_finish", { session_id: id }), { ok: true, results: true });
+});
+
 test("recordings: two files at most, deleting an answer deletes all of it, and the server trusts only what it stored", async () => {
   const w = await makeWorld();
   await addContent(w.store);
@@ -522,8 +548,8 @@ test("ending an exam early needs the student to say so; skipped parts are missin
   const afterA = await answer(w, PEOPLE.noa, view, 70);
   await refused(go(w, PEOPLE.noa, "student.session_finish", { session_id: id }), "answers_remaining");
   assert.equal((await w.store.get("eu_sessions", id))?.status, "active", "a part is never skipped by accident");
-  assert.deepEqual(await go(w, PEOPLE.noa, "student.session_finish", { session_id: id, skip_rest: true }), { ok: true });
-  assert.deepEqual(await go(w, PEOPLE.noa, "student.session_finish", { session_id: id }), { ok: true }, "finishing again changes nothing");
+  assert.deepEqual(await go(w, PEOPLE.noa, "student.session_finish", { session_id: id, skip_rest: true }), { ok: true, results: true });
+  assert.deepEqual(await go(w, PEOPLE.noa, "student.session_finish", { session_id: id }), { ok: true, results: true }, "finishing again changes nothing");
 
   const rows = await w.store.find("eu_responses", { where: { session_id: id }, orderBy: "created_at" });
   assert.deepEqual(rows.map((r) => `${r.response_key}:${r.availability}`), ["A:recorded", "B:missing", "C1:missing", "C2:missing"]);

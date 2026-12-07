@@ -658,22 +658,25 @@ export const STUDENT_SESSION_ACTIONS: RegisteredAction[] = [
       const { store } = ctx;
       const now = store.now();
       const session = await settleSession(store, row, now);
+      // What the screen does next: the results when the ended session holds an answer, otherwise the unit's home.
+      const ended = async () => ({ ok: true as const, results: (await sessionResponses(store, session.id)).some((response) => response.status !== "open") });
       // Finishing what has ended changes nothing.
-      if (sessionEnded(session)) return { ok: true as const };
+      if (sessionEnded(session)) return await ended();
       if (session.status === "created" || !modePolicy(session.mode).timed) {
         // A session that never began ends with nothing in it; a learning or practice session never turns what is left into a zero.
+        // An attempt opened again and left empty is dropped, so the answer before it stands.
         await endOpenSession(ctx, session, now);
-        return { ok: true as const };
+        return await ended();
       }
       // An exam. Once its time is over there is nothing left to protect: what remains is closed as out of time.
       if (clockExpired(session, now)) {
         await closeRemaining(store, session, "time_expired", now);
-        return { ok: true as const };
+        return await ended();
       }
       // With time left, parts are skipped only when the student says so.
       if (input.skip_rest !== true) throw conflict("answers_remaining");
       await closeRemaining(store, session, "skipped", now);
-      return { ok: true as const };
+      return await ended();
     },
   }),
 

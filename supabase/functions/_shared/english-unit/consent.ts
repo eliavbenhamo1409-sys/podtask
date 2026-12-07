@@ -24,7 +24,7 @@ import type { EuStore } from "./store.ts";
 import type { ConsentBasis, ConsentScope, EuConsentRow } from "./tables.ts";
 
 /** The notice text is versioned. A changed notice has to be read again. */
-export const CONSENT_NOTICE_VERSION = "2026-12-1";
+export const CONSENT_NOTICE_VERSION = "2026.12.1";
 
 export const CONSENT_POLICY = {
   /** Who can stand behind AI processing of a student's voice. Never the student alone. */

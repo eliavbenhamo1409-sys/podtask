@@ -10,7 +10,7 @@
         },
         "listen": {
           "title": "Who can listen",
-          "body": "You, and the teacher of the class you joined. No other student can hear you. Every time a teacher listens, it is logged."
+          "body": "You, and if you joined a class, its teacher. No other student can hear you. Every time a teacher listens, it is logged."
         },
         "ai": {
           "title": "How AI is used",

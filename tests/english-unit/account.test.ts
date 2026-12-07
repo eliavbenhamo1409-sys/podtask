@@ -226,10 +226,10 @@ test("a guardian's link: made by the student, used once, and it shows a guardian
   const second = await go(w, PEOPLE.noa, "student.guardian_link", {});
   assert.notEqual(first.token, second.token);
   assert.equal(JSON.stringify(await w.store.find("eu_guardian_links", {})).includes(second.token), false, "only a hash of the token is stored");
-  assert.deepEqual(await go(w, null, "guardian.view", { token: first.token }), { valid: false, student_first_name: null, notice_version: "2026-12-1", already: null }, "a new link cancels the one before");
+  assert.deepEqual(await go(w, null, "guardian.view", { token: first.token }), { valid: false, student_first_name: null, notice_version: "2026.12.1", already: null }, "a new link cancels the one before");
 
   const view = await go(w, null, "guardian.view", { token: second.token });
-  assert.deepEqual(view, { valid: true, student_first_name: "Noa", notice_version: "2026-12-1", already: null });
+  assert.deepEqual(view, { valid: true, student_first_name: "Noa", notice_version: "2026.12.1", already: null });
   assert.deepEqual((await go(w, PEOPLE.noa, "student.settings_view", {})).guardian_link, { expires_at: second.expires_at });
 
   await refused(go(w, null, "guardian.decide", { token: second.token, guardian_name: "R", relation: "mother", decision: "granted" }), "guardian_name_too_short");
@@ -240,7 +240,7 @@ test("a guardian's link: made by the student, used once, and it shows a guardian
   assert.deepEqual([row.recorded_by, row.evidence.guardian_name, row.evidence.relation], [null, "Ruth Levi", "mother"]);
 
   await refused(go(w, null, "guardian.decide", { token: second.token, guardian_name: "Someone Else", relation: "uncle", decision: "declined" }), "link_not_valid");
-  assert.deepEqual(await go(w, null, "guardian.view", { token: second.token }), { valid: false, student_first_name: "Noa", notice_version: "2026-12-1", already: "granted" });
+  assert.deepEqual(await go(w, null, "guardian.view", { token: second.token }), { valid: false, student_first_name: "Noa", notice_version: "2026.12.1", already: "granted" });
   assert.equal((await go(w, PEOPLE.noa, "student.settings_view", {})).guardian_link, null);
 
   // A link that ran out, and a guardian who says no.

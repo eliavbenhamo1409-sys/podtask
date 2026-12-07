@@ -67,7 +67,7 @@
       },
       "state": {
         "none": "You have not practised this part yet",
-        "count": "{answers, plural, =1 {1 answer} other {# answers}}",
+        "count": "{answers, plural, =1 {You have answered once in this part} other {You have answered # times in this part}}",
         "noLevelYet": "A few more sessions and we can say where you stand"
       },
       "level": {

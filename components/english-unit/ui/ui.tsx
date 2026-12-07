@@ -215,6 +215,7 @@ export function Choices<T extends string | number>({ legend, options, value, onC
 export function Dialog({ open, onClose, title, children, footer, closeLabel }: { open: boolean; onClose(): void; title: ReactNode; children: ReactNode; footer?: ReactNode; closeLabel: string }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  const bodyId = useId();
 
   useEffect(() => {
     const dialog = ref.current;
@@ -228,6 +229,7 @@ export function Dialog({ open, onClose, title, children, footer, closeLabel }: {
       ref={ref}
       className={styles.dialog}
       aria-labelledby={titleId}
+      aria-describedby={bodyId}
       onClose={onClose}
       onClick={(event) => {
         // A click on the backdrop (the dialog element itself, outside its content) closes it.
@@ -244,7 +246,9 @@ export function Dialog({ open, onClose, title, children, footer, closeLabel }: {
               <XIcon />
             </IconButton>
           </div>
-          <div className={styles.dialogBody}>{children}</div>
+          <div className={styles.dialogBody} id={bodyId}>
+            {children}
+          </div>
           {footer ? <div className={styles.dialogFoot}>{footer}</div> : null}
         </div>
       ) : null}

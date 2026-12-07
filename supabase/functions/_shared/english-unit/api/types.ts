@@ -620,6 +620,12 @@ export type ContentRef = { kind: "video" | "set"; id: Uuid };
 
 type Ok = { ok: true };
 
+/** `results`: the ended session has answers to show (an answered attempt, or what an exam closed). Nothing at all: false. */
+export interface SessionFinishResult {
+  ok: true;
+  results: boolean;
+}
+
 /**
  * Every action: its input and its output. `api/actions.ts` must implement
  * exactly these names; the registry refuses anything else.
@@ -662,7 +668,7 @@ export interface EuApi {
    * say so (`skip_rest`): those parts then count as not answered. Without it
    * the call is refused, so a part is never skipped by accident.
    */
-  "student.session_finish": { input: { session_id: Uuid; skip_rest?: boolean }; output: Ok };
+  "student.session_finish": { input: { session_id: Uuid; skip_rest?: boolean }; output: SessionFinishResult };
   "student.session_voice": { input: { session_id: Uuid }; output: { grant: VoiceGrant | null; reason: string | null } };
   "student.voice_metric": { input: { session_id: Uuid; metric: "connect_ms" | "first_audio_ms" | "response_start_ms" | "reconnects"; value: number }; output: Ok };
 
