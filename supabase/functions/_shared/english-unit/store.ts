@@ -83,6 +83,11 @@ export function invalid(code: string): EuError {
  * null for any other error. Both stores word it the same way:
  * "<table>: duplicate <rule>".
  */
+/** Whether a write failed because a row with the same primary key exists (both stores say "duplicate key"). */
+export function duplicatePrimaryKey(error: unknown): boolean {
+  return error instanceof Error && /: duplicate key /.test(error.message);
+}
+
 export function brokenUniqueRule(error: unknown): string | null {
   if (!(error instanceof Error)) return null;
   const found = /: duplicate ([a-z_]+)$/.exec(error.message);

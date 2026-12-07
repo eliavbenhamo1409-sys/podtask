@@ -105,6 +105,22 @@ function missingFact(flags: readonly string[]): string {
 }
 
 /**
+ * The facts a teacher's score rests on: what she stated, else what the
+ * evaluation found. The length is the one code measured, never a guess.
+ * The learning profile reads the facts of a reviewed answer through this
+ * same rule (`memory/evidence.ts`).
+ */
+export function reviewedFacts(
+  evaluation: Pick<EuEvaluationRow, "audio" | "coverage">,
+  facts: ReviewFacts | null,
+): { lengthSeconds: number | null; questionsAnswered: number | null } {
+  return {
+    lengthSeconds: facts?.length_seconds ?? evaluation.audio.answer_seconds,
+    questionsAnswered: facts?.questions_answered ?? evaluation.coverage?.questions_answered ?? null,
+  };
+}
+
+/**
  * The engine's output for a teacher's grades and facts on one evaluation.
  *
  * What the teacher did not state comes from the evaluation: the length code
@@ -126,10 +142,8 @@ export function scoreReview(
   if (confirmed.some((condition) => !rubric.deductions.zeroConditions.includes(condition))) throw invalid("zero_condition_unknown");
   if (evaluation.proposed_zero.some((condition) => !confirmed.includes(condition) && !rejected.includes(condition))) throw invalid("zero_condition_undecided");
 
-  // The length the official rules apply to: the teacher's, else the one code measured. Never a guess.
-  const lengthSeconds = facts.length_seconds ?? evaluation.audio.answer_seconds;
+  const { lengthSeconds, questionsAnswered } = reviewedFacts(evaluation, facts);
   if (lengthSeconds === null && confirmed.length === 0) throw invalid("length_needed");
-  const questionsAnswered = facts.questions_answered ?? evaluation.coverage?.questions_answered ?? null;
 
   // The teacher's grades, else the grades the evaluation's score was computed from. A zero has no grades behind it.
   const criteria = {} as Record<CriterionKey, number | null>;

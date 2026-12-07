@@ -12,8 +12,9 @@ import { STUDENT_ACCOUNT_ACTIONS } from "../usecases/student-account.ts";
 import { STUDENT_SESSION_ACTIONS } from "../usecases/student-sessions.ts";
 import { TEACHER_CORE_ACTIONS } from "../usecases/teacher.ts";
 import type { EuHooks } from "../services.ts";
-import { NO_HOOKS } from "../memory-services.ts";
+import { LEARNING_HOOKS } from "../memory/hooks.ts";
 
 export const EU_REGISTRY: ActionRegistry = buildRegistry([ACCOUNT_ACTIONS, STUDENT_ACCOUNT_ACTIONS, STUDENT_SESSION_ACTIONS, TEACHER_CORE_ACTIONS], { complete: false });
 
-export const EU_HOOKS: EuHooks = NO_HOOKS;
+/** After an evaluation or a teacher's decision: the learning profile follows (`memory/hooks.ts`). */
+export const EU_HOOKS: EuHooks = LEARNING_HOOKS;

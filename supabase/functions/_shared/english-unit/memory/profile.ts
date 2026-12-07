@@ -42,7 +42,25 @@ function round2(value: number): number {
   return Math.round(value * 100) / 100;
 }
 
-/** The estimate of one skill from its evidence rows, as of `now`. */
+/**
+ * The evidence in force. Rows are append-only: for each answer and skill
+ * only the latest row counts (a later row replaces an earlier one, and a
+ * row of weight 0 withdraws it). Evidence that belongs to no answer stands
+ * on its own. "Latest" is by `created_at`, then by the order the rows come
+ * in, which is the order they were written (`orderBy` keeps it for ties).
+ */
+export function currentEvidence(rows: readonly EuSkillEvidenceRow[]): EuSkillEvidenceRow[] {
+  const ordered = rows.map((row, index) => ({ row, index })).sort((a, b) => (a.row.created_at < b.row.created_at ? -1 : a.row.created_at > b.row.created_at ? 1 : a.index - b.index));
+  const loose: EuSkillEvidenceRow[] = [];
+  const latest = new Map<string, EuSkillEvidenceRow>();
+  for (const { row } of ordered) {
+    if (row.response_id === null) loose.push(row);
+    else latest.set(`${row.response_id} ${row.skill}`, row);
+  }
+  return [...loose, ...latest.values()];
+}
+
+/** The estimate of one skill from its current evidence (`currentEvidence`), as of `now`. */
 export function estimateSkill(rows: readonly EuSkillEvidenceRow[], now: IsoTime): SkillEstimate {
   const nowMs = Date.parse(now);
   const sessions = new Set<string>();
@@ -62,10 +80,10 @@ export function estimateSkill(rows: readonly EuSkillEvidenceRow[], now: IsoTime)
   return { estimate: enough ? round2(sum / support) : null, support: round2(support), sessions: sessions.size, updated_at: updated };
 }
 
-/** Every skill's estimate from all of a student's evidence. */
+/** Every skill's estimate from all of a student's evidence rows, withdrawn and replaced ones included. */
 export function estimateSkills(rows: readonly EuSkillEvidenceRow[], now: IsoTime): Record<string, SkillEstimate> {
   const bySkill = new Map<string, EuSkillEvidenceRow[]>();
-  for (const row of rows) {
+  for (const row of currentEvidence(rows)) {
     if (!learnerSkill(row.skill)) continue;
     const list = bySkill.get(row.skill);
     if (list) list.push(row);
@@ -105,18 +123,20 @@ export function partLevel(profile: Pick<EuLearningProfileRow, "skills"> | null, 
 
 /**
  * The goal of the next practice: the estimated skill with the most room to
- * grow, and up to two more that are still "building". Before any skill has
- * an estimate, the skill the latest feedback pointed at (it rests on one
- * assessed answer, which is evidence, though not yet a pattern). With
+ * grow, and up to two more that are still "building". A skill the evidence
+ * shows "strong" is never the goal: when every estimated skill is strong (or
+ * none has an estimate yet), the skill the latest feedback pointed at (it
+ * rests on one assessed answer, which is evidence, though not yet a
+ * pattern), unless the evidence already shows that one strong too. With
  * neither there is no goal, and screens say nothing about one.
  */
 export function chooseGoal(skills: Readonly<Record<string, SkillEstimate>>, latestFeedbackSkill: string | null): SessionGoal | null {
-  const estimated = LEARNER_SKILLS.map((skill) => ({ id: skill.id, estimate: skills[skill.id]?.estimate ?? null })).filter(
-    (entry): entry is { id: (typeof LEARNER_SKILLS)[number]["id"]; estimate: number } => entry.estimate !== null,
+  const open = LEARNER_SKILLS.map((skill) => ({ id: skill.id, estimate: skills[skill.id]?.estimate ?? null })).filter(
+    (entry): entry is { id: (typeof LEARNER_SKILLS)[number]["id"]; estimate: number } => entry.estimate !== null && entry.estimate < EVIDENCE_RULES.strongFrom,
   );
-  if (estimated.length > 0) {
+  if (open.length > 0) {
     // A stable sort keeps the catalogue's order between equal estimates.
-    const ordered = [...estimated].sort((a, b) => a.estimate - b.estimate);
+    const ordered = [...open].sort((a, b) => a.estimate - b.estimate);
     const secondary = ordered
       .slice(1)
       .filter((entry) => entry.estimate < EVIDENCE_RULES.steadyFrom)
@@ -124,6 +144,7 @@ export function chooseGoal(skills: Readonly<Record<string, SkillEstimate>>, late
       .map((entry) => entry.id);
     return goalFor(ordered[0].id, secondary);
   }
-  if (latestFeedbackSkill !== null && learnerSkill(latestFeedbackSkill)) return goalFor(latestFeedbackSkill);
+  const shownStrong = (id: string) => (skills[id]?.estimate ?? -1) >= EVIDENCE_RULES.strongFrom;
+  if (latestFeedbackSkill !== null && learnerSkill(latestFeedbackSkill) && !shownStrong(latestFeedbackSkill)) return goalFor(latestFeedbackSkill);
   return null;
 }
