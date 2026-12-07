@@ -29,7 +29,7 @@ export function RoomSkeleton() {
             <Skeleton width={120} height={44} radius={12} />
           </div>
         </div>
-        <p className={styles.barHint}>{" "}</p>
+        <p className={styles.barHint}>{"\u00A0"}</p>
       </div>
     </div>
   );

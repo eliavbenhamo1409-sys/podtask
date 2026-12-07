@@ -335,7 +335,7 @@ function Room({ view, onView, refresh }: { view: SessionView; onView(view: Sessi
         <div className={styles.barCentre}>{centre}</div>
         <div className={styles.barEnd}>{end}</div>
       </div>
-      <p className={styles.barHint}>{hint ?? " "}</p>
+      <p className={styles.barHint}>{hint ?? "\u00A0"}</p>
     </div>
   );
 
