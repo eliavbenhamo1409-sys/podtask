@@ -134,8 +134,8 @@ export interface VideoAnalysisRequest {
 
 /**
  * A model's draft analysis of one clip, in the record's own fields. Code
- * checks it before anything is stored (`content/analysis.ts`), and a person
- * checks every line against the video before it is approved.
+ * checks it before anything is stored (`usecases/content-analysis.ts`), and
+ * a person checks every line against the video before it is approved.
  */
 export interface VideoAnalysisDraft {
   /** What is seen and what is said, moment by moment. `spoken` says briefly, in the model's words, what is said: never a transcript. */

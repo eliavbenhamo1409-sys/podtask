@@ -212,7 +212,7 @@ function clipLength(row: Pick<EuVideoRow, "duration_seconds">): number | null {
  * said, the summaries, the facts and words, and the note of how it was made,
  * measured against the clip's playback range. The same codes, in the same
  * order, that `validateVideo` gives for these fields: it is the check a
- * model's draft passes before it is stored (`content/analysis.ts`).
+ * model's draft passes before it is stored (`usecases/content-analysis.ts`).
  */
 export function validateAnalysis(row: VideoAnalysisFields): string[] {
   const problems: string[] = [];

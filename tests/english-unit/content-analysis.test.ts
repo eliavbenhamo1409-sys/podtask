@@ -272,7 +272,7 @@ test("a draft that did not see and hear the clip, saw instructions in it, or doe
   for (const mark of ["MARK", "vocabmark", "credits"]) assert.equal(logged.includes(mark), false, `the log holds ${mark}`);
 });
 
-test("refused before the model is asked: a stale screen, a clip that may not be played or has no end, an analysis a person wrote or approved", async () => {
+test("refused before the model is asked: a stale screen, a clip that may not be played, has no address or no end, an analysis a person wrote or approved", async () => {
   const { provider, calls } = scriptedAnalysis(() => modelDraft());
   const w = await makeWorld({ services: { videoAnalysis: provider } });
   const { video_id } = await go(w, EDITOR, "content.video_save", { fields: ADDRESS_ONLY });
@@ -287,6 +287,11 @@ test("refused before the model is asked: a stale screen, a clip that may not be 
   await save(w, video_id, { rights_status: "embed_only", duration_seconds: null, playback_end: null });
   await refused(analyze(w, video_id), "analysis_needs_a_playback_range");
   await save(w, video_id, { duration_seconds: 180, playback_end: 150 });
+
+  // A clip saved before its address was given: there is nothing to point the model at.
+  const unaddressed = await go(w, EDITOR, "content.video_save", { fields: { ...ADDRESS_ONLY, key: "water-wells-no-address", source_url: undefined } });
+  assert.equal((await w.store.get("eu_videos", unaddressed.video_id))?.provider_ref, "");
+  await refused(analyze(w, unaddressed.video_id), "analysis_needs_a_video");
 
   // A person's analysis in a draft: the model never writes over it.
   const person = await go(w, EDITOR, "content.video_save", { fields: { ...ADDRESS_ONLY, key: "water-wells-person", ...PERSONS_ANALYSIS } });
