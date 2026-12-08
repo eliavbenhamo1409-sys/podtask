@@ -202,7 +202,13 @@ export const TEACHER_CLASS_ACTIONS: RegisteredAction[] = [
         v.integer(x, "extra_time_percent", { min: ACCOMMODATION_RULES.extraTimeMin, max: ACCOMMODATION_RULES.extraTimeMax }),
       );
       const questionText = v.optional(o.question_text, (x) => v.boolean(x, "question_text"));
-      return { student_id: v.uuid(o.student_id, "student_id"), extra_time_percent: extra, ...(questionText === undefined ? {} : { question_text: questionText }) };
+      const clipCaptions = v.optional(o.clip_captions, (x) => v.boolean(x, "clip_captions"));
+      return {
+        student_id: v.uuid(o.student_id, "student_id"),
+        extra_time_percent: extra,
+        ...(questionText === undefined ? {} : { question_text: questionText }),
+        ...(clipCaptions === undefined ? {} : { clip_captions: clipCaptions }),
+      };
     },
     scope: (ctx, input) => teacherStudent(ctx, input.student_id),
     handler: async (ctx, input, { student }) => {
@@ -210,15 +216,21 @@ export const TEACHER_CLASS_ACTIONS: RegisteredAction[] = [
       const extraBefore = extraTimePercent(student);
       const textBefore = student.accommodations.question_text === true;
       const textAfter = input.question_text ?? textBefore;
+      // Left out of a call, a yes/no accommodation stays as it is.
+      const captionsBefore = student.accommodations.clip_captions === true;
+      const captionsAfter = input.clip_captions ?? captionsBefore;
       const fields: string[] = [];
       if (input.extra_time_percent !== extraBefore) fields.push("extra_time_percent");
       if (textAfter !== textBefore) fields.push("question_text");
+      if (captionsAfter !== captionsBefore) fields.push("clip_captions");
       if (fields.length === 0) return { ok: true as const };
       const next: EuStudentRow["accommodations"] = { ...student.accommodations };
       if (input.extra_time_percent === null) delete next.extra_time_percent;
       else next.extra_time_percent = input.extra_time_percent;
       if (textAfter) next.question_text = true;
       else delete next.question_text;
+      if (captionsAfter) next.clip_captions = true;
+      else delete next.clip_captions;
       // From her next session on: a session keeps the time limit it was given when it started.
       const updated = await store.update("eu_students", student.user_id, { accommodations: next, updated_at: store.now() }, { accommodations: student.accommodations });
       if (!updated) throw conflict("student_changed");

@@ -129,6 +129,8 @@ export interface StudentSummary {
   extra_time_percent: number | null;
   /** A teacher set that questions stay written on screen in a simulation. */
   question_text: boolean;
+  /** A teacher set that a clip's own captions may be turned on in a simulation. */
+  clip_captions: boolean;
 }
 
 export interface HomeView {
@@ -291,6 +293,12 @@ export interface SessionView {
    * device cannot speak, and the screen then reports it (`student.prompt_fallback`).
    */
   question_text: "shown" | "keywords";
+  /**
+   * Whether the clip's own captions may be turned on. True in learning and
+   * practice; in a simulation only when a teacher set it as an
+   * accommodation, and otherwise the player keeps captions off.
+   */
+  clip_captions: boolean;
   voice: LiveVoiceView;
   /** The content was not yet reviewed by a person: shown as practice material. */
   practice_material: boolean;
@@ -499,6 +507,7 @@ export interface TeacherStudentRow {
   ai_basis: ConsentBasis | null;
   extra_time_percent: number | null;
   question_text: boolean;
+  clip_captions: boolean;
 }
 
 export interface TeacherClassView {
@@ -785,7 +794,7 @@ export interface EuApi {
   "teacher.member_remove": { input: { class_id: Uuid; student_id: Uuid }; output: Ok };
   "teacher.consent_record": { input: { class_id: Uuid; student_ids: Uuid[]; reference: string }; output: { recorded: number } };
   "teacher.consent_withdraw": { input: { student_id: Uuid }; output: Ok };
-  "teacher.accommodation_set": { input: { student_id: Uuid; extra_time_percent: number | null; question_text?: boolean }; output: Ok };
+  "teacher.accommodation_set": { input: { student_id: Uuid; extra_time_percent: number | null; question_text?: boolean; clip_captions?: boolean }; output: Ok };
   "teacher.activity_view": { input: { class_id?: Uuid; kind?: "practice" | "simulation" }; output: TeacherActivityView };
   "teacher.student_view": { input: { student_id: Uuid }; output: TeacherStudentView };
   "teacher.session_view": { input: { session_id: Uuid }; output: TeacherSessionView };

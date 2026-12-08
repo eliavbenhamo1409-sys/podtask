@@ -206,5 +206,6 @@ export function studentSummary(actor: Pick<EuActor, "displayName">, student: EuS
     feedback_language: student ? student.feedback_language : "he",
     extra_time_percent: student && typeof student.accommodations.extra_time_percent === "number" ? student.accommodations.extra_time_percent : null,
     question_text: !!student && student.accommodations.question_text === true,
+    clip_captions: !!student && student.accommodations.clip_captions === true,
   };
 }

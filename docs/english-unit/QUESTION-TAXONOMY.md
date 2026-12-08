@@ -13,7 +13,7 @@ Part B (the project) are organised: what a set is, the topic domains, the
 skill tags, what the two levels look like, how sensitive topics are handled,
 and how a set is written, reviewed and versioned. The sets themselves are
 listed in `QUESTION-BANK.md`. Part C questions belong to a video and are
-described with the videos.
+described with the videos (`VIDEO-LIBRARY.md`).
 
 Source ids are explained in `OFFICIAL-SOURCES.md`. Page numbers are PDF
 pages. The official text is paraphrased, and no official question is

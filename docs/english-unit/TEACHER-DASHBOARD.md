@@ -122,7 +122,7 @@ Ministry rule.
 | `teacher.class_code_reset` | Makes a new code. The old one stops working. | `class.code_reset` |
 | `teacher.class_update` | Renames a class, archives it or restores it. Archiving retires its join code: a restored class has no code until she makes a new one. | `class.update`: which fields changed and the status before and after, never the name |
 | `teacher.member_remove` | Ends a student's place in an active class. Her data stays hers, and she can join again with the class's code. | `class.member_remove`: the student's id |
-| `teacher.accommodation_set` | Records extra time (a whole percentage from 1 to 100, or none), and whether the question is also shown as text. | `accommodation.set`: which ones changed, never their values |
+| `teacher.accommodation_set` | Records extra time (a whole percentage from 1 to 100, or none), whether the question is also shown as text, and whether a Part C clip's own captions may be turned on in a simulation. | `accommodation.set`: which ones changed, never their values |
 | `teacher.consent_record`, `teacher.consent_withdraw` | The school's consent to AI processing, for named students of a class. | `consent.record`, `consent.withdraw` |
 | `teacher.review_decide` | A decision on an evaluation (below). | `review.decide`: the decision and which evaluation, never a grade |
 | `teacher.evaluation_rerun` | A new run of the automatic assessment. | `evaluation.rerun` |
@@ -139,8 +139,12 @@ them, the server answers `class_changed` or `student_changed`.
 
 - **Extra time must always be sent.** A call that leaves it out is refused,
   so a form that forgot the field can never take a student's extra time
-  away. To remove extra time, send null. Leaving out the question-text
-  setting keeps it as it was.
+  away. To remove extra time, send null. Leaving out the question-text or
+  the clip-captions setting keeps it as it was.
+- **A clip's captions are a product accommodation.** In practice and
+  learning the student may turn a clip's own captions on; in a simulation
+  they stay off unless her teacher set `clip_captions`. It is not a Ministry
+  accommodation: nothing in the sources lists captions for the COBE.
 - **They apply from her next session.** A session keeps the time limit it
   started with.
 - **The 1 to 100 bound only catches typing mistakes.** The real limits come

@@ -65,10 +65,12 @@ reordered or removed.
 - Nothing was downloaded, re-uploaded or kept: the captions were read in the
   page for the analysis, and no transcript is in the product or in this
   repository.
-- A number heard only in automatic captions, and not shown on screen, is
-  left out of the facts and the answer key (in clip 3, for example, the
-  boy's age at his first implant and how long the operation and the
-  hospital stay took). A name heard only in automatic captions is not used.
+- A number heard only in automatic captions, neither shown on screen nor
+  stated in the publisher's own description of the video, is left out of
+  the facts and the answer key (in clip 3, for example, the boy's age at
+  his first implant and how long the operation and the hospital stay took;
+  his age today is in the description, so it is kept). A name heard only in
+  automatic captions is not used.
 - Each analysis lists its own limitations in `analysis_meta.limitations`:
   the first says that it was drafted with AI assistance and is checked by a
   person before approval.

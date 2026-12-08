@@ -221,6 +221,16 @@ export function questionTextFor(policy: Pick<ModePolicy, "questionText">, studen
   return student && student.accommodations.question_text === true ? "shown" : "keywords";
 }
 
+/**
+ * Whether the clip's own captions may be turned on: in learning and
+ * practice, yes; in a simulation, which shows no captions, only when a
+ * teacher set it for this student as an accommodation.
+ */
+export function clipCaptionsFor(mode: SessionMode, student: Pick<EuStudentRow, "accommodations"> | null): boolean {
+  if (mode !== "exam") return true;
+  return !!student && student.accommodations.clip_captions === true;
+}
+
 /** What the player needs, field by field. Nothing of the clip's analysis. */
 export function clipView(video: EuVideoRow): ClipView {
   return {
@@ -330,6 +340,7 @@ export async function buildSessionView(ctx: ViewContext, session: EuSessionRow, 
     goal: session.goal,
     help: [...policy.help],
     question_text: questionTextFor(policy, student),
+    clip_captions: clipCaptionsFor(session.mode, student),
     voice: liveVoiceView(session.mode, consent, ctx.services),
     practice_material: isPracticeMaterial(session.form, content),
     clock: clockView(session, now),

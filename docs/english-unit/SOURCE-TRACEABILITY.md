@@ -171,3 +171,18 @@ under "Policy constants".
 | E-19 | an answer with no automatic assessment is measured by code and waits for a teacher, never reported as failed |
 | E-20 | a transcription or assessment service that fails says nothing about the recording |
 | E-21 | a teacher can assess an answer that no model graded, and that score is in force |
+
+`tests/english-unit/content-clips.test.ts` (the built-in Part C clips,
+VIDEO-LIBRARY.md), in file order:
+
+| Id | Test name |
+| --- | --- |
+| C-01 | the built-in clips are a valid library: three clips, each with its two sets, under fixed ids in file order |
+| C-02 | nothing of a built-in clip ships checked or published: a person plays it first, and approves it before a simulation |
+| C-03 | everything a clip says about its video lies inside the part a student is shown, and its timeline covers that part |
+| C-04 | once a person approved a clip, Aria in learning is told all of its analysis: nothing is cut to fit |
+| C-05 | a first set asks about what the clip shows, and its help points to where to look or listen; a second set asks what she thinks |
+
+The way from installation to a simulation, through the real actions, is in
+`tests/english-unit/content.test.ts` ("the built-in clips, from
+installation to a simulation"), run in memory and on Postgres.

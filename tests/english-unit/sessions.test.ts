@@ -481,6 +481,24 @@ test("a teacher can set that the wording stays on screen in a simulation; nothin
   assert.notEqual(other.id, id);
 });
 
+test("a clip plays without its own captions in a simulation unless a teacher set that they may be turned on; in practice they may", async () => {
+  const w = await makeWorld();
+  await addContent(w.store, "approved");
+  const practised = await startPart(w, PEOPLE.lior, "C");
+  assert.ok(answerStep(practised.view).clip, "a Part C step carries its clip");
+  assert.equal(practised.view.clip_captions, true, "practice: the student may turn the captions on");
+  const plain = await startSimulation(w, PEOPLE.lior);
+  assert.equal(plain.view.clip_captions, false, "an exam: no captions without the accommodation");
+
+  await w.store.update("eu_students", PEOPLE.noa, { accommodations: { clip_captions: true } });
+  const { view } = await startSimulation(w, PEOPLE.noa);
+  assert.equal(view.clip_captions, true);
+  // One accommodation brings no other.
+  assert.equal(view.question_text, "keywords");
+  assert.equal(view.clock.limit_seconds, 1800);
+  assert.deepEqual(view.help, []);
+});
+
 test("a question that had to be shown in writing is noted for the teacher and changes nothing", async () => {
   const w = await makeWorld();
   await addContent(w.store, "approved");

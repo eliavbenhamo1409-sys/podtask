@@ -50,9 +50,12 @@ export interface EuStudentRow {
    * Granted by a teacher only. `extra_time_percent`: the official exam gives
    * extra time as an accommodation. `question_text`: a product accommodation,
    * the full wording of a question stays on screen in a simulation (the exam
-   * itself speaks the question and shows only keywords). server
+   * itself speaks the question and shows only keywords). `clip_captions`: a
+   * product accommodation, the clip's own captions (its provider's) may be
+   * turned on in a simulation, where a clip otherwise plays without them.
+   * server
    */
-  accommodations: { extra_time_percent?: number; question_text?: boolean };
+  accommodations: { extra_time_percent?: number; question_text?: boolean; clip_captions?: boolean };
   created_at: IsoTime;
   updated_at: IsoTime;
 }

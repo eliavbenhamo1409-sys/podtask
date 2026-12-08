@@ -100,6 +100,7 @@ export function studentRows(entries: readonly Pick<RosterEntry, "student" | "mem
       ai_basis: consent.aiBasis,
       extra_time_percent: extraTimePercent(student),
       question_text: student.accommodations.question_text === true,
+      clip_captions: student.accommodations.clip_captions === true,
     };
   });
 }

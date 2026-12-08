@@ -18,8 +18,9 @@
  * - every event says what is seen at that time, from frames sampled every
  *   five to seven seconds, and what is said there, as a short gist;
  * - where the captions are auto-generated (the first and third clips), a
- *   number heard only in them, and not shown on screen, is left out of the
- *   facts and of the answer key. A name heard only in them is not used.
+ *   number heard only in them, neither shown on screen nor stated in the
+ *   publisher's own description of the video, is left out of the facts and
+ *   of the answer key. A name heard only in them is not used.
  *
  * The form follows the exam as the official documents describe it
  * (COBE-SPECIFICATION.md section 5): one clip, then two sets answered in
@@ -851,7 +852,7 @@ const HEARING: ClipDraft = {
   main_idea:
     "A rare brain operation let a three-year-old boy, born unable to hear, hear his father's voice for the first time: a moment that changed life for the whole family.",
   key_facts: [
-    "The boy is three years old and had never heard his father's voice before (the report's description and the on-screen banner say so).",
+    "The boy is three years old (the publisher's description of the video says so) and hears his father's voice for the first time (the on-screen banner says so).",
     "He was born without the nerves that carry sound from the ears, so an ordinary ear implant did not help him.",
     "Doctors used a rare new operation: a tiny device was placed directly on the brain stem, going around the ears (shown in an animation).",
     "The first words he heard were his father's 'Daddy loves you', shown on a title card at the start of the report.",
@@ -874,6 +875,7 @@ const HEARING: ClipDraft = {
     "The audio was not heard directly: what is said comes from YouTube's auto-generated English captions, and one answer heard in the clinic could not be told apart from the other voices.",
     "Frames were sampled about every five to seven seconds; a shorter moment may be missing.",
     "Numbers heard only in the auto-generated captions (the boy's age when he got the ear implant, how long the operation and the hospital stay took) are left out of the facts and of the answer key.",
+    "The boy's age, three, is heard in the report and also stated in the publisher's own description of the video on YouTube; that description is the source relied on.",
     "The boy's name is heard in the captions but never shown on screen, so it is not used.",
     "The first eight seconds (a news anchor's introduction) are outside the playback range, as in the link the Ministry's 2021 guidelines give.",
   ],

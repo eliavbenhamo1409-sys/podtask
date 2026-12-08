@@ -271,10 +271,10 @@ test("a class screen: each row counts by the student's own rules, and the class'
   assert.ok(noa && lior);
   // The session she left with no answer is not practice; a learning session with an answer is.
   assert.deepEqual(
-    [noa.name, noa.unit_level, noa.sessions, noa.simulations, noa.awaiting_review, noa.ai_consent, noa.ai_basis, noa.extra_time_percent, noa.question_text],
-    ["Noa Levi", 5, 2, 0, 0, "granted", "school", null, false],
+    [noa.name, noa.unit_level, noa.sessions, noa.simulations, noa.awaiting_review, noa.ai_consent, noa.ai_basis, noa.extra_time_percent, noa.question_text, noa.clip_captions],
+    ["Noa Levi", 5, 2, 0, 0, "granted", "school", null, false, false],
   );
-  assert.deepEqual([lior.sessions, lior.extra_time_percent, lior.question_text], [1, 25, true]);
+  assert.deepEqual([lior.sessions, lior.extra_time_percent, lior.question_text, lior.clip_captions], [1, 25, true, false]);
   assert.equal(noa.last_activity_at, (await w.store.get("eu_sessions", left))?.ended_at);
   assert.equal(view.students_with_practice, 2);
   // The class's own answers in the queue: the other class's student waits too, and is not counted here.
@@ -401,11 +401,23 @@ test("an accommodation applies from the next simulation on, and the log names th
   assert.deepEqual((await w.store.get("eu_students", PEOPLE.noa))?.accommodations, { question_text: true });
   // A session keeps the limit it started with.
   assert.equal((await w.store.get("eu_sessions", session_id))?.time_limit_seconds, 30 * 60 * 1.25);
+  // The clip's captions: set, kept when left out, cleared with false.
+  await go(w, PEOPLE.tamar, "teacher.accommodation_set", { student_id: PEOPLE.noa, extra_time_percent: null, clip_captions: true });
+  assert.deepEqual((await w.store.get("eu_students", PEOPLE.noa))?.accommodations, { question_text: true, clip_captions: true });
+  assert.equal((await go(w, PEOPLE.noa, "student.home", {})).student.clip_captions, true);
+  assert.equal((await go(w, PEOPLE.tamar, "teacher.class_view", { class_id: w.classes.tamar.id })).students.find((row) => row.student_id === PEOPLE.noa)?.clip_captions, true);
+  await go(w, PEOPLE.tamar, "teacher.accommodation_set", { student_id: PEOPLE.noa, extra_time_percent: null, question_text: false });
+  assert.deepEqual((await w.store.get("eu_students", PEOPLE.noa))?.accommodations, { clip_captions: true });
+  await go(w, PEOPLE.tamar, "teacher.accommodation_set", { student_id: PEOPLE.noa, extra_time_percent: null, clip_captions: false });
+  assert.deepEqual((await w.store.get("eu_students", PEOPLE.noa))?.accommodations, {});
   assert.deepEqual(
     (await auditRows(w, "accommodation.set")).map((row) => [row.target_type, row.target_id, row.details]),
     [
       ["eu_student", PEOPLE.noa, { fields: ["extra_time_percent", "question_text"] }],
       ["eu_student", PEOPLE.noa, { fields: ["extra_time_percent"] }],
+      ["eu_student", PEOPLE.noa, { fields: ["clip_captions"] }],
+      ["eu_student", PEOPLE.noa, { fields: ["question_text"] }],
+      ["eu_student", PEOPLE.noa, { fields: ["clip_captions"] }],
     ],
   );
 
@@ -421,8 +433,12 @@ test("an accommodation applies from the next simulation on, and the log names th
     go(w, PEOPLE.tamar, "teacher.accommodation_set", { student_id: PEOPLE.noa, extra_time_percent: null, question_text: "yes" as unknown as boolean }),
     "question_text_must_be_true_or_false",
   );
+  await refused(
+    go(w, PEOPLE.tamar, "teacher.accommodation_set", { student_id: PEOPLE.noa, extra_time_percent: null, clip_captions: 1 as unknown as boolean }),
+    "clip_captions_must_be_true_or_false",
+  );
   await refused(go(w, PEOPLE.tamar, "teacher.accommodation_set", { student_id: PEOPLE.maya, extra_time_percent: 25 }), "student_not_found");
-  assert.equal((await auditRows(w, "accommodation.set")).length, 2);
+  assert.equal((await auditRows(w, "accommodation.set")).length, 5);
 });
 
 /* ------------------------------ activity, a student, a session ------------------------------ */

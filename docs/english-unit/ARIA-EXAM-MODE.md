@@ -51,6 +51,8 @@ provider is called.
 
 ## Accommodations
 
-A teacher can set extra time (the clock grows by that share) and that the
-wording stays on screen. Nothing else about the exam changes
-(TEACHER-DASHBOARD.md, Accommodations).
+A teacher can set extra time (the clock grows by that share), that the
+wording stays on screen, and that the clip's own captions may be turned on
+in Part C (`clip_captions`; without it a clip plays with captions off in an
+exam). Nothing else about the exam changes (TEACHER-DASHBOARD.md,
+Accommodations).
