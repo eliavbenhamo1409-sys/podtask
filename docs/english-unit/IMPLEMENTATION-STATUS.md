@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Status | The state of the unit on 2026-12-08, at commit d7e2059 (the documentation commit that added this file). **Nothing of the unit is deployed**: its commits are on the local `test` branch and have not been pushed, the migration is not applied, and the `eu` edge function is not deployed. |
+| Status | The state of the unit on 2026-12-08, at commit d7e2059, which added this file; the commits after it change only this file. **Nothing of the unit is deployed**: its commits are on the local `test` branch and have not been pushed, the migration is not applied, and the `eu` edge function is not deployed. |
 | Verified against | The code, the test runs and the hand checks named in each section, and the other documents of this folder (section 9) |
 | Code described | Everything the unit adds: `supabase/functions/_shared/english-unit/`, `supabase/functions/eu/`, `supabase/migrations/20261207000001_english_unit.sql`, `app/[locale]/englishunit/`, `app/api/eu-dev/`, `components/english-unit/`, `lib/english-unit/`, `lib/i18n/messages/english-unit/`, `public/english-unit/`, `tests/english-unit/` |
 | Open items | Sections 3 to 7 |
@@ -12,16 +12,20 @@
 **Today, nothing:** the unit is on no deployment.
 
 **A production build of this code** (`next build`), deployed as it is,
-would serve every route under `/englishunit`. With no unit backend (the
-default, and also with Supabase configured but no `eu` function), every
-page that needs data shows the unit's "not connected" state (in English:
-"The unit is not connected in this environment yet", then "The screens are
+serves every route under `/englishunit`. With no unit backend, every page
+that needs data shows the unit's "not connected" state (in English: "The
+unit is not connected in this environment yet", then "The screens are
 ready, but the unit's server has not been switched on here. Nothing was
-saved and nothing was lost."). Nothing is faked, and no demo data is
-served: the development pages and the development API answer 404 outside
-`next dev`, and the development world's code is not in a production build
-(a clean build of d7e2059 was searched for the world's marker string,
-which was absent).
+saved and nothing was lost."). Observed on 2026-12-08 on a production build
+of 575c87d served by `next start` with no environment file: the student
+home, a practice page, the teacher's area, the content area and the
+guardian's page all showed that state, with the student's tabs above it;
+the development page and the development API answered 404, and no page
+carried the development world's marker string (which a clean build of
+d7e2059 also does not contain). With Supabase configured but no `eu`
+function, the code turns the gateway's answer into the same state; that
+case was read from the code, not run. Nothing is faked and no demo data is
+served.
 
 **Once the migration is applied and the `eu` function deployed**, with no
 AI provider connected, a visitor gets a working unit with these limits: the
@@ -35,8 +39,10 @@ simulations stay closed until people review and publish content
 
 ## 2. Built
 
-Each line is built and covered by automated tests (`ACCEPTANCE-TESTS.md`);
-the screens were also checked by hand in a desktop browser.
+The engine and the views each screen reads are covered by automated tests
+(`ACCEPTANCE-TESTS.md`). The screens themselves have no automated test: they
+were checked by hand in a desktop browser on the development world, where a
+synthetic tone stood in for the microphone.
 
 | Area | What | Main commits |
 | --- | --- | --- |
@@ -88,10 +94,20 @@ project is the production one (`DATABASE-CONTRACTS.md`, section 8):
 1. A read-only check that no Supabase integration applies migrations on
    push.
 2. Pushing the `test` branch (it also carries platform work that is not the
-   unit's).
+   unit's). The Preview environment must have `NEXT_PUBLIC_MOCK_MODE=false`
+   and the Supabase variables, or the unit stays "not connected" there.
 3. Applying the migration.
-4. Deploying the `eu` function.
-5. The legal review and the provider agreements (`PRIVACY-AND-SECURITY.md`,
+4. Deploying the `eu` function with every `_shared/english-unit` file it
+   imports, and setting `EU_ALLOWED_ORIGINS` to the web app's addresses
+   (the other values it reads are the ones Supabase gives every function).
+5. Granting the first unit administrator: a row in `eu_staff` with the role
+   `eu_admin`, which only the service role can write. No screen does it.
+6. That administrator installs the built-in bank (`QUESTION-BANK.md`,
+   section 9); then editors play, publish and approve content.
+7. A first run against the real project (the `eu` function has no
+   self-check of its own) and the main product's regression checks
+   (`DATABASE-CONTRACTS.md`, section 8).
+8. The legal review and the provider agreements (`PRIVACY-AND-SECURITY.md`,
    section 13), before any real student uses it.
 
 ## 6. Never verified
@@ -100,6 +116,9 @@ project is the production one (`DATABASE-CONTRACTS.md`, section 8):
 - The voice targets (`VOICE-PERFORMANCE.md`): nothing is measured.
 - Speed on a production build; every timing so far was on the development
   server.
+- A real microphone: no answer has been recorded through one, or in a real
+  voice. In the browser checks a synthetic tone replaced the microphone; in
+  the tests and the development seed, recordings are generated WAV files.
 - A real phone or tablet; a screen reader; an accessibility audit.
 - Recording while a clip is on screen; the YouTube player's behaviour on
   phones; how long the undocumented way of hiding captions keeps working.
@@ -129,6 +148,19 @@ project is the production one (`DATABASE-CONTRACTS.md`, section 8):
    sets, every simulation at a level has the same Part A and Part B form.
 8. The product thresholds listed in `SCORING-RULES.md` and
    `CALIBRATION-PROTOCOL.md`, section 6, which need confirmation.
+9. In a simulation, YouTube's own title and "Watch on YouTube" link stay on
+   the player and lead to youtube.com, where the clip's captions and
+   transcript can be opened. The specification allows no transcript in an
+   exam. Hiding them would take an overlay over YouTube's player; decide
+   before simulations with Part C are used (`VIDEO-LIBRARY.md`).
+10. Smaller rules as built, each to confirm or change:
+    - the person who approves content may be the one who wrote it;
+    - a failed player check does not take a clip out by itself;
+    - approval is withdrawn only by rejecting the content;
+    - a school's own assessment cannot be edited or withdrawn, and does not
+      name the teacher who gave it;
+    - an accommodation does not record which approval it rests on;
+    - the second clip's played range (1:35 to 4:33) is a proposal.
 
 ## 8. Gates and running it locally
 
@@ -157,10 +189,13 @@ only):
   types of other build folders that point at routes which no longer exist.
   These are not errors in the source.
 
-Locally, without Supabase: run the development server with
-`EU_DEV_GATEWAY=memory`, for example
-`EU_DEV_GATEWAY=memory npm run dev -- --port 3310`, and open
-`/he/englishunit`. A development bar switches between test people: four
+Locally, without Supabase, run the development server exactly so:
+`NEXT_PUBLIC_MOCK_MODE=true NEXT_PUBLIC_REALTIME_ADAPTER=mock EU_DEV_GATEWAY=memory NEXT_DIST_DIR=.next-eu npm run dev -- --port 3310`,
+and open `/he/englishunit`. The explicit `NEXT_PUBLIC_MOCK_MODE=true`
+matters: the development server also reads a local `.env.local`, which may
+point the rest of the app at the production Supabase project.
+`NEXT_DIST_DIR` keeps this server's build folder apart from other servers
+in the same folder. A development bar switches between test people: four
 students (one on her first visit), two teachers (one with no school yet),
 a content editor, an administrator, and signed out. The world lives in
 memory and can be reset, empty or with a seed (`review`: answers waiting
