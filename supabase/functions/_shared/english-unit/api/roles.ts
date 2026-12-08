@@ -89,6 +89,7 @@ export const ACTION_ROLES: Record<EuActionName, ActionRoles> = {
   "content.video_view": CONTENT,
   "content.video_save": CONTENT,
   "content.video_playback": CONTENT,
+  "content.video_analyze": CONTENT,
   "content.set_view": CONTENT,
   "content.set_save": CONTENT,
   "content.review": CONTENT,

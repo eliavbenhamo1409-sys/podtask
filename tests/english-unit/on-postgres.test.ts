@@ -22,5 +22,6 @@ await import("./api-authz.test.ts");
 await import("./learning.test.ts");
 await import("./feedback.test.ts");
 await import("./content.test.ts");
+await import("./content-analysis.test.ts");
 await import("./project.test.ts");
 await import("./voice.test.ts");

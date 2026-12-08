@@ -54,6 +54,7 @@ const services: EuServices = {
   evaluation: { speech: null, assessor: null, versions: { engine: "eu-engine-1", prompt: "none", models: {} } },
   feedback: null,
   projectAnalysis: null,
+  videoAnalysis: null,
   voice: null,
   randomToken,
   sha256: sha256Hex,

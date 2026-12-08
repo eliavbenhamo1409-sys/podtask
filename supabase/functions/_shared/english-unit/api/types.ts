@@ -719,8 +719,18 @@ export interface ContentHomeView {
    * (`full_blockers`: the parts without enough approved content).
    */
   simulation: Array<{ level: UnitLevel; ready: boolean; blockers: string[]; full_blockers: string[] }>;
-  /** Automatic video analysis is configured. */
+  /** Automatic video analysis is configured (`content.video_analyze` has a service to ask). */
   analysis_available: boolean;
+}
+
+/** What came of asking a model to draft a clip's analysis. */
+export interface VideoAnalyzeResult {
+  /** A draft was stored. */
+  stored: boolean;
+  /** The row that holds the draft: the same row for a draft clip, a new version of a published one. The clip's own id when nothing was stored. */
+  video_id: Uuid;
+  /** Why nothing was stored: the draft's problems, or `analysis_unavailable` when the service failed. Empty when stored. */
+  problems: string[];
 }
 
 /** One review decision on a row, from the audit log: the only place its note is kept. */
@@ -905,6 +915,12 @@ export interface EuApi {
   "content.video_save": { input: { video_id?: Uuid; updated_at?: IsoTime; fields: VideoFields }; output: { video_id: Uuid } };
   /** The result of playing the clip in the provider's own player, for the video the editor's screen pointed it at (`provider_ref`). */
   "content.video_playback": { input: { video_id: Uuid; provider_ref: string; embeddable: boolean; detail: string }; output: Ok };
+  /**
+   * Asks the configured analysis service to draft the clip's analysis from what is seen and heard in the part a student is
+   * shown (never a transcript), for the row as the editor's screen showed it (`updated_at`). Refused before any call when no
+   * service is configured or the clip may not be played; a stored draft is an AI draft until a person checks it.
+   */
+  "content.video_analyze": { input: { video_id: Uuid; updated_at: IsoTime }; output: VideoAnalyzeResult };
   "content.set_view": { input: { set_id: Uuid }; output: ContentSetView };
   "content.set_save": { input: { set_id?: Uuid; updated_at?: IsoTime; fields: SetFields }; output: { set_id: Uuid } };
   /** `updated_at`: the row as the reviewer saw it. A row changed since is refused, so nobody approves text she did not read. */

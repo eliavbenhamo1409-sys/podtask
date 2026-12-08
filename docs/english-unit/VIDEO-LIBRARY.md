@@ -75,8 +75,54 @@ reordered or removed.
   the first says that it was drafted with AI assistance and is checked by a
   person before approval.
 
-The product's own analysis service is not built yet: a clip an editor adds
-is analysed by a person in the content screens (`basis: "human"`).
+### A model's draft (`content.video_analyze`)
+
+The server has the contract and the checks for a multimodal model that
+drafts a clip's analysis; no model is connected to it yet
+(`services.videoAnalysis` is null in every build, and no screen offers the
+action). Until one is, a clip an editor adds is analysed by a person in the
+content screens (`basis: "human"`). What the action holds to, once a service
+is connected (`usecases/content-analysis.ts`, tested in
+`tests/english-unit/content-analysis.test.ts`):
+
+- **Nothing is copied.** The model is told where the clip lives (provider,
+  id, address) and which part a student is shown, and nothing else. Only a
+  clip whose record claims rights to play it (`embed_only`, `licensed`) is
+  sent, and only one with a known end.
+- **Seeing and hearing.** The adapter reports what it gave the model, from
+  the request it sent and not from the model's claim: frames are required,
+  and the sound, the audio track or failing that the captions. With captions
+  only, the basis is `captions_and_frames` and a limitation says the audio
+  was not heard.
+- **Instructions in a clip are data.** The model reports any sign of one
+  (spoken, on screen, in the captions), and such a draft is refused whole.
+- **Only the analysis is kept.** The six fields are taken one by one and
+  read with the same limits as an editor's save, so a transcript, a status
+  or a field of the model's own is never stored, and all six must be there.
+  What is said in a moment is a short account, at most 300 characters (the
+  longest line of the built-in clips is 142): a longer one reads as a
+  transcript. The cap bounds each line, not the whole, and code cannot tell
+  an account from a quote: a draft could spread close to word-for-word
+  speech over many moments, and it is stored, as a draft, before anyone
+  reads it. The prompt has to ask for an account in the model's own words,
+  and the reviewer checks it. The draft then passes the form checks of a
+  hand-written analysis (`validateAnalysis`): every time inside the part a
+  student is shown, every word with its meaning. A draft that fails any of
+  this is refused, and the clip stays as it was.
+- **A draft, until a person approves it.** A stored draft is `ai_draft`.
+  Its record names the model and the prompt version, and its first
+  limitation tells the reviewer to check every event, fact and word against
+  the video before approving it. Aria in learning is told it only once a
+  person approved the clip, and no simulation uses it before that.
+- **A person's work stands.** In a draft clip the model never writes over
+  an analysis a person wrote (`basis: "human"`) or approved. A person who
+  corrects the model's draft makes the analysis hers. A published clip gets
+  a new version with copies of its sets, by the version rule, and the
+  version students meet is untouched until someone publishes the new one.
+- **Logged and limited.** Every call is in the audit log as
+  `content.analyze`, stored, refused, failed or not stored, with problem
+  codes and never the draft's words. An editor has ten calls an hour (our
+  limit: each is a model call over a whole clip).
 
 ## 4. How the questions were written
 
@@ -305,9 +351,14 @@ Each set:
 - There are three built-in clips. A simulation takes a clip the student has
   not met, or else the one she met longest ago; when only one clip is
   approved, a clip she practised on comes back in her simulation.
-- The analysis service (an action that drafts a clip's analysis with a
-  multimodal model, for a person to review) is not built. A person can write
-  or correct every part of an analysis by hand (section 5).
+- The analysis service is a contract only (section 3): the action, its
+  checks and its tests exist, with a scripted service in the tests. No
+  model is connected, no prompt is written, it has never run on a real
+  video, and no screen has a button for it. Connecting one needs an adapter
+  that reaches the video where it lives under its rights, a prompt, a check
+  against the three built-in clips, and a button on the clip's page. Until
+  then a person writes or corrects every part of an analysis by hand
+  (section 5).
 - A person's edit of an AI draft leaves it marked as an unreviewed AI draft
   until someone approves it: an edit is not a review. The page lists the
   versions only as "there is a newer one"; there is no history view.

@@ -35,7 +35,8 @@ export function isApproved(content: Pick<Reviewable, "review_status">): boolean 
   return content.review_status === "approved";
 }
 
-function rightsAllowPlayback(video: Pick<EuVideoRow, "rights_status">): boolean {
+/** The clip's record claims rights to play it: the provider's own player, or a licence. Anything else is never played, nor sent to a model. */
+export function rightsAllowPlayback<V extends Pick<EuVideoRow, "rights_status">>(video: V): video is V & { rights_status: "embed_only" | "licensed" } {
   return video.rights_status === "embed_only" || video.rights_status === "licensed";
 }
 

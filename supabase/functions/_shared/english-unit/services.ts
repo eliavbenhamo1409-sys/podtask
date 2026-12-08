@@ -14,9 +14,12 @@ import type {
   EuQuestionSetRow,
   EuResponseRow,
   EuSessionRow,
+  EuVideoRow,
   HelpAction,
   IsoTime,
   ProjectFact,
+  VideoEvent,
+  VideoVocabularyItem,
 } from "./tables.ts";
 import type { EuStore } from "./store.ts";
 import type { UiLocale } from "./types.ts";
@@ -110,6 +113,70 @@ export interface ProjectAnalysisProvider {
   analyze(text: string): Promise<{ title: string | null; facts: Array<Pick<ProjectFact, "field" | "statement" | "quote">>; injection_signals: string[] }>;
 }
 
+/* ------------------------------ clip analysis ------------------------------ */
+
+/**
+ * What a model is asked to analyse: where a clip plays from and the part of
+ * it a student is shown. Never the clip itself: nothing is downloaded,
+ * copied or uploaded to our servers. The adapter has the model reach the
+ * video where it lives, and only a clip whose record claims rights that
+ * allow playing it (`embed_only`, `licensed`) is ever sent.
+ */
+export interface VideoAnalysisRequest {
+  provider: EuVideoRow["provider"];
+  /** The provider's id for the video (a YouTube id), or the storage path of a licensed private file. */
+  provider_ref: string;
+  source_url: string;
+  rights_status: "embed_only" | "licensed";
+  /** The part a student is shown, in seconds. Every time the draft gives lies inside it. */
+  window: { from: number; to: number };
+}
+
+/**
+ * A model's draft analysis of one clip, in the record's own fields. Code
+ * checks it before anything is stored (`content/analysis.ts`), and a person
+ * checks every line against the video before it is approved.
+ */
+export interface VideoAnalysisDraft {
+  /** What is seen and what is said, moment by moment. `spoken` says briefly, in the model's words, what is said: never a transcript. */
+  events: VideoEvent[];
+  visual_summary: string;
+  spoken_summary: string;
+  main_idea: string;
+  key_facts: string[];
+  vocabulary: VideoVocabularyItem[];
+  /** What the model could not establish (a moment it could not hear, text too small to read). */
+  limitations: string[];
+  /**
+   * Signs of instructions inside the clip: spoken, shown on screen or in
+   * the captions. What a clip says is data and is never followed; any entry
+   * keeps nothing of the draft.
+   */
+  injection_signals: string[];
+  /**
+   * What the model was given, set by the adapter from the request it sent,
+   * never from what the model says it perceived. Frames are required, and
+   * the sound: the audio track, or failing that the captions. A transcript
+   * alone is never an analysis.
+   */
+  inputs: { frames: boolean; audio: boolean; captions: boolean };
+}
+
+export interface VideoAnalysisProvider {
+  readonly name: string;
+  /** The model, as the clip's analysis record names it. */
+  readonly model: string;
+  /** The version of the prompt the model is asked with. */
+  readonly prompt_version: string;
+  /**
+   * Watches and listens to the part of the clip a student is shown, and
+   * drafts its analysis. Facts only from the clip: nothing it does not show
+   * or say, and a moment the model is unsure of goes into `limitations`
+   * rather than into the facts.
+   */
+  analyze(request: VideoAnalysisRequest): Promise<VideoAnalysisDraft>;
+}
+
 /** What the browser needs to open a live voice session with Aria. */
 export interface VoiceGrant {
   engine: "realtime";
@@ -147,6 +214,8 @@ export interface EuServices {
   evaluation: EvaluationService;
   feedback: FeedbackProvider | null;
   projectAnalysis: ProjectAnalysisProvider | null;
+  /** Drafts a clip's analysis for an editor (`content.video_analyze`). No provider is wired yet: a person writes every analysis. */
+  videoAnalysis: VideoAnalysisProvider | null;
   voice: VoiceService | null;
   /** Random URL-safe token of the given number of bytes, and SHA-256 as lowercase hex. */
   randomToken(bytes: number): string;

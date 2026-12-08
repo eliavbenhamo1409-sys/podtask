@@ -1,9 +1,10 @@
 /**
- * Checks on the video library: one clip (`validateVideo`), the two question
- * sets that describe it (`validateVideoSets`) and a library as a whole
- * (`validateVideoLibrary`).
+ * Checks on the video library: one clip (`validateVideo`), what its analysis
+ * holds (`validateAnalysis`, the part of `validateVideo` a model's draft is
+ * checked with before it is stored), the two question sets that describe it
+ * (`validateVideoSets`) and a library as a whole (`validateVideoLibrary`).
  *
- * All three return a list of problem codes; an empty list means valid. A
+ * All of them return a list of problem codes; an empty list means valid. A
  * code may carry a detail after a colon (`unknown_level:6`). A problem of a
  * set has the set's key in front, and `validateVideoLibrary` puts the clip's
  * key in front of everything that belongs to one clip
@@ -140,7 +141,7 @@ export function validateVideo(row: EuVideoRow): string[] {
   if (row.official_reference !== null && !isText(row.official_reference)) add("official_reference_blank");
 
   /* duration and the playback range */
-  const length = isSeconds(row.duration_seconds) && row.duration_seconds > 0 ? row.duration_seconds : null;
+  const length = clipLength(row);
   if (length === null) add("duration_missing");
   const start = row.playback_start;
   const end = row.playback_end;
@@ -150,6 +151,79 @@ export function validateVideo(row: EuVideoRow): string[] {
     if (!isSeconds(end) || (isSeconds(start) && end <= start)) add("bad_playback_end");
     else if (length !== null && end > length) add("playback_end_beyond_duration");
   }
+
+  /* the timeline, the analysis and how it was made */
+  analysisSections(row, add);
+
+  /* the transcript: stored only when that is allowed */
+  const transcriptStatus: string = row.transcript_status;
+  if (!TRANSCRIPT_STATUSES.includes(transcriptStatus)) add("unknown_transcript_status");
+  if (row.transcript !== null && row.transcript !== undefined) {
+    if (transcriptStatus === "not_stored") add("transcript_stored_without_permission");
+    if (rights !== "licensed") add("stored_transcript_needs_licensed_rights");
+    if (!isText(row.transcript)) add("transcript_blank");
+  } else if (transcriptStatus === "stored_with_permission") {
+    add("transcript_status_without_transcript");
+  }
+
+  /* levels */
+  if (!Array.isArray(row.levels) || row.levels.length === 0) add("levels_empty");
+  else {
+    const seen = new Set<number>();
+    for (const level of row.levels) {
+      if (!(UNIT_LEVELS as readonly number[]).includes(level)) add(`unknown_level:${level}`);
+      if (seen.has(level)) add(`duplicate_level:${level}`);
+      seen.add(level);
+    }
+  }
+  if (row.cefr_level !== null && !CEFR_LEVELS.includes(row.cefr_level)) add("unknown_cefr_level");
+
+  /* status */
+  if (!BANKS.includes(row.bank)) add("unknown_bank");
+  if (!REVIEW_STATUSES.includes(row.review_status)) add("unknown_review_status");
+  if (!PUBLICATION_STATUSES.includes(row.publication_status)) add("unknown_publication_status");
+  if (!Number.isInteger(row.content_version) || row.content_version < 1) add("bad_content_version");
+  // Approval is an act of a person: it always names who and when.
+  if (row.review_status === "approved" && (!isText(row.reviewed_by) || !isText(row.reviewed_at))) add("approved_without_reviewer");
+  if (row.availability !== null && row.availability !== undefined) {
+    if (!isText(row.availability.checked_at) || typeof row.availability.embeddable !== "boolean") add("availability_malformed");
+  }
+
+  return problems;
+}
+
+/* ------------------------------------------------------------------ */
+/* What a clip's analysis holds                                        */
+/* ------------------------------------------------------------------ */
+
+/** The fields of a clip its analysis is made of, with the three that say which part of the video it describes. */
+export type VideoAnalysisFields = Pick<
+  EuVideoRow,
+  "duration_seconds" | "playback_start" | "playback_end" | "events" | "visual_summary" | "spoken_summary" | "main_idea" | "key_facts" | "vocabulary" | "analysis_meta"
+>;
+
+/** The length of a video in seconds, or null when it is not known. */
+function clipLength(row: Pick<EuVideoRow, "duration_seconds">): number | null {
+  return isSeconds(row.duration_seconds) && row.duration_seconds > 0 ? row.duration_seconds : null;
+}
+
+/**
+ * The problems of a clip's analysis alone: its timeline of what is seen and
+ * said, the summaries, the facts and words, and the note of how it was made,
+ * measured against the clip's playback range. The same codes, in the same
+ * order, that `validateVideo` gives for these fields: it is the check a
+ * model's draft passes before it is stored (`content/analysis.ts`).
+ */
+export function validateAnalysis(row: VideoAnalysisFields): string[] {
+  const problems: string[] = [];
+  analysisSections(row, (code) => {
+    if (!problems.includes(code)) problems.push(code);
+  });
+  return problems;
+}
+
+function analysisSections(row: VideoAnalysisFields, add: (code: string) => void): void {
+  const length = clipLength(row);
   const window = videoPlaybackWindow(row);
 
   /* the timeline: what is seen and what is said */
@@ -201,6 +275,7 @@ export function validateVideo(row: EuVideoRow): string[] {
     }
   }
 
+  /* how the analysis was made */
   const meta = row.analysis_meta;
   if (!meta) add("analysis_meta_missing");
   else {
@@ -210,42 +285,6 @@ export function validateVideo(row: EuVideoRow): string[] {
     if (!isText(meta.analyzed_at)) add("analysis_time_missing");
     if (!Array.isArray(meta.limitations) || meta.limitations.some((line) => !isText(line))) add("limitations_malformed");
   }
-
-  /* the transcript: stored only when that is allowed */
-  const transcriptStatus: string = row.transcript_status;
-  if (!TRANSCRIPT_STATUSES.includes(transcriptStatus)) add("unknown_transcript_status");
-  if (row.transcript !== null && row.transcript !== undefined) {
-    if (transcriptStatus === "not_stored") add("transcript_stored_without_permission");
-    if (rights !== "licensed") add("stored_transcript_needs_licensed_rights");
-    if (!isText(row.transcript)) add("transcript_blank");
-  } else if (transcriptStatus === "stored_with_permission") {
-    add("transcript_status_without_transcript");
-  }
-
-  /* levels */
-  if (!Array.isArray(row.levels) || row.levels.length === 0) add("levels_empty");
-  else {
-    const seen = new Set<number>();
-    for (const level of row.levels) {
-      if (!(UNIT_LEVELS as readonly number[]).includes(level)) add(`unknown_level:${level}`);
-      if (seen.has(level)) add(`duplicate_level:${level}`);
-      seen.add(level);
-    }
-  }
-  if (row.cefr_level !== null && !CEFR_LEVELS.includes(row.cefr_level)) add("unknown_cefr_level");
-
-  /* status */
-  if (!BANKS.includes(row.bank)) add("unknown_bank");
-  if (!REVIEW_STATUSES.includes(row.review_status)) add("unknown_review_status");
-  if (!PUBLICATION_STATUSES.includes(row.publication_status)) add("unknown_publication_status");
-  if (!Number.isInteger(row.content_version) || row.content_version < 1) add("bad_content_version");
-  // Approval is an act of a person: it always names who and when.
-  if (row.review_status === "approved" && (!isText(row.reviewed_by) || !isText(row.reviewed_at))) add("approved_without_reviewer");
-  if (row.availability !== null && row.availability !== undefined) {
-    if (!isText(row.availability.checked_at) || typeof row.availability.embeddable !== "boolean") add("availability_malformed");
-  }
-
-  return problems;
 }
 
 /* ------------------------------------------------------------------ */

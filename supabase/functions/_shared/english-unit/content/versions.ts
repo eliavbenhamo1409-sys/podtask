@@ -14,6 +14,9 @@
  * A new version of a video also gets copies of its question sets that point
  * at the new video row, because a Part C set describes one exact clip.
  *
+ * A clip's analysis drafted by a model (`content.video_analyze`) follows the
+ * same rule, and the row it lands in is an AI draft (`ai_draft`).
+ *
  * Publishing a row takes the place of any other published row with the same
  * key: there is one published version of a piece of content at a time.
  */
@@ -212,11 +215,16 @@ export function clipSetsOnOffer(sets: readonly EuQuestionSetRow[]): EuQuestionSe
   return [...latest.values()].sort((a, b) => (a.set_no ?? 0) - (b.set_no ?? 0) || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
 }
 
+/** The review of a row whose change a model made: an AI draft until a person checks it, whatever review the row had. */
+const MODEL_DRAFT = { review_status: "ai_draft", reviewed_by: null, reviewed_at: null } as const;
+
 /**
  * Stores a changed video by the version rule. A playback check is carried
- * over only when what the player is pointed at did not change.
+ * over only when what the player is pointed at did not change. A change a
+ * model made (`madeByModel`, `content.video_analyze`) leaves the row an AI
+ * draft on either path; a person's change leaves it to be reviewed again.
  */
-export async function saveVideoChange(store: EuStore, actorId: string, current: EuVideoRow, next: EuVideoRow): Promise<SavedVideo> {
+export async function saveVideoChange(store: EuStore, actorId: string, current: EuVideoRow, next: EuVideoRow, options: { madeByModel?: boolean } = {}): Promise<SavedVideo> {
   const sameKey = await store.find("eu_videos", { where: { key: current.key } });
   const takers = next.key === current.key ? [] : await store.find("eu_videos", { where: { key: next.key } });
   const inPlace = editedInPlace(current);
@@ -228,7 +236,7 @@ export async function saveVideoChange(store: EuStore, actorId: string, current: 
     const updated = await store.update(
       "eu_videos",
       current.id,
-      { ...pick(next, VIDEO_CONTENT_FIELDS), ...reviewAfterEdit(current), availability, updated_at: now },
+      { ...pick(next, VIDEO_CONTENT_FIELDS), ...(options.madeByModel ? MODEL_DRAFT : reviewAfterEdit(current)), availability, updated_at: now },
       { publication_status: "draft", updated_at: current.updated_at },
     );
     if (!updated) throw conflict("content_changed");
@@ -241,7 +249,7 @@ export async function saveVideoChange(store: EuStore, actorId: string, current: 
     id: store.newId(),
     content_version: sameKey.reduce((max, row) => Math.max(max, row.content_version), 0) + 1,
     availability,
-    review_status: "in_review",
+    review_status: options.madeByModel ? MODEL_DRAFT.review_status : "in_review",
     publication_status: "draft",
     created_by: actorId,
     reviewed_by: null,

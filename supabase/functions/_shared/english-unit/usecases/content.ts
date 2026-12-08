@@ -13,32 +13,54 @@
  *   publishing  puts it in front of students (`content.publish`), after the
  *               checks of `content/publish.ts`. A clip goes out with its sets.
  *
+ * When an analysis service is configured, a model can draft a clip's
+ * analysis (`content.video_analyze`): what it returns is checked
+ * (`content-analysis.ts`) and saved by the same version rule, as an AI draft
+ * a person checks against the video. It never writes over an analysis a
+ * person wrote or approved in a draft.
+ *
  * A screen sends back the `updated_at` of the row it showed, so a save, a
- * review or a publication never applies to text the person did not see.
+ * review, a publication or an analysis never applies to text the person did
+ * not see.
  *
  * The library is shared: a content role is all an action asks, and an id
  * that does not exist is `video_not_found` / `question_set_not_found`.
  *
  * The audit log gets a row for every save, review, publication, removal,
- * playback check and installation: ids, keys, versions, decisions and the
- * reviewer's note, never the questions or the analysis themselves.
+ * playback check and installation, and for every analysis a model was asked
+ * for, stored, refused or failed: ids, keys, versions, decisions, problem
+ * codes and the reviewer's note, never the questions or the analysis
+ * themselves.
  */
 import { audit } from "../api/audit.ts";
 import { defineAction, type ActionContext, type RegisteredAction } from "../api/registry.ts";
 import { actorOf } from "../api/scope.ts";
-import type { ContentHomeView, ContentReviewEntry, ContentSetView, ContentStatusView, ContentVersionRef, ContentVideoView, SetFields, VideoFields } from "../api/types.ts";
+import type { ContentHomeView, ContentReviewEntry, ContentSetView, ContentStatusView, ContentVersionRef, ContentVideoView, SetFields, VideoAnalyzeResult, VideoFields } from "../api/types.ts";
 import * as v from "../api/validate.ts";
-import { simulationUseBlockers } from "../content-rules.ts";
+import { rightsAllowPlayback, simulationUseBlockers } from "../content-rules.ts";
 import { fullSimulationBlockers, simulationBlockers } from "../content-select.ts";
 import { builtinStatus, installBuiltinContent } from "../content/install.ts";
 import { clipPlan, disableContent, publishChangedAnything, publishClip, publishSet, setBlockers, type ClipRows, type PublishOutcome } from "../content/publish.ts";
 import { validateQuestionSet } from "../content/validate-sets.ts";
 import { readYouTubeAddress, validateClipSet, validateVideo, videoPlaybackWindow } from "../content/validate-video.ts";
-import { clipSetsOnOffer, loadSet, loadVideo, sameContent, saveSetChange, saveVideoChange, SET_CONTENT_FIELDS, VIDEO_ANALYSIS_FIELDS, VIDEO_CONTENT_FIELDS } from "../content/versions.ts";
-import { brokenUniqueRule, conflict, invalid, type EuStore } from "../store.ts";
+import {
+  clipSetsOnOffer,
+  editedInPlace,
+  loadSet,
+  loadVideo,
+  sameContent,
+  saveSetChange,
+  saveVideoChange,
+  SET_CONTENT_FIELDS,
+  VIDEO_ANALYSIS_FIELDS,
+  VIDEO_CONTENT_FIELDS,
+  type SavedVideo,
+} from "../content/versions.ts";
+import { brokenUniqueRule, conflict, EuError, invalid, type EuStore } from "../store.ts";
 import type { EuQuestionSetRow, EuVideoRow, VideoAnalysisMeta } from "../tables.ts";
 import { UNIT_LEVELS } from "../types.ts";
 import { clipView } from "../sessions/view.ts";
+import { acceptAnalysis, analysesExhausted, holdsAnalysis } from "./content-analysis.ts";
 import { readSetFields, readVideoFields } from "./content-input.ts";
 
 type Ctx = ActionContext;
@@ -344,8 +366,8 @@ export const CONTENT_ACTIONS: RegisteredAction[] = [
           })),
         builtin: await builtinStatus(store),
         simulation,
-        // No automatic analysis of a clip is wired: a person writes and verifies it in these screens.
-        analysis_available: false,
+        // No analysis service is wired in any build yet: a person writes and verifies every analysis in these screens.
+        analysis_available: ctx.services.videoAnalysis !== null,
       };
     },
   }),
@@ -457,6 +479,80 @@ export const CONTENT_ACTIONS: RegisteredAction[] = [
       if (!updated) throw conflict("content_changed");
       await audit(ctx, { action: "content.playback", role: contentRole(ctx), target: "eu_video", id: video.id, details: { key: video.key, content_version: video.content_version, embeddable: input.embeddable } });
       return { ok: true as const };
+    },
+  }),
+
+  defineAction("content.video_analyze", {
+    input: (raw) => {
+      const o = v.object(raw);
+      return { video_id: v.uuid(o.video_id, "video_id"), updated_at: v.time(o.updated_at, "updated_at") };
+    },
+    scope: (ctx, input) => loadVideo(ctx.store, input.video_id),
+    handler: async (ctx, input, current): Promise<VideoAnalyzeResult> => {
+      const { store } = ctx;
+      asShown(current, input.updated_at);
+      const provider = ctx.services.videoAnalysis;
+      if (provider === null) throw conflict("analysis_not_configured");
+      // Only a clip whose rights allow playing it is shown to a model, where it lives: it is never copied for this.
+      if (!rightsAllowPlayback(current)) throw conflict("analysis_needs_rights");
+      if (current.provider_ref.trim() === "") throw conflict("analysis_needs_a_video");
+      // The model is told which part a student is shown, and every time it gives is checked against that part.
+      const window = videoPlaybackWindow(current);
+      if (window.to === null) throw conflict("analysis_needs_a_playback_range");
+      // A draft is changed in place, so a person's analysis there, or an approved one, would be lost. A published clip gets a new version and keeps its own.
+      if (editedInPlace(current) && holdsAnalysis(current) && (current.analysis_meta?.basis === "human" || current.review_status === "approved")) {
+        throw conflict("analysis_would_replace_reviewed_work");
+      }
+      // One draft version at a time: the editor works on the draft that exists, and the model is not asked for nothing.
+      if (!editedInPlace(current) && (await store.find("eu_videos", { where: { key: current.key, publication_status: "draft" }, limit: 1 })).length > 0) {
+        throw conflict("draft_version_exists");
+      }
+      const actorId = actorOf(ctx).userId;
+      if (await analysesExhausted(store, actorId, store.now())) throw conflict("too_many_analyses");
+
+      const role = contentRole(ctx);
+      const asked = { key: current.key, content_version: current.content_version, model: provider.model, prompt_version: provider.prompt_version };
+      // Every call is logged, whatever came of it: each is a model call over a whole clip, and the call limit counts these rows.
+      const logged = (id: string, details: Record<string, unknown>) => audit(ctx, { action: "content.analyze", role, target: "eu_video", id, details: { ...asked, ...details } });
+
+      let draft: unknown;
+      try {
+        draft = await provider.analyze({
+          provider: current.provider,
+          provider_ref: current.provider_ref,
+          source_url: current.source_url,
+          rights_status: current.rights_status,
+          window: { from: window.from, to: window.to },
+        });
+      } catch {
+        await logged(current.id, { outcome: "failed" });
+        return { stored: false, video_id: current.id, problems: ["analysis_unavailable"] };
+      }
+
+      const accepted = acceptAnalysis(draft, current, provider, store.now());
+      if (!accepted.ok) {
+        // The codes without their details: a detail can quote the draft (a word of its vocabulary).
+        await logged(current.id, { outcome: "refused", problems: [...new Set(accepted.problems.map((code) => code.split(":")[0]))] });
+        return { stored: false, video_id: current.id, problems: accepted.problems };
+      }
+
+      const next: EuVideoRow = { ...current, ...accepted.fields, analysis_meta: accepted.meta };
+      let saved: SavedVideo;
+      try {
+        saved = await versionWrite("content_changed", () => saveVideoChange(store, actorId, current, next, { madeByModel: true }));
+      } catch (error) {
+        // Changed while the model worked (or a draft version appeared): the editor reads the clip again, and nothing of hers is lost.
+        await logged(current.id, { outcome: "not_stored", problems: [error instanceof EuError ? error.code : "error"] });
+        throw error;
+      }
+      await logged(saved.video.id, {
+        content_version: saved.video.content_version,
+        outcome: "stored",
+        basis: accepted.meta.basis,
+        from: current.id,
+        set_copies: saved.sets.map((set) => set.id),
+      });
+      return { stored: true, video_id: saved.video.id, problems: [] };
     },
   }),
 
