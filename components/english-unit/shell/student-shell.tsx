@@ -3,7 +3,7 @@
 /**
  * The frame of the student's area: the Podtask mark, "English Unit", the
  * student's level and name, and (once there is more than one page to go to)
- * the three tabs. Nothing else: the unit is deliberately narrow.
+ * the tabs. Nothing else: the unit is deliberately narrow.
  *
  * The bar never waits for data. The account's corner fills in when the
  * server's answer arrives; the page below has its own skeleton.

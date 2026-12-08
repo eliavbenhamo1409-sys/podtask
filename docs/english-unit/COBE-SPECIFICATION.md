@@ -5,7 +5,7 @@
 | Status | Every statement in sections 1 to 9 was checked against the page it cites on 2026-12-07. The description is complete only as far as the documents go: section 11 lists what they do not establish. |
 | Verified against | S1, Table of Specifications, Rubrics and Guidelines, Winter - Summer 2027 edition, updated 2026-09-15 (11 pages). Details S1 does not print come from S4 (Simulation, Winter 2026), S7 (Extended Guidelines, 2023-24), S2 and S3 (assessment handbooks) and are marked as such. |
 | Code described | `supabase/functions/_shared/english-unit/cobe-structure.ts` as it stood on 2026-12-07 |
-| Open items | The four questions of `COBE_OPEN_QUESTIONS` and five further ones (section 11). One behaviour that has a contract and no handler or test yet (section 10, deleting an answer). |
+| Open items | The four questions of `COBE_OPEN_QUESTIONS` and five further ones (section 11). Deleting an answer, which had a contract and no handler on 2026-12-07, is built and tested since (section 10). |
 
 Source ids are explained in `OFFICIAL-SOURCES.md`. Page numbers are PDF
 pages. Only S1 is a rule source. Where a row cites S4 or S7 alone, the fact
@@ -183,9 +183,16 @@ files before it is submitted (`api/types.ts`), and
 This is a different thing from `MODE_POLICIES.exam.retry`, which is `false`:
 a retry is a new attempt at the same question (`EuResponseRow.attempt`
 counts them, and it is always 1 in exam mode), and the exam has none. At
-commit 317c761 the action has a contract and no handler. So no test shows
-yet that a simulation lets a student delete an answer and record it again,
-or that both files go when there are two.
+commit 317c761 the action had a contract and no handler. It has both now
+(`usecases/student-sessions.ts`, and the room's "Delete recordings" button,
+which asks first, in `components/english-unit/room/answer-step.tsx`), with the same rule in every
+mode: all of the answer's files go, the answer stays open and is the same
+attempt, and nothing can be deleted once the time is over. Tests, in
+`tests/english-unit/sessions.test.ts`: "in a simulation she may delete an
+answer and record it again" (two files, both go, still attempt 1, the clock
+keeps running), "recordings: two files at most, deleting an answer deletes
+all of it" (practice), and "the exam clock is the server's" (refused after
+the time is over).
 
 ## 11. What this product does not know
 

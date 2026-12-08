@@ -2,10 +2,10 @@
 
 | | |
 | --- | --- |
-| Status | Describes the evaluation pipeline as built on 2026-12-07. It runs end to end in tests, on scripted providers and synthetic recordings. **No real speech or assessment model has run through it, no edge function calls it, and the repository has no migration for the `eu_*` tables.** Nothing here is a claim of accuracy (`CALIBRATION-PROTOCOL.md`). |
+| Status | Describes the evaluation pipeline as built on 2026-12-07. It runs end to end in tests, on scripted providers and synthetic recordings. **No real speech or assessment model has run through it.** (Since then the `eu` edge function and the migration for the `eu_*` tables were written; neither is deployed or applied, section 14.) Nothing here is a claim of accuracy (`CALIBRATION-PROTOCOL.md`). |
 | Verified against | The code, by reading it and by running it: tests E-01 to E-21 and S-01 to S-26 (47, all passing on 2026-12-07; the ids are listed in `SOURCE-TRACEABILITY.md`, section 5), and scratch runs of `evaluateResponse` and `evaluateStoredResponse` for paths no test covers, marked "observed". The exam rules the pipeline hands to the engine are those of S1 (Table of Specifications, Rubrics and Guidelines, Winter - Summer 2027 edition, updated 2026-09-15, read 2026-12-07), as recorded in `SCORING-RULES.md`. No exam rule is stated here for the first time. |
 | Code described | Under `supabase/functions/_shared/`: `english-unit/evaluation/` (`pipeline.ts`, `audio.ts`, `wav.ts`, `types.ts`, `mock-provider.ts`), `english-unit/usecases/` (`evaluation.ts`, `evaluation-deps.ts`), and in `english-unit/` itself `results.ts`, `modes.ts`, `consent.ts`, `services.ts`, `tables.ts` and `api/types.ts`; `grading/evidence.ts` and `grading/hash.ts`. Commit 317c761. |
-| Open items | Section 15: five gaps found in the code while writing this. Section 13: every constant is an engineering value that no measurement supports yet. Section 14: what is not built. |
+| Open items | Section 15: five gaps found in the code on 2026-12-07; four are fixed and one is partly fixed (2026-12-08). Section 13: every constant is an engineering value that no measurement supports yet. Section 14: what is not built (brought up to date on 2026-12-08). |
 
 One recorded answer goes in. A score comes out together with everything it
 rests on: what code measured in the recording, the transcript, which
@@ -225,7 +225,7 @@ same evidence check. It does not get a transcription of its own.
 | Neither has a usable grade | Nothing to compare. The criterion was already withheld. |
 | They count the answered questions differently, or the first could not decide | `coverage_disputed`. The count is withheld. |
 | Either one suspects a zero condition | Both lists are joined and proposed. A person confirms. |
-| No second evaluator is configured, or it throws | `second_evaluation_unavailable`. The first evaluation's grades stand. If it claimed that a question went unanswered, the count is withheld, so the one-question deduction is never taken on one evaluator's word (E-14). |
+| No second evaluator is configured, or it throws | `second_evaluation_unavailable`. In practice the first evaluation's grades stand. In a simulation they are not put in force: every grade is withheld (`second_evaluation_required`) and a teacher decides (changed after 2026-12-07; `evaluation/pipeline.ts`, step 8). Either way, if the first evaluation claimed that a question went unanswered, the count is withheld, so the one-question deduction is never taken on one evaluator's word (E-14). |
 
 ### Why two evaluations are never averaged
 
@@ -256,7 +256,12 @@ Same scripted answer as in section 2.
 | **Exam, no second evaluator configured** | `scored` | 81.2 | did not run | `second_evaluation_unavailable` |
 | **Exam, second evaluator throws** | `scored` | 81.2 | did not run | `second_evaluation_unavailable` |
 
-The last two rows are the gap of section 15, item 1.
+The last two rows are the gap of section 15, item 1, as observed on
+2026-12-07. It is fixed: both cases (one branch of the code) now end with no
+grade in force and the flags `second_evaluation_unavailable` and
+`second_evaluation_required`, and a teacher decides (`sessions.test.ts` "a
+simulation is never scored on one evaluator's word" runs the first case).
+The other rows were not run again.
 
 ## 7. When no automatic assessment runs
 
@@ -554,60 +559,54 @@ at which another worker may take over a claim.
 
 ## 14. Not built yet
 
-The state of the repository at commit 317c761 on 2026-12-07. Other work
-was in progress in the same tree while this was written, so this table has
-to be brought up to date when that work lands.
+Written for commit 317c761 on 2026-12-07 and brought up to date on
+2026-12-08 at commit 57f71f1. Struck rows were missing then and are built
+now; what replaced each is in its second column.
 
 | Missing | What exists instead |
 | --- | --- |
-| Provider adapters for real models: no `SpeechProvider`, `AssessmentProvider`, `FeedbackProvider`, `ProjectAnalysisProvider` or `VoiceService` is implemented | The interfaces, and scripted providers for tests (`evaluation/mock-provider.ts`) that return exactly what a test gives them |
+| Provider adapters for real models: no `SpeechProvider`, `AssessmentProvider`, `FeedbackProvider`, `ProjectAnalysisProvider`, `VideoAnalysisProvider` or `VoiceService` is implemented | The interfaces, and scripted providers for tests (`evaluation/mock-provider.ts`) that return exactly what a test gives them. The edge function wires every one of them as `null` (`supabase/functions/eu/index.ts`), so in every build an answer is measured by code and waits for a teacher (section 7) |
 | Prompts for the evaluators | Nothing. The prompt versions in the tests are labels. |
 | A run on a recording of a person | Synthetic recordings: a tone where speech should be, faint noise elsewhere. The speech detector has never heard a voice. |
-| A migration for the `eu_*` tables and their row level security, a storage bucket with its policies, and a Supabase `EuStore` | `MemoryEuStore` and `MemoryFileService` |
+| ~~A migration for the `eu_*` tables and their row level security, a storage bucket with its policies, and a Supabase `EuStore`~~ | Built since, **not applied to any database**: `supabase/migrations/20261207000001_english_unit.sql`, `sql-store.ts`, the private buckets `eu-recordings` and `eu-documents` reached by signed URLs (`http/storage.ts`). See `DATABASE-CONTRACTS.md` |
 | ~~An edge function, and the handlers of `student.evaluate`, `teacher.evaluation_rerun`, `teacher.review_decide`, `teacher.review_queue`, `student.review_request` and `student.results_view`~~ | Built since: the `eu` function (not deployed) and all six handlers, tested in memory and on Postgres. |
-| The browser recorder and the use cases that upload a recording, discard or submit an answer and set its `availability` | The action contract (`student.recording_start`, `recording_commit`, `recording_failed`, `answer_discard`, `answer_submit`), the row types and the storage limits. A decision table for `availability` (`sessions/availability.ts`) was being added, uncommitted, when this was written. |
-| Feedback: the writer, the check of what it returns, the hook | The contract. `services.ts` names a `feedback.ts` that is not in the tree. |
+| ~~The browser recorder and the use cases that upload a recording, discard or submit an answer and set its `availability`~~ | Built since: `lib/english-unit/client/recorder.ts` (WAV in the browser), the actions in `usecases/student-sessions.ts`, the decision table `sessions/availability.ts`; tests in `sessions.test.ts` |
+| ~~Feedback: the writer, the check of what it returns, the hook~~ | Built since, except the writer: `feedback.ts` (the rules a draft must keep) and the hook after an evaluation; tests in `feedback.test.ts`. No writer is connected (`feedback: null`), so no feedback is written in any build |
 | ~~The teacher's review use case, which would score her grades with the engine and write the review~~ | Built since: `review/decide.ts` and `teacher.review_decide`. |
 | A calibration: anchors, raters, a bench for the English Unit | `CALIBRATION-PROTOCOL.md` |
 
 ## 15. Gaps found in the code
 
-Found while writing this document. None was changed.
+Found while writing this document on 2026-12-07, at commit 317c761. The
+state of each on 2026-12-08 (commit 57f71f1) follows it.
 
-1. **A simulation answer can get a number from one evaluation.** The mode
-   policy says a second evaluation `always` runs in exam mode. When no
-   second evaluator is configured, or it throws, the pipeline adds
-   `second_evaluation_unavailable` and scores from the first evaluation
-   alone. `buildSessionResult` does not read flags, so that score can count
-   towards a full simulation total. Observed (section 6); no test covers
-   it. To decide: whether such an answer should wait for a person.
-2. **A forced re-run is undone by the next ordinary call.** Reuse returns
-   the first evaluation of the response that has the same input hash, and
-   points the response back at it. After a forced re-run with unchanged
-   input there are two rows with that hash, so the next call without
-   `force` puts run 1 back in force. Observed: run 1, forced run 2, an
-   ordinary call, and the response's current evaluation is run 1 again. A
-   review made on run 2 would then be ignored, because it refers to an
-   evaluation that is no longer current.
-3. **An outcome caused by a failing service is stored and reused.** An
-   evaluation that ended in `transcription_unavailable`,
-   `assessment_unavailable` or `recording_not_loaded` has the same input
-   hash as a healthy one. After the service is back, an ordinary call
-   returns the stored failure, and only a forced call evaluates again.
-   Then item 2 applies. Observed: outage (run 1, `needs_review`), forced
-   run 2 (`scored`, 81.2), ordinary call, and the response is
-   `needs_review` again.
-4. **Identifiers reach the provider interfaces.** `transcribe` and
-   `assessDelivery` are handed each file's storage path, and
-   `EU_PATHS.recording` builds it from the student's id, the session id and
-   the response id. `FeedbackProvider.write` is handed the whole evaluation
-   row, which has `student_id`. These are random ids, not names, and an
-   adapter has no need to send them on. E-04 checks the context of
-   `coverage` and `assessTranscript` only.
-5. **Two functions decide whether content was approved by a person, and
-   they differ.** `contentApprovalOf` (`usecases/evaluation.ts`, used by the
-   tests) accepts a Part C set whose clip is approved, or that has no clip
-   at all. `contentApproval` (`views/shared.ts`, used by
-   `loadSessionResult`) also requires the clip to exist, to be published
-   and to be playable under its rights. The answer decides whether a
-   simulation result is "full".
+1. **A simulation answer could get a number from one evaluation.** When no
+   second evaluator was configured, or it threw, the pipeline added
+   `second_evaluation_unavailable` and scored from the first evaluation
+   alone, and that score could count towards a full simulation total.
+   **Fixed:** with no second evaluation a teacher decides. Test:
+   `sessions.test.ts` "a simulation is never scored on one evaluator's word".
+2. **A forced re-run was undone by the next ordinary call.** Reuse returned
+   the first evaluation with the same input hash, so after a forced re-run
+   the next ordinary call put run 1 back in force. **Fixed:** reuse takes the
+   latest run with that hash (`usecases/evaluation.ts`). Test:
+   `teacher.test.ts` "a teacher's decision stands through every ordinary
+   run" (the re-run stays in force and is reused, not run again).
+3. **An outcome caused by a failing service was stored and reused.**
+   **Fixed:** a run that only says a service failed is not reused; it is
+   asked again a few times before the answer waits for a teacher
+   (`evaluationRetryable`). Test: `sessions.test.ts` "a transcription
+   service that fails is asked again".
+4. **Identifiers reach the provider interfaces.** **Partly fixed.** The
+   feedback writer now gets only the evaluation's findings, never a row with
+   `student_id` (`FeedbackEvidence` in `services.ts`; test `feedback.test.ts`
+   "feedback is written once, from findings that never say whose answer it
+   was"). `transcribe` and `assessDelivery` still get each file with its
+   storage path, which `EU_PATHS.recording` builds from the student's,
+   session's and response's ids. These are random ids, not names, and an
+   adapter has no need to send them on; the adapter that is written first
+   should not.
+5. **Two functions decided whether content was approved by a person, and
+   they differed.** **Fixed:** one function, `contentApproval`
+   (`views/shared.ts`), used by the results and by a teacher's decision
+   (`review/decide.ts`).

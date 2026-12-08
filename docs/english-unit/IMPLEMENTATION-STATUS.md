@@ -1,0 +1,200 @@
+# English Unit: implementation status
+
+| | |
+| --- | --- |
+| Status | The state of the unit on 2026-12-08, at commit 57f71f1 plus the documentation commit that adds this file. **Nothing of the unit is deployed**: its commits are on the local `test` branch and have not been pushed, the migration is not applied, and the `eu` edge function is not deployed. |
+| Verified against | The code, the test runs and the hand checks named in each section, and the other documents of this folder (section 9) |
+| Code described | Everything the unit adds: `supabase/functions/_shared/english-unit/`, `supabase/functions/eu/`, `supabase/migrations/20261207000001_english_unit.sql`, `app/[locale]/englishunit/`, `app/api/eu-dev/`, `components/english-unit/`, `lib/english-unit/`, `lib/i18n/messages/english-unit/`, `public/english-unit/`, `tests/english-unit/` |
+| Open items | Sections 3 to 7 |
+
+## 1. What a visitor sees
+
+**Today, nothing:** the unit is on no deployment.
+
+**A production build of this code** (`next build`), deployed as it is,
+would serve every route under `/englishunit`. With no unit backend (the
+default, and also with Supabase configured but no `eu` function), every
+page that needs data shows the unit's "not connected" state (in English:
+"The unit is not connected in this environment yet", then "The screens are
+ready, but the unit's server has not been switched on here. Nothing was
+saved and nothing was lost."). Nothing is faked, and no demo data is
+served: the development pages and the development API answer 404 outside
+`next dev`, and the development world's code is not in a production build
+(a clean build of the content of db6e32a was searched for the world's
+marker string, which was absent).
+
+**Once the migration is applied and the `eu` function deployed**, with no
+AI provider connected, a visitor gets a working unit with these limits: the
+device's own voice reads the questions; answers are recorded, measured by
+code (length, loudness, clipping and where there is speech) and wait for a
+teacher's assessment; there is no written feedback; the bank is empty until
+an administrator installs the built-in sets, after which Part A and Part B
+can be practised with them (AI drafts nobody has reviewed); Part C and
+simulations stay closed until people review and publish content
+(`QUESTION-BANK.md`, section 3); a project is described by hand.
+
+## 2. Built
+
+Each line is built and covered by automated tests (`ACCEPTANCE-TESTS.md`);
+the screens were also checked by hand in a desktop browser.
+
+| Area | What | Main commits |
+| --- | --- | --- |
+| Scoring | The rubric registry for four and five points, the deterministic exam arithmetic, deductions and zero conditions, following S1 (`SCORING-RULES.md`, where twelve product decisions await confirmation) | 90b49db |
+| Evaluation pipeline | Evidence located by code, a second evaluation for simulations, no averaging, proposed zeros, versioned and hashed runs; a teacher-assessed path without AI | 90b49db, 317c761 |
+| Sessions | Learning, practice and the full simulation; the exam's clock with extra time; help recorded per answer; deleting an answer and recording again; resuming | 278752a, 19624a3 |
+| The question bank | 61 Part A and 14 Part B sets, 3 Part C clips with 6 sets, all AI drafts; install, publish, review, versions | 19624a3, 9021a20, 042b3cd, cd209a3 |
+| Student area | Home, practice pages, the room, results, simulation, project, progress, settings, the guardian's page | 1213be1, ceda21a, 1ff5bca, b795c49, 33aebec, db6e32a |
+| Project | Facts kept only with a passage that proves them, her own words apart; the details she gives by hand | 95ca8dd, 33aebec |
+| Recording and playback | The WAV recorder, signed uploads, a teacher's listening behind the audit log; the clip on YouTube's own player, with its captions | 1213be1, 5a2b85d, a740ac8, 9a78ba1 |
+| Teacher area | Classes and join codes, the school's consent, the review queue and the answer page, decisions with their history, a student's and a session's page, accommodations, the school's own assessment, a printable Hebrew report | e1d404e, 4ca94d3, 96bdffb, 5a2b85d, 6fbe84b, dbf26d0 |
+| Content area | The library, a clip's and a set's page, playing, publishing and approving, editing with versions, a new clip from its YouTube address | 042b3cd, 614ec78, cd209a3 |
+| Learning profile | Evidence from assessed answers, levels named only after enough sessions, the next goal | 8921122 |
+| Consent and privacy | The notice (version 2026.12.2), AI consent by a guardian or the school, the guardian link, deletion, the audit log | 317c761, 819a4a9, b795c49 |
+| Database | 19 tables, the purge function and two private buckets, tested on Postgres | 3551e77 |
+| The server door | The `eu` edge function: token check, roles, scopes, service role | ba36344 |
+| Aria's presence | The neural mind in the room and on the home, with its six states | 1213be1, fa15799 |
+
+## 3. Built, but no provider connected
+
+In `supabase/functions/eu/index.ts` every AI service is null. The contracts,
+the checks around them and their tests exist; the services do not.
+
+| Service | Contract built in | What is missing | What the user meets meanwhile |
+| --- | --- | --- | --- |
+| Live voice (Aria speaks and listens) | dadf3c8, a6e1a4c | A provider adapter, and the client in the room (section 4) | The device's voice reads fixed lines; help is written |
+| Transcription and assessment | 90b49db, 317c761 | Adapters for speech and the assessor, and their prompts | Answers measured by code; a teacher assesses |
+| Written feedback | 8cb0939 | A feedback writer (what it writes is already checked by code before she sees it) | No written feedback |
+| Project reading | 95ca8dd | A reading provider (planned to wrap the main product's document loader) | Upload is closed; she describes her project by hand |
+| Clip analysis | 6c7c2ca | A model and its prompt; a button on the clip page | A clip an editor adds is analysed by a person; the three built-in analyses were drafted with AI help and wait for a person's check against the video |
+
+## 4. Not built
+
+- The live voice client in the room: no screen asks for a voice grant.
+- The screen for a first meeting with Aria (the engine has the `intro`
+  session kind; the home offers a first practice instead), and the first
+  pedagogical snapshot it was meant to give.
+- The builder of the room notes Aria would receive during a live session.
+- A report on a whole class (the report is per student).
+- A screen for the audit log, and any export for research.
+- The calibration bench and a place to keep calibration reports
+  (`CALIBRATION-PROTOCOL.md`, section 12).
+
+## 5. Not deployed
+
+Each step needs the owner's explicit approval, because the only Supabase
+project is the production one (`DATABASE-CONTRACTS.md`, section 8):
+
+1. A read-only check that no Supabase integration applies migrations on
+   push.
+2. Pushing the `test` branch (it also carries platform work that is not the
+   unit's).
+3. Applying the migration.
+4. Deploying the `eu` function.
+5. The legal review and the provider agreements (`PRIVACY-AND-SECURITY.md`,
+   section 13), before any real student uses it.
+
+## 6. Never verified
+
+- Any real speech, assessment, feedback, voice or analysis model.
+- The voice targets (`VOICE-PERFORMANCE.md`): nothing is measured.
+- Speed on a production build; every timing so far was on the development
+  server.
+- A real phone or tablet; a screen reader; an accessibility audit.
+- Recording while a clip is on screen; the YouTube player's behaviour on
+  phones; how long the undocumented way of hiding captions keeps working.
+- The Postgres driver against a real server, and concurrent use.
+- A real print of the teacher's report (only print styles at A4 width).
+- Any calibration, pilot or human rating (`PILOT-AND-VALIDATION.md`).
+
+## 7. Decisions waiting for the owner
+
+1. Learning can expose what a full answer to an approved set includes, and
+   a simulation may use the same sets: leave them out of her simulations,
+   or accept it (`PRIVACY-AND-SECURITY.md`, section 7).
+2. Project upload opens only when a reading provider is connected. The
+   alternative is to store documents now and read them later.
+3. Whether a school's AI consent ends when the student leaves its class.
+4. Whether printing a teacher's report is logged (cheap only before the
+   migration is applied).
+5. Whether "delete everything" may remove teachers' decisions, school
+   assessments and consent records (a legal question).
+6. Before connecting a clip analysis model: whether "may be played" also
+   means "may be shown to a model", which holds for an embedded YouTube clip
+   only if the model fetches the address itself.
+7. The approved-first rule of simulations: with only the minimum of approved
+   sets, every simulation at a level has the same Part A and Part B form.
+8. The product thresholds listed in `SCORING-RULES.md` and
+   `CALIBRATION-PROTOCOL.md`, section 6, which need confirmation.
+
+## 8. Gates and running it locally
+
+At commit 57f71f1 (2026-12-08):
+
+- `cd tests && npm run test:english-unit`: 429 tests, all passing, 168 of
+  them the engine suites run again on Postgres with the real migration
+  chain.
+- `cd tests && npm run check:english-unit` (the engine on its own, then with
+  the tests): no errors.
+- The app's type check and lint of the unit's folders: no errors at
+  fa15799; the commits after it change tests and documents only, apart
+  from one comment.
+- `npm run check` and `npm run build` fail in the working folder these
+  commits were made in, because its `tsconfig.json` (changed by local
+  development servers, and not part of these commits) includes generated
+  types of other build folders. Run on a clean checkout of db6e32a, both
+  passed.
+
+The final results of the whole test package and of a clean build are in the
+release report.
+
+Locally, without Supabase: run the development server with
+`EU_DEV_GATEWAY=memory`, for example
+`EU_DEV_GATEWAY=memory npm run dev -- --port 3310`, and open
+`/he/englishunit`. A development bar switches between test people: four
+students (one on her first visit), two teachers (one with no school yet),
+a content editor, an administrator, and signed out. The world lives in
+memory and can be reset, empty or with a seed (`review`: answers waiting
+for the teacher and a finished simulation; `project`: a script that reads
+plain-text project documents). None of it is served by a production build.
+
+## 9. The documents
+
+The 27 documents the specification asks for, and two more. A commit named
+in a row is the last one that changed that document; "new" means it is
+added by the documentation commit of 2026-12-08.
+
+| Document | Status |
+| --- | --- |
+| `PRODUCT-VISION.md` | Statement of intent; a table of how far the build is from it |
+| `OFFICIAL-SOURCES.md` | Verified against each official file on 2026-12-07 |
+| `SOURCE-TRACEABILITY.md` | Official rules verified page by page; product decisions listed, not confirmed by any authority |
+| `COBE-SPECIFICATION.md` | Checked against its pages on 2026-12-07; section 10 updated on 2026-12-08 (deleting an answer is built) |
+| `RUBRICS-B1-B2.md` | Partly verified: weights, bands and descriptors agree with S1; open items |
+| `SCORING-RULES.md` | Partly verified: every official line agrees with S1; twelve product decisions await confirmation |
+| `SCORING-EXAMPLES.md` | Printed by the engine at 317c761; the two full examples reproduce the Ministry's calculator |
+| `CALIBRATION-PROTOCOL.md` | A protocol; nothing carried out (its state section is of 2026-12-07) |
+| `EVALUATION-ARCHITECTURE.md` | Describes the pipeline as built on 2026-12-07; sections 14 (not built yet) and 15 (gaps: four fixed, one partly) updated on 2026-12-08 |
+| `ARIA-MASTER-PROMPT.md` | Written with its code (last at 819a4a9); describes instructions no live provider has used yet |
+| `ARIA-LEARNING-MODE.md` | Written with its code (last at a6e1a4c) |
+| `ARIA-PRACTICE-MODE.md` | Written with its code (last at dadf3c8) |
+| `ARIA-EXAM-MODE.md` | Written with its code (last at 9a78ba1) |
+| `QUESTION-TAXONOMY.md` | A product design, implemented and tested; no teacher or inspector has reviewed it |
+| `QUESTION-BANK.md` | New; every number printed by `tests/english-unit/bank-report.ts` |
+| `PROJECT-INTELLIGENCE.md` | Written with its code (last at 819a4a9); no reading provider exists |
+| `AUDIO-VISUAL-CONTRACTS.md` | New; partly built (no live voice) |
+| `STUDENT-DASHBOARD.md` | New; built and checked by hand on the development world |
+| `TEACHER-DASHBOARD.md` | Written with its code (last at 819a4a9) |
+| `DESIGN-SYSTEM.md` | New; three contrast pairs to fix before release |
+| `NEURAL-INTERFACE.md` | New; built for the room's real states |
+| `VOICE-PERFORMANCE.md` | Targets and measures; nothing measured |
+| `DATABASE-CONTRACTS.md` | New; tested on Postgres, not applied |
+| `PRIVACY-AND-SECURITY.md` | New; no legal review |
+| `ACCEPTANCE-TESTS.md` | New; no test covers a real model, the live voice, or a browser end to end |
+| `PILOT-AND-VALIDATION.md` | New; a plan, nothing carried out |
+| `IMPLEMENTATION-STATUS.md` | This file |
+| `VIDEO-LIBRARY.md` (extra) | The clips and their review; written with its code (last at 6c7c2ca) |
+| `RESEARCH-2026-12-07.md` (extra) | A research agent's report on the official sources, saved as it was produced (last at 19624a3); `OFFICIAL-SOURCES.md` is the checked list |
+
+No document that states exam rules is marked verified as a whole while any
+of its rules is unconfirmed.
