@@ -128,7 +128,7 @@ What a reading ends as, whichever voice read:
 "Speaking" is reported only between the engine's own start and end events,
 or while a clip actually plays (`NEURAL-INTERFACE.md`). Tests:
 `aria-state.test.ts`, the five reading-voice tests (on a faked engine), the
-eight reading tests in `live-voice-core.test.ts` (on a faked audio element
+nine reading tests in `live-voice-core.test.ts` (on a faked audio element
 and device: the natural voice, which voice reads in each mode, lines read
 alone by their place, the 4-second wait, the equipment check), in
 `voice-live.test.ts` the provider's request, its failures and

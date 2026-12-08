@@ -379,14 +379,16 @@ WCAG 2.2 AA (`DESIGN-SYSTEM.md`).
 ## 10. The audit log
 
 `eu_audit_log` is append-only: the server's own role cannot update, delete
-or truncate it. It records who did what and when, never content. Its 23
+or truncate it. It records who did what and when, never content. Its 24
 actions: `recording.access`, `review.decide`, `review.request`,
 `evaluation.rerun`, `school_assessment.create`, `class.create`,
 `class.update`, `class.code_reset`, `class.member_add`,
 `class.member_remove`, `accommodation.set`, `consent.record`,
 `consent.withdraw`, `data.delete`, `project.delete`, `voice.grant`,
-`content.install`, `content.save`, `content.review`, `content.publish`,
-`content.disable`, `content.playback`, `content.analyze`.
+`voice.record` (lines of a simulation were recorded, and how many; never
+their words), `content.install`, `content.save`, `content.review`,
+`content.publish`, `content.disable`, `content.playback`,
+`content.analyze`.
 
 Grade changes are also kept in full in `eu_reviews`, which the teacher's
 answer page shows as a history. No screen shows the audit log itself.
