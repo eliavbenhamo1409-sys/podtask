@@ -125,7 +125,9 @@
       },
       "project": {
         "has": "The questions will be about your project: {title}.",
-        "none": "You have not told us about your project yet, and that is fine: the questions are general and fit any project."
+        "none": "You have not told us about your project yet, and that is fine: the questions are general and fit any project.",
+        "link": "Tell us about your project",
+        "edit": "Update your project"
       },
       "facts": {
         "title": "What this part is in the exam",
@@ -426,6 +428,131 @@
           "action": "Home"
         },
         "failed": "The deletion did not finish. Please try again."
+      }
+    },
+    "project": {
+      "back": "Home",
+      "title": "My project",
+      "lead": "In Part B you present your project and answer questions about it. Here you can describe it in your own words. It is optional, and the aim is to help ask you good questions, not to check whether you memorised it.",
+      "ready": {
+        "yes": "There is enough here to practise Part B on your project.",
+        "no": "To practise on your project, write its name or topic and at least one more detail. You can practise Part B without this too.",
+        "practise": "Practise Part B"
+      },
+      "words": {
+        "title": "In your words",
+        "hint": "Every field is optional. You can write in Hebrew or in English.",
+        "name": "Project name",
+        "fields": {
+          "topic": "Topic",
+          "why_chosen": "Why you chose this topic",
+          "research_question": "Research question",
+          "goals": "Goals",
+          "key_information": "Key information and examples",
+          "conclusions": "Conclusions",
+          "sources": "Sources",
+          "process": "How you worked on it",
+          "challenges": "Challenges and insights"
+        },
+        "save": "Save",
+        "saved": "Saved.",
+        "nothing": "There is nothing to save yet.",
+        "unsaved": "You have changes that are not saved yet.",
+        "failed": "We could not save. Try again in a moment."
+      },
+      "document": {
+        "title": "Your project document",
+        "reason": {
+          "analysis_not_configured": "Automatic reading of documents is not connected here yet, so there is no document upload.",
+          "no_ai_consent": "A document is read by an AI service, so you can upload one only if a parent or your school has approved the use of AI, and only once reading is connected.",
+          "notice_not_read": "Before you upload a document, read the privacy notice."
+        },
+        "enough": "What you write in your own words is enough.",
+        "idle": "Your document is saved, but it is not being read now.",
+        "openNotice": "Read the privacy notice",
+        "noticeRead": "You have read the privacy notice.",
+        "toSettings": "Privacy settings",
+        "current": "Document:",
+        "types": "PDF, Word or a text file, up to {mb} MB.",
+        "choose": "Choose a file",
+        "replace": "Replace the document",
+        "uploading": "Uploading the document…",
+        "uploaded": "The document was uploaded.",
+        "notRead": "The document has not been read yet.",
+        "stale": "The last reading of the document did not finish. You can try again.",
+        "analyze": "Read the document",
+        "analyzing": "Reading the document. This can take a few moments.",
+        "running": "The document is being read now.",
+        "check": "Check again",
+        "read": "The document was read. {count, plural, one {We found one detail in it} other {We found # details in it}}.",
+        "readNone": "The document was read, but we found no details in it that we can show you the source of.",
+        "readDone": "The document was read.",
+        "flagged": "We did not use what this document says, because part of its text reads like instructions to a computer system. This says nothing about you. You can upload another document, and what you wrote in your own words stays.",
+        "unreadable": "We could not read any text from the file, perhaps because it is scanned. You can upload another file, and what you wrote in your own words stays.",
+        "error": "Reading the document did not work. You can try again.",
+        "again": "To read a document again, upload a new one.",
+        "replaceTitle": "Replace the document?",
+        "replaceBody": "The current document will be replaced by the file you chose, and what we found in it will be removed. What you wrote in your own words and your corrections stay.",
+        "replaceFile": "The file you chose:",
+        "replaceConfirm": "Replace",
+        "retry": "Try again",
+        "problem": {
+          "type": "You can upload only a PDF, a Word file (docx) or a text file.",
+          "empty": "The file is empty.",
+          "too_large": "The file is larger than {mb} MB.",
+          "network": "The document did not arrive, probably because of the connection. Try again.",
+          "refused": "The document was not accepted. Try again, or try another file.",
+          "changed": "Your project changed in the meantime, and the page was updated. Try again.",
+          "failed": "Something went wrong. Try again in a moment."
+        }
+      },
+      "facts": {
+        "title": "What we found in the document",
+        "hint": "Next to each detail is the passage of the document it rests on. If we understood something wrongly, correct it: your correction takes the detail's place.",
+        "fields": {
+          "topic": "Topic",
+          "why_chosen": "Why this topic",
+          "research_question": "Research question",
+          "goals": "Goals",
+          "key_information": "Key information",
+          "conclusions": "Conclusions",
+          "sources": "Sources",
+          "process": "Process",
+          "challenges": "Challenges",
+          "example": "Example",
+          "insight": "Insight",
+          "general": "General"
+        },
+        "from": "From the document:",
+        "yours": "Your correction:",
+        "correct": "Correct this",
+        "change": "Change your correction",
+        "label": "What is right?",
+        "save": "Save the correction",
+        "cancel": "Cancel",
+        "saved": "The correction was saved.",
+        "short": "Write your correction.",
+        "other": "Your other corrections",
+        "mine": "Your corrections",
+        "add": "Add a correction",
+        "addLabel": "What else did we get wrong?",
+        "problem": {
+          "fact_not_found": "This detail no longer exists, because the document changed. The page was updated.",
+          "too_many_corrections": "You have reached the most corrections there can be ({max}).",
+          "changed": "Your project changed in the meantime, and the page was updated. Try again.",
+          "failed": "We could not save the correction. Try again."
+        }
+      },
+      "privacy": {
+        "title": "Who sees your project",
+        "who": "Only you. Your teacher does not see your project or its document.",
+        "ai": "If a parent or your school has approved the use of AI, Aria uses these details to ask about your project and to understand your answers. Without that approval they are not sent to any AI service.",
+        "delete": "Delete the project",
+        "deleteTitle": "Delete your project?",
+        "deleteBody": "The name, what you wrote, the document, what we found in it and your corrections will be deleted, and they cannot be restored. Your practices and the feedback you already got stay.",
+        "deleteConfirm": "Delete",
+        "deleted": "Your project was deleted.",
+        "failed": "We could not delete it. Try again in a moment."
       }
     }
   }

@@ -28,54 +28,13 @@
 import { storable } from "../api/validate.ts";
 import { EU_PATHS } from "../services.ts";
 import type { EuProjectRow, ProjectCorrection, ProjectDetails, ProjectFact } from "../tables.ts";
+import { PROJECT_DETAIL_FIELDS, PROJECT_DOCUMENT_MIMES, PROJECT_DOCUMENT_TYPES, PROJECT_FACT_FIELDS, PROJECT_RULES, type ProjectDocumentType } from "./rules.ts";
 
-/** Product limits. They are ours, not the Ministry's. */
-export const PROJECT_RULES = {
-  titleMaxChars: 200,
-  detailMaxChars: 2000,
-  /** Facts kept from one analysis. */
-  maxFacts: 40,
-  statementMaxChars: 400,
-  /** An excerpt shorter than this matches too easily to prove anything. */
-  quoteMinChars: 12,
-  quoteMaxChars: 400,
-  /** What is sent to the analysis: the beginning of a longer document. */
-  maxTextChars: 120_000,
-  /** Less text than this is a scan or an empty file: nothing to analyse. */
-  minTextChars: 200,
-  correctionMaxChars: 1000,
-  maxCorrections: 50,
-  /** An analysis still "pending" this long after it started died on the way, and may be started again. */
-  analysisStaleMs: 5 * 60_000,
-  /** Signal names an analysis model may report, at most. */
-  maxReportedSignals: 10,
-} as const;
-
-export const PROJECT_DETAIL_FIELDS = [
-  "topic",
-  "why_chosen",
-  "research_question",
-  "goals",
-  "key_information",
-  "conclusions",
-  "sources",
-  "process",
-  "challenges",
-] as const satisfies ReadonlyArray<keyof ProjectDetails>;
-
-export const PROJECT_FACT_FIELDS = [...PROJECT_DETAIL_FIELDS, "example", "insight"] as const satisfies ReadonlyArray<ProjectFact["field"]>;
-export const PROJECT_CORRECTION_FIELDS = [...PROJECT_FACT_FIELDS, "general"] as const satisfies ReadonlyArray<ProjectCorrection["field"]>;
+// The plain rules live in an import-free module that the project screen shares; the engine reads them from here.
+export { PROJECT_CORRECTION_FIELDS, PROJECT_DETAIL_FIELDS, PROJECT_DOCUMENT_MIMES, PROJECT_DOCUMENT_TYPES, PROJECT_FACT_FIELDS, PROJECT_RULES } from "./rules.ts";
+export type { ProjectDocumentType } from "./rules.ts";
 
 /* ------------------------------ her document's file ------------------------------ */
-
-/** The documents a student may upload, by type, and the extension of their storage path. */
-export const PROJECT_DOCUMENT_TYPES = {
-  "application/pdf": "pdf",
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx",
-  "text/plain": "txt",
-} as const;
-export type ProjectDocumentType = keyof typeof PROJECT_DOCUMENT_TYPES;
-export const PROJECT_DOCUMENT_MIMES = Object.keys(PROJECT_DOCUMENT_TYPES) as ProjectDocumentType[];
 
 /**
  * A document sits in one of two slots. Uploads overwrite, so a new upload

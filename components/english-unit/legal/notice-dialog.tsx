@@ -54,7 +54,7 @@ export function NoticeDialog({
   const shell = useTranslations("euShell");
   const introId = useId();
   const ack = useEuAction("student.notice_ack", {
-    invalidates: ["student.home", "student.practice_view", "student.simulation_view", "student.settings_view"],
+    invalidates: ["student.home", "student.practice_view", "student.simulation_view", "student.settings_view", "student.project_view"],
   });
 
   async function confirm() {

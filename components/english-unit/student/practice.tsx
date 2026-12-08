@@ -147,7 +147,14 @@ function Practice({ view }: { view: PracticeView }) {
                 />
               ) : null}
 
-              {part === "B" ? <p className={styles.modeHint}>{view.project.exists && view.project.title ? t("project.has", { title: view.project.title }) : t("project.none")}</p> : null}
+              {part === "B" ? (
+                <p className={styles.modeHint}>
+                  {view.project.exists && view.project.title ? t("project.has", { title: view.project.title }) : t("project.none")}{" "}
+                  <Link href={euRoutes.project()} className={styles.inlineLink}>
+                    {view.project.exists ? t("project.edit") : t("project.link")}
+                  </Link>
+                </p>
+              ) : null}
 
               {view.goal ? (
                 <p className={styles.modeHint}>

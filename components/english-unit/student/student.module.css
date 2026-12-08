@@ -201,6 +201,13 @@
   color: var(--eu-muted);
   font-size: 14px;
 }
+/* A link inside a sentence: underlined, and as large as the words around it. */
+.inlineLink {
+  color: var(--eu-teal-hover);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .startRow {
   display: flex;
   flex-wrap: wrap;
@@ -626,6 +633,115 @@
   padding-block: clamp(32px, 8vw, 80px);
 }
 
+
+/* ------------------------------ her project ------------------------------ */
+.readyRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  padding: 14px 18px;
+  border: 1px solid var(--eu-line);
+  border-radius: var(--eu-radius-md);
+  background: var(--eu-white);
+}
+.readyRow .stateLine {
+  flex: 1 1 320px;
+}
+.projectGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+}
+.detailFields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 14px;
+}
+.detailWide {
+  grid-column: 1 / -1;
+}
+/* Two lines to start with; she can drag it taller. */
+.detailFields textarea.detailInput {
+  min-block-size: 76px;
+}
+.docName {
+  overflow-wrap: anywhere;
+  color: var(--eu-ink-2);
+  font-size: 15px;
+}
+.docState:empty {
+  display: none;
+}
+.fixForm {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border-radius: var(--eu-radius-md);
+  background: var(--eu-bg);
+}
+.findings {
+  display: grid;
+  gap: 12px;
+}
+.finding {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px solid var(--eu-line);
+  border-radius: var(--eu-radius-md);
+}
+.findingField {
+  color: var(--eu-muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+.findingText {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.passage {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding-inline-start: 12px;
+  border-inline-start: 3px solid var(--eu-line-strong);
+}
+.passageLabel {
+  color: var(--eu-muted);
+  font-size: 13px;
+}
+.passageText {
+  margin: 0;
+  color: var(--eu-ink-2);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+/* Her own words, set apart from what the document says. */
+.yours {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: var(--eu-radius-md);
+  background: var(--eu-teal-wash);
+}
+.yoursLabel {
+  color: var(--eu-teal-hover);
+  font-size: 13px;
+  font-weight: 700;
+}
+.yoursText {
+  color: var(--eu-navy);
+  overflow-wrap: anywhere;
+}
+.subTitle {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+}
+
 @media (max-width: 860px) {
   .parts {
     grid-template-columns: minmax(0, 1fr);
@@ -634,6 +750,9 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .settings {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .projectGrid {
     grid-template-columns: minmax(0, 1fr);
   }
 }
@@ -648,6 +767,9 @@
     justify-self: start;
   }
   .nextStep {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .detailFields {
     grid-template-columns: minmax(0, 1fr);
   }
 }

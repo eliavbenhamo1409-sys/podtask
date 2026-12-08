@@ -278,7 +278,7 @@ export const STUDENT_PROJECT_ACTIONS: RegisteredAction[] = [
       return {
         fact_id: v.nullable(o.fact_id, (x) => v.text(x, "fact_id", { min: 1, max: 20 })),
         field: v.oneOf(o.field, "field", PROJECT_CORRECTION_FIELDS),
-        correction: v.text(o.correction, "correction", { min: 2, max: PROJECT_RULES.correctionMaxChars }),
+        correction: v.text(o.correction, "correction", { min: PROJECT_RULES.correctionMinChars, max: PROJECT_RULES.correctionMaxChars }),
       };
     },
     scope: (ctx) => ownStudent(ctx),

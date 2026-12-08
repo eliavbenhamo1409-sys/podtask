@@ -122,3 +122,43 @@ export function ResultsSkeleton() {
     </div>
   );
 }
+
+export function ProjectSkeleton() {
+  return (
+    <div className={styles.page} aria-busy>
+      <div className={styles.pageHead}>
+        <Skeleton width={90} height={20} />
+        <Skeleton width="30%" height={40} />
+        <Skeleton width="64%" height={22} />
+      </div>
+      <Skeleton width="100%" height={72} radius={14} />
+      <div className={styles.projectGrid}>
+        <Card className={styles.panel}>
+          <Skeleton width="30%" height={22} />
+          <div className={styles.detailFields}>
+            <div className={styles.detailWide}>
+              <Skeleton width="100%" height={72} radius={14} />
+            </div>
+            {[0, 1, 2, 3, 4, 5, 6, 7, 8].map((index) => (
+              <Skeleton key={index} width="100%" height={104} radius={14} />
+            ))}
+          </div>
+          <Skeleton width={120} height={48} radius={14} />
+        </Card>
+        <div className={styles.settingsCol}>
+          <Card className={styles.panel}>
+            <Skeleton width="44%" height={22} />
+            <Skeleton width="92%" height={16} />
+            <Skeleton width="70%" height={16} />
+          </Card>
+          <Card className={styles.panel}>
+            <Skeleton width="40%" height={22} />
+            <Skeleton width="88%" height={16} />
+            <Skeleton width="92%" height={16} />
+            <Skeleton width={150} height={48} radius={14} />
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}

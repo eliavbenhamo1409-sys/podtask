@@ -24,6 +24,7 @@ type WhoAmI = Promise<EuPrefetched<"account.whoami">>;
 /** The tabs of the student's area. A tab is listed only when its page exists. */
 const TABS: ReadonlyArray<{ key: "overview" | "simulation" | "project" | "progress"; href: string; exact: boolean }> = [
   { key: "overview", href: euRoutes.home(), exact: true },
+  { key: "project", href: euRoutes.project(), exact: false },
   { key: "simulation", href: euRoutes.simulation(), exact: false },
 ];
 

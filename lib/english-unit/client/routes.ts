@@ -15,6 +15,8 @@ export const euRoutes = {
   simulation: () => `${EU_BASE}/simulation`,
   session: (id: string) => `${EU_BASE}/session/${id}`,
   results: (id: string) => `${EU_BASE}/results/${id}`,
+  /** Her project for Part B: what she writes about it, and its document when one can be read. */
+  project: () => `${EU_BASE}/project`,
   settings: () => `${EU_BASE}/settings`,
   /**
    * The page a guardian opens from the link a student passes on. The link's

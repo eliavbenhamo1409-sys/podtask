@@ -13,7 +13,7 @@ import "server-only";
  */
 import { call, dispatch, errorBody } from "@/supabase/functions/_shared/english-unit/api/registry.ts";
 import { EU_HOOKS, EU_REGISTRY } from "@/supabase/functions/_shared/english-unit/api/actions.ts";
-import type { EuActionName, EuInput, EuOutput, SessionView } from "@/supabase/functions/_shared/english-unit/index.ts";
+import type { EuActionName, EuInput, EuOutput, ProjectAnalysisProvider, SessionView } from "@/supabase/functions/_shared/english-unit/index.ts";
 import { CONSENT_NOTICE_VERSION } from "@/supabase/functions/_shared/english-unit/consent.ts";
 import { usableSets } from "@/supabase/functions/_shared/english-unit/content-select.ts";
 import { installBuiltinContent } from "@/supabase/functions/_shared/english-unit/content/install.ts";
@@ -82,6 +82,44 @@ const DEV_SCRIPT: AssessorScript = {
   },
   delivery: draft(74, "", { rationale: DEV_RATIONALE, audio_moments: [{ at: 6, note: "steady pace" }] }),
 };
+
+/* ------------------------------ reading project documents (opt-in) ------------------------------ */
+
+/** The fields the script gives its findings, in order. */
+const DEV_PROJECT_FIELDS = ["topic", "research_question", "process", "key_information", "conclusions", "challenges"] as const;
+
+/**
+ * With `seed=project`, a script reads project documents, so that the
+ * project screen's document states (upload, reading, findings, corrections,
+ * a flagged or an unreadable file) can be worked on. It reads a text file
+ * as UTF-8 (a PDF or Word file reads as no text, so "unreadable"), takes a
+ * first line without a full stop as the title, and proposes each of the
+ * first full sentences as a finding whose passage is the sentence itself.
+ * The engine's own checks still decide what is kept: a passage that is not
+ * in the text is dropped, and text aimed at a model flags the file.
+ *
+ * Never in the default world: there, as in every build, nothing reads
+ * documents, and the screen says so.
+ */
+function devProjectAnalysis(): ProjectAnalysisProvider {
+  return {
+    name: "dev-script",
+    version: "dev-script-1",
+    async extractText(bytes, mime) {
+      return mime === "text/plain" ? new TextDecoder().decode(bytes) : "";
+    },
+    async analyze(text) {
+      const lines = text.split(/\r?\n/).map((line) => line.trim()).filter((line) => line !== "");
+      const title = lines[0] && lines[0].length <= 120 && !/[.!?]$/.test(lines[0]) ? lines[0] : null;
+      const sentences = lines.flatMap((line) => line.split(/(?<=[.!?])\s+/)).filter((sentence) => /[.!?]$/.test(sentence) && sentence.length >= 20 && sentence.length <= 300);
+      return {
+        title,
+        facts: sentences.slice(0, DEV_PROJECT_FIELDS.length).map((sentence, index) => ({ field: DEV_PROJECT_FIELDS[index], statement: sentence, quote: sentence })),
+        injection_signals: [],
+      };
+    },
+  };
+}
 
 /* ------------------------------ answers to review (opt-in) ------------------------------ */
 
@@ -218,7 +256,7 @@ async function seedReview(world: TestWorld): Promise<void> {
   await seedSimulation(world);
 }
 
-async function build(seed: "review" | null = null): Promise<DevWorld> {
+async function build(seed: "review" | "project" | null = null): Promise<DevWorld> {
   const world = await makeWorld({
     store: { realClock: true },
     hooks: EU_HOOKS,
@@ -229,6 +267,7 @@ async function build(seed: "review" | null = null): Promise<DevWorld> {
         secondAssessor: scriptedAssessor(DEV_SCRIPT, "dev-script-2"),
         versions: { engine: "eu-engine-1", prompt: "dev-script", models: { assessor: "dev-script" } },
       },
+      ...(seed === "project" ? { projectAnalysis: devProjectAnalysis() } : {}),
     },
   });
   await installBuiltinContent(world.store);
@@ -329,10 +368,10 @@ export function handlePersonas(request: Request): Response {
   return json(200, { personas: DEV_PERSONAS.map(({ key, label }) => ({ key, label })), current });
 }
 
-/** A new, empty world; with `seed=review`, one with answers waiting for the teacher. */
+/** A new, empty world; with `seed=review`, one with answers waiting for the teacher; with `seed=project`, one where a script reads project documents. */
 export async function handleReset(seed: string | null): Promise<Response> {
   if (!devGateOpen()) return CLOSED();
-  slot.__euDevWorld = seed === "review" ? build("review") : undefined;
+  slot.__euDevWorld = seed === "review" || seed === "project" ? build(seed) : undefined;
   try {
     await slot.__euDevWorld;
   } catch (error) {
