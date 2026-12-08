@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Status | The state of the unit on 2026-12-08, at commit 57f71f1 plus the documentation commit that adds this file. **Nothing of the unit is deployed**: its commits are on the local `test` branch and have not been pushed, the migration is not applied, and the `eu` edge function is not deployed. |
+| Status | The state of the unit on 2026-12-08, at commit d7e2059 (the documentation commit that added this file). **Nothing of the unit is deployed**: its commits are on the local `test` branch and have not been pushed, the migration is not applied, and the `eu` edge function is not deployed. |
 | Verified against | The code, the test runs and the hand checks named in each section, and the other documents of this folder (section 9) |
 | Code described | Everything the unit adds: `supabase/functions/_shared/english-unit/`, `supabase/functions/eu/`, `supabase/migrations/20261207000001_english_unit.sql`, `app/[locale]/englishunit/`, `app/api/eu-dev/`, `components/english-unit/`, `lib/english-unit/`, `lib/i18n/messages/english-unit/`, `public/english-unit/`, `tests/english-unit/` |
 | Open items | Sections 3 to 7 |
@@ -20,8 +20,8 @@ ready, but the unit's server has not been switched on here. Nothing was
 saved and nothing was lost."). Nothing is faked, and no demo data is
 served: the development pages and the development API answer 404 outside
 `next dev`, and the development world's code is not in a production build
-(a clean build of the content of db6e32a was searched for the world's
-marker string, which was absent).
+(a clean build of d7e2059 was searched for the world's marker string,
+which was absent).
 
 **Once the migration is applied and the `eu` function deployed**, with no
 AI provider connected, a visitor gets a working unit with these limits: the
@@ -104,6 +104,9 @@ project is the production one (`DATABASE-CONTRACTS.md`, section 8):
 - Recording while a clip is on screen; the YouTube player's behaviour on
   phones; how long the undocumented way of hiding captions keeps working.
 - The Postgres driver against a real server, and concurrent use.
+- The `eu` function's entry file under Deno: never type-checked or run
+  (the unit's modules it imports are tested on Node; the two libraries it
+  loads by address, the Postgres driver and the Supabase client, are not).
 - A real print of the teacher's report (only print styles at A4 width).
 - Any calibration, pilot or human rating (`PILOT-AND-VALIDATION.md`).
 
@@ -129,24 +132,30 @@ project is the production one (`DATABASE-CONTRACTS.md`, section 8):
 
 ## 8. Gates and running it locally
 
-At commit 57f71f1 (2026-12-08):
+At commit d7e2059 (2026-12-08; the commit after it changes this document
+only):
 
-- `cd tests && npm run test:english-unit`: 429 tests, all passing, 168 of
-  them the engine suites run again on Postgres with the real migration
-  chain.
+- `cd tests && npm test` (the whole test package: grading, pedagogy,
+  grounding, the unit and SQL): 540 tests, all passing. The unit's own
+  suite (`npm run test:english-unit`) is 429 of them, all passing at
+  57f71f1, unchanged since; 168 of those run the engine's suites again on
+  Postgres with the real migration chain.
 - `cd tests && npm run check:english-unit` (the engine on its own, then with
   the tests): no errors.
-- The app's type check and lint of the unit's folders: no errors at
-  fa15799; the commits after it change tests and documents only, apart
-  from one comment.
+- The app's type check over `app/`, `components/` and `lib/`, and the
+  linter on the unit's folders under them: no errors. (The linter's
+  configuration leaves out `supabase/functions/` and `tests/`. The engine
+  check above covers `_shared/english-unit/` and the tests, but not the
+  function's own entry file, `supabase/functions/eu/index.ts`, which needs
+  Deno; it has not been type-checked or run, section 6.)
+- On a clean checkout of d7e2059: `npm run check` and `next build` both
+  passed, and the build output does not contain the development world's
+  marker string.
 - `npm run check` and `npm run build` fail in the working folder these
   commits were made in, because its `tsconfig.json` (changed by local
   development servers, and not part of these commits) includes generated
-  types of other build folders. Run on a clean checkout of db6e32a, both
-  passed.
-
-The final results of the whole test package and of a clean build are in the
-release report.
+  types of other build folders that point at routes which no longer exist.
+  These are not errors in the source.
 
 Locally, without Supabase: run the development server with
 `EU_DEV_GATEWAY=memory`, for example
