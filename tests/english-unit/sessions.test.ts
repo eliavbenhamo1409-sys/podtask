@@ -615,6 +615,27 @@ test("the exam clock is the server's: no early 'time is over', nothing recorded 
   assert.deepEqual(results.responses.map((r) => r.state), ["scored", "not_assessed", "zero", "zero"]);
 });
 
+test("in a simulation she may delete an answer and record it again: both files go, it stays her first attempt, and the clock keeps running", async () => {
+  const w = await makeWorld();
+  await addContent(w.store, "approved");
+  const { id, view } = await startSimulation(w, PEOPLE.noa);
+  const a = answerStep(view);
+  assert.equal(await record(w, PEOPLE.noa, a.response_id, 30), 1);
+  assert.equal(await record(w, PEOPLE.noa, a.response_id, 30), 2);
+  const before = await go(w, PEOPLE.noa, "student.session_view", { session_id: id });
+
+  w.store.advance(60 * 1000);
+  assert.deepEqual(await go(w, PEOPLE.noa, "student.answer_discard", { response_id: a.response_id }), { files: 0 });
+  assert.equal(w.services.recordings.objects.size, 0, "both files go");
+  const row = await w.store.get("eu_responses", a.response_id);
+  assert.deepEqual([row?.files.length, row?.attempt, row?.status], [0, 1, "open"]);
+  assert.equal(await record(w, PEOPLE.noa, a.response_id, 30), 1, "recorded again from the start");
+
+  const after = await go(w, PEOPLE.noa, "student.session_view", { session_id: id });
+  assert.equal(answerStep(after).response_id, a.response_id, "the same answer, not a new attempt");
+  assert.ok((after.clock.remaining_seconds ?? 0) <= (before.clock.remaining_seconds ?? 0) - 60, "the time kept running");
+});
+
 test("an exam that its browser never closed is interrupted: nothing unsubmitted becomes a zero", async () => {
   const w = await makeWorld(WITH_AI);
   await addContent(w.store, "approved");
