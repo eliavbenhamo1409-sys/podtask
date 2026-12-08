@@ -146,6 +146,57 @@ acted on it. Once a person played, published, reviewed or edited a row, it
 stays as she left it; the content area shows it as outdated and an editor
 decides.
 
+### Editing, versions and a new clip
+
+Everything the AI drafted can be changed by a person, part by part, on the
+page where it is read (`video-edit.tsx`, `set-edit.tsx`, with the shared
+fields in `edit-kit.tsx`). A clip has three parts: its details (title,
+channel, YouTube address, length, range, CEFR, levels, bank, official
+reference), its analysis (main idea, key facts, timed events, vocabulary,
+the two summaries) and its rights and source (with the transcript, kept
+only for a licensed clip). A set has four: what the student hears (lead-in,
+questions, keywords), the answer key (the elements of each question with
+their alternatives and clip times, the notes, the guidance), the help, and
+its settings (levels, skills, sensitive topic, bank). One part is open at a
+time; each says before the save what the save will do, and refuses a value
+in words, at the field.
+
+- **A draft** is changed in place. A save withdraws an approval (the row goes
+  back to review); any other review state (AI draft, in review, rejected)
+  stays as it is.
+  An analysis a person saved is marked as written by a person (`basis`
+  `human`), and what the earlier one could not establish is kept.
+- **A published or withdrawn row** is never changed. The save makes the next
+  version of it (same name, a new row, `content_version` + 1) as a draft in
+  review, and the page moves to it. A clip's new version comes with draft
+  copies of the sets it offers. Students keep the published version until
+  the new one is published; publishing a clip's new version takes the old
+  clip and its sets out. A set is corrected alone the same way: its new
+  version is published by itself while its clip is out, and replaces the set
+  in use.
+- **Only the newest version is edited.** The page of an older one says there
+  is a newer one and links to it, and has no edit buttons.
+- **A playback check** stays with a new version only while the address and
+  the range are unchanged (`PLAYBACK_FIELDS` in `content/versions.ts`).
+- **Two people on one part:** the save that comes second is refused
+  (`content_changed`), the form keeps what she wrote, the part behind it is
+  read again, and a second press saves what she changed over the newer row.
+  Only the fields she changed are sent, so a change the other person made to
+  another field stays.
+
+A new clip is added at `/englishunit/content/videos/new` (`video-new.tsx`):
+its YouTube watch address, title, channel, and the name it keeps in the
+system. Nothing is uploaded or downloaded. The server reads the player's
+video id from the address, refuses anything that is not a YouTube watch
+address (a Shorts page, an embed link, `http`, another site), and takes a
+`t=` in the address (`8`, `8s`, `1m5s`) as the start of the range of a new
+clip (`readYouTubeAddress` in `content/validate-video.ts`). The clip is saved
+as a draft in review, and its page lists, in words, all it still needs.
+
+A clip with no set 1 or no set 2 offers to add it: a draft named
+`c.<clip>.set-<n>`, at the clip's levels and bank, written in its panel on
+the clip's page.
+
 What a student's screen never gets: the analysis, the answer key, the notes,
 and the questions of a set she has not reached. The player gets the video id,
 the link, the title, the channel and the range, nothing more.
@@ -255,7 +306,11 @@ Each set:
   not met, or else the one she met longest ago; when only one clip is
   approved, a clip she practised on comes back in her simulation.
 - The analysis service (an action that drafts a clip's analysis with a
-  multimodal model, for a person to review) is not built.
+  multimodal model, for a person to review) is not built. A person can write
+  or correct every part of an analysis by hand (section 5).
+- A person's edit of an AI draft leaves it marked as an unreviewed AI draft
+  until someone approves it: an edit is not a review. The page lists the
+  versions only as "there is a newer one"; there is no history view.
 - The player was checked on a desktop browser only. On a phone the first
   play may need a touch on the video itself (the room says so when "Play"
   does nothing for two and a half seconds); this is not yet checked on iOS

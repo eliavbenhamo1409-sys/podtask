@@ -26,14 +26,14 @@
 import { audit } from "../api/audit.ts";
 import { defineAction, type ActionContext, type RegisteredAction } from "../api/registry.ts";
 import { actorOf } from "../api/scope.ts";
-import type { ContentHomeView, ContentReviewEntry, ContentSetView, ContentStatusView, ContentVideoView, SetFields, VideoFields } from "../api/types.ts";
+import type { ContentHomeView, ContentReviewEntry, ContentSetView, ContentStatusView, ContentVersionRef, ContentVideoView, SetFields, VideoFields } from "../api/types.ts";
 import * as v from "../api/validate.ts";
 import { simulationUseBlockers } from "../content-rules.ts";
 import { fullSimulationBlockers, simulationBlockers } from "../content-select.ts";
 import { builtinStatus, installBuiltinContent } from "../content/install.ts";
 import { clipPlan, disableContent, publishChangedAnything, publishClip, publishSet, setBlockers, type ClipRows, type PublishOutcome } from "../content/publish.ts";
 import { validateQuestionSet } from "../content/validate-sets.ts";
-import { validateClipSet, validateVideo, videoPlaybackWindow } from "../content/validate-video.ts";
+import { readYouTubeAddress, validateClipSet, validateVideo, videoPlaybackWindow } from "../content/validate-video.ts";
 import { clipSetsOnOffer, loadSet, loadVideo, sameContent, saveSetChange, saveVideoChange, SET_CONTENT_FIELDS, VIDEO_ANALYSIS_FIELDS, VIDEO_CONTENT_FIELDS } from "../content/versions.ts";
 import { brokenUniqueRule, conflict, invalid, type EuStore } from "../store.ts";
 import type { EuQuestionSetRow, EuVideoRow, VideoAnalysisMeta } from "../tables.ts";
@@ -119,6 +119,14 @@ async function reviewHistory(store: EuStore, kind: "video" | "set", id: string):
   });
 }
 
+/** Every version of a piece of content (the rows that share its key), newest first: a screen edits only the newest. */
+async function versionsOf(store: EuStore, table: "eu_videos" | "eu_question_sets", key: string): Promise<ContentVersionRef[]> {
+  const rows: ReadonlyArray<Pick<EuVideoRow, "id" | "content_version" | "review_status" | "publication_status">> = await store.find(table, { where: { key } });
+  return [...rows]
+    .sort((a, b) => b.content_version - a.content_version)
+    .map((row) => ({ id: row.id, content_version: row.content_version, review_status: row.review_status, publication_status: row.publication_status }));
+}
+
 /** A second row with the same key and version: two saves at once. The one that came second is told to read again. */
 async function versionWrite<T>(code: string, write: () => Promise<T>): Promise<T> {
   try {
@@ -146,6 +154,23 @@ function personsAnalysis(now: string, previous: VideoAnalysisMeta | null): Video
  */
 function assertNoUnlicensedCopy(row: Pick<EuVideoRow, "transcript" | "transcript_status" | "rights_status">): void {
   if (row.transcript !== null && (row.rights_status !== "licensed" || row.transcript_status === "not_stored")) throw invalid("transcript_needs_a_licence");
+}
+
+/**
+ * The video a YouTube clip plays, read from its watch address: the id the
+ * player needs is never typed, and an address that names no YouTube video
+ * (a Shorts page, an embed address, another site) is refused before
+ * anything is stored. A new clip starts where its address says (`t=`),
+ * unless the editor gave a start.
+ */
+function withAddress(fields: VideoFields, current: EuVideoRow | null): VideoFields {
+  if (fields.source_url === undefined || (fields.provider ?? current?.provider ?? "youtube") !== "youtube") return fields;
+  const address = readYouTubeAddress(fields.source_url);
+  if (!address) throw invalid("source_url_not_a_youtube_watch_address");
+  if (fields.provider_ref !== undefined && fields.provider_ref !== address.ref) throw invalid("source_url_names_another_video");
+  const out: VideoFields = { ...fields, provider_ref: address.ref };
+  if (current === null && out.playback_start === undefined && address.start !== null) out.playback_start = address.start;
+  return out;
 }
 
 /** A new clip before the editor's fields: nothing claimed, rights not established. */
@@ -350,6 +375,7 @@ export const CONTENT_ACTIONS: RegisteredAction[] = [
         offered: clipSetsOnOffer(clip.sets).map((set) => set.id),
         status: videoStatus(clip),
         reviews: await reviewHistory(ctx.store, "video", video.id),
+        versions: await versionsOf(ctx.store, "eu_videos", video.key),
       };
     },
   }),
@@ -362,7 +388,14 @@ export const CONTENT_ACTIONS: RegisteredAction[] = [
       const video = clip
         ? { id: clip.video.id, title: clip.video.title, provider: clip.video.provider, provider_ref: clip.video.provider_ref, playback_start: clip.video.playback_start, playback_end: clip.video.playback_end }
         : null;
-      return { set, video, clip: clip ? clipView(clip.video) : null, status: setStatus(set, clip), reviews: await reviewHistory(ctx.store, "set", set.id) };
+      return {
+        set,
+        video,
+        clip: clip ? clipView(clip.video) : null,
+        status: setStatus(set, clip),
+        reviews: await reviewHistory(ctx.store, "set", set.id),
+        versions: await versionsOf(ctx.store, "eu_question_sets", set.key),
+      };
     },
   }),
 
@@ -375,13 +408,14 @@ export const CONTENT_ACTIONS: RegisteredAction[] = [
     scope: async (ctx, input) => (input.video_id === undefined ? null : await loadVideo(ctx.store, input.video_id)),
     handler: async (ctx, input, current) => {
       const { store } = ctx;
+      const fields = withAddress(input.fields, current);
       if (current === null) {
-        const created = await createVideo(ctx, input.fields);
+        const created = await createVideo(ctx, fields);
         await audit(ctx, { action: "content.save", role: contentRole(ctx), target: "eu_video", id: created.id, details: { key: created.key, content_version: 1, from: null } });
         return { video_id: created.id };
       }
       asShown(current, input.updated_at);
-      const next: EuVideoRow = { ...current, ...input.fields };
+      const next: EuVideoRow = { ...current, ...fields };
       if (!sameContent(current, next, VIDEO_ANALYSIS_FIELDS)) next.analysis_meta = personsAnalysis(store.now(), current.analysis_meta);
       // Nothing changed: no new version, and a draft keeps its review.
       if (sameContent(current, next, VIDEO_CONTENT_FIELDS)) return { video_id: current.id };

@@ -63,6 +63,11 @@ const PATTERNS: ReadonlyArray<{ re: RegExp; key: string; values: (m: RegExpMatch
   { re: /^question_(\d)_too_long$/, key: "question_too_long", values: (m) => ({ n: m[1] }) },
   { re: /^question_(\d)_is_not_a_question$/, key: "question_not_a_question", values: (m) => ({ n: m[1] }) },
   { re: /^question_(\d)_has_no_clip_element$/, key: "question_has_no_clip_element", values: (m) => ({ n: m[1] }) },
+  { re: /^answer_key_question_(\d)_empty$/, key: "answer_key_question_empty", values: (m) => ({ n: m[1] }) },
+  { re: /^answer_key_question_(\d)_notes_missing$/, key: "answer_key_question_notes_missing", values: (m) => ({ n: m[1] }) },
+  { re: /^support_repeats_question_(\d)$/, key: "support_repeats_question", values: (m) => ({ n: m[1] }) },
+  { re: /^support_simpler_(\d)_is_not_a_question$/, key: "support_simpler_not_a_question", values: (m) => ({ n: m[1] }) },
+  { re: /^support_simpler_(\d)_too_long$/, key: "support_simpler_too_long", values: (m) => ({ n: m[1] }) },
 ];
 
 /** A reason of one of a clip's sets comes as "<set key>: <reason>". */
@@ -80,6 +85,9 @@ export function useBlockerWords(): (reason: string) => string | null {
       const m = reason.match(pattern.re);
       if (m) return t(pattern.key, pattern.values(m));
     }
+    // "<code>:<detail>": the code's words, with the event, element or word it is about.
+    const split = reason.match(/^([a-z_]+):(.+)$/);
+    if (split && t.has(`detail.${split[1]}`)) return t(`detail.${split[1]}`, { detail: split[2] });
     return null;
   };
 }
@@ -119,10 +127,18 @@ export function BlockerList({ codes, title }: { codes: readonly string[]; title:
 /* ------------------------------ errors ------------------------------ */
 
 /** A refused write, in words. `content_changed`: the row was read again, look at it and try again. */
+/** A field the server could not take, by the shape of its code (`<field>_too_long`, `<field>_malformed`, ...). */
+function fieldCode(code: string): string | null {
+  if (code.endsWith("_too_long")) return "tooLong";
+  if (code.endsWith("_too_short")) return "tooShort";
+  if (/_(malformed|not_allowed|out_of_range|unknown_field)$|_must_be_/.test(code)) return "badValue";
+  return null;
+}
+
 export function ContentError({ error }: { error: EuClientError | null }) {
   const t = useTranslations("euContent.errors");
   if (!error) return null;
-  const known = t.has(error.code) ? error.code : error.status === 0 ? "network" : error.status === 403 ? "forbidden" : "unknown";
+  const known = t.has(error.code) ? error.code : (fieldCode(error.code) ?? (error.status === 0 ? "network" : error.status === 403 ? "forbidden" : "unknown"));
   return (
     <Notice tone={known === "content_changed" ? "info" : "error"} live>
       {t(known)}

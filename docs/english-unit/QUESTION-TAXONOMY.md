@@ -354,6 +354,11 @@ Items are written in English only, in American spelling.
   `validateBank` reports `two_published_versions:<key>` when both are
   offered.
 - The test pins the order of the keys, so a move or a deletion fails.
+- A person who edits a set in the content screens follows the same rule: a
+  draft is changed in place, while a published or withdrawn set is never
+  changed, and the save makes its next version as a draft in review, which
+  replaces the set in use only when it is published (VIDEO-LIBRARY.md,
+  section 5, "Editing, versions and a new clip").
 
 Until the first release the two files may still be edited freely. The order
 pinned in the test is then updated together with the file.

@@ -72,3 +72,17 @@ export function ContentSetSkeleton() {
     </div>
   );
 }
+
+export function ContentFormSkeleton() {
+  return (
+    <div className={styles.page} aria-busy="true">
+      <Head />
+      <Card className={styles.panel}>
+        {[0, 1, 2, 3].map((key) => (
+          <Skeleton key={key} height={64} />
+        ))}
+        <Skeleton width={140} height={44} radius={999} />
+      </Card>
+    </div>
+  );
+}

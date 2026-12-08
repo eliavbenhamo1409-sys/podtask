@@ -483,3 +483,102 @@ ol.bullets {
   background: var(--eu-bg);
   font-size: 14px;
 }
+
+/* ------------------------------ editing ------------------------------ */
+.groupHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.editSection {
+  display: grid;
+  gap: 12px;
+}
+.panelSection {
+  gap: 16px;
+}
+.editHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+/* The form in place of the section: a teal edge says this part is being edited. */
+.editBody {
+  display: grid;
+  gap: 16px;
+  padding-inline-start: 14px;
+  border-inline-start: 3px solid var(--eu-teal);
+}
+.fieldRow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  align-items: start;
+  gap: 12px;
+}
+.clockInput {
+  font-variant-numeric: tabular-nums;
+}
+.checkGroup {
+  display: grid;
+  gap: 4px;
+  min-inline-size: 0;
+}
+.checkField {
+  display: grid;
+  gap: 2px;
+}
+.rowList {
+  display: grid;
+  gap: 12px;
+}
+.rowItems {
+  display: grid;
+  gap: 12px;
+}
+.rowSet {
+  display: grid;
+  gap: 12px;
+  min-inline-size: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--eu-line-strong);
+  border-radius: var(--eu-radius-md);
+}
+.rowLegend {
+  padding-inline: 6px;
+  font-weight: 700;
+}
+.formGroup {
+  display: grid;
+  gap: 10px;
+  padding-block-start: 12px;
+  border-block-start: 1px solid var(--eu-line);
+}
+.questionEcho {
+  color: var(--eu-ink-2);
+  font-size: 15px;
+}
+.preLine {
+  white-space: pre-line;
+}
+.addSets {
+  display: grid;
+  gap: 10px;
+}
+.newForm {
+  display: grid;
+  gap: 18px;
+  max-inline-size: 680px;
+}
+/* A message a save left for this page. It takes focus when it appears, so it is read at once. */
+.arrival:focus {
+  outline: none;
+}
+.arrival:focus-visible {
+  outline: 2px solid var(--eu-teal);
+  outline-offset: 2px;
+  border-radius: var(--eu-radius-md);
+}

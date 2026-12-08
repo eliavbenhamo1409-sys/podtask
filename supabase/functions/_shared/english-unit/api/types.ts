@@ -670,6 +670,14 @@ export interface ContentReviewEntry {
   reviewer_name: string | null;
 }
 
+/** One version of a piece of content: a row that shares its key. */
+export interface ContentVersionRef {
+  id: Uuid;
+  content_version: number;
+  review_status: ReviewStatus;
+  publication_status: PublicationStatus;
+}
+
 export interface ContentVideoView {
   video: EuVideoRow;
   /** The clip as a student's player gets it, built as a session builds it: the content screen plays exactly that. */
@@ -680,6 +688,8 @@ export interface ContentVideoView {
   offered: Uuid[];
   status: ContentStatusView;
   reviews: ContentReviewEntry[];
+  /** Every version of the clip (its key), newest first. Only the newest is edited: a save from an older one is refused while a draft exists. */
+  versions: ContentVersionRef[];
 }
 
 export interface ContentSetView {
@@ -689,6 +699,8 @@ export interface ContentSetView {
   clip: ClipView | null;
   status: ContentStatusView;
   reviews: ContentReviewEntry[];
+  /** Every version of the set (its key, on any version of its clip), newest first. */
+  versions: ContentVersionRef[];
 }
 
 /** The fields of a video an editor may change. Status fields change only through review and publish. */

@@ -11,19 +11,24 @@
  * (`clipView`), so what plays here is what a student gets. It previews the
  * practice player and the simulation's (no YouTube controls, captions off
  * unless the accommodation is set).
+ *
+ * Each part of the clip is edited where it is read (`video-edit.tsx`), on the
+ * newest version only; a save that makes a new version moves to its page.
  */
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Link } from "@/lib/i18n/navigation";
+import { Link, useRouter } from "@/lib/i18n/navigation";
 import { useEuAction, useEuQuery, type EuPrefetched } from "@/lib/english-unit/client/provider";
 import { euRoutes } from "@/lib/english-unit/client/routes";
 import type { ContentVideoView, EuQuestionSetRow } from "@/lib/english-unit/types";
-import { BackIcon, PlayIcon } from "@/components/podtask/icons";
+import { BackIcon } from "@/components/podtask/icons";
 import { ClipPlayer, type ClipHandle } from "@/components/english-unit/room/clip-player";
 import { ProblemState } from "@/components/english-unit/shell/states";
-import { Button, Card, Choices, En, Eyebrow, Notice, SrOnly, flipInRtl } from "@/components/english-unit/ui/ui";
+import { Button, Card, Choices, En, Eyebrow, Notice, flipInRtl } from "@/components/english-unit/ui/ui";
 import { clock, CONTENT_VIEWS, ContentControls, ContentError, StatusPanel, StatusPills, useWhen } from "./content-parts";
+import { EditingProvider, NewerVersion, putFlash, useArrival } from "./edit-kit";
 import { SetPanel } from "./set-panel";
+import { AddSets, ClipAnalysis, ClipDetails, ClipRights } from "./video-edit";
 import { ContentVideoSkeleton } from "./skeletons";
 import styles from "./content.module.css";
 
@@ -72,165 +77,36 @@ function PlaybackCheck({ view, played, failure, fetching }: { view: ContentVideo
   );
 }
 
-function Analysis({ view, seek }: { view: ContentVideoView; seek(at: number): void }) {
-  const t = useTranslations("euContent.video");
-  const when = useWhen();
-  const { video } = view;
-  const meta = video.analysis_meta;
-  return (
-    <Card as="section" className={styles.panel} aria-labelledby="eu-analysis">
-      <div className={styles.panelHead}>
-        <h2 className={styles.panelTitle} id="eu-analysis">
-          {t("analysis")}
-        </h2>
-        <p className={styles.meta}>
-          {meta ? t(`basis.${meta.basis}`) : t("basis.none")}
-          {meta?.model ? (
-            <>
-              {" · "}
-              <En className={styles.code}>{meta.model}</En>
-            </>
-          ) : null}
-          {meta ? ` · ${when(meta.analyzed_at)}` : ""}
-        </p>
-        {video.review_status === "approved" ? null : <p className={styles.hint}>{t("analysisUnchecked")}</p>}
-      </div>
-      {meta && meta.limitations.length > 0 ? (
-        <Notice tone="warn" title={t("limitations")}>
-          <ul className={styles.bullets}>
-            {meta.limitations.map((line) => (
-              <En as="li" key={line}>
-                {line}
-              </En>
-            ))}
-          </ul>
-        </Notice>
-      ) : null}
-
-      <div className={styles.block}>
-        <h3 className={styles.blockTitle}>{t("mainIdea")}</h3>
-        <En as="p">{video.main_idea || "—"}</En>
-      </div>
-      <div className={styles.block}>
-        <h3 className={styles.blockTitle}>{t("keyFacts")}</h3>
-        <ul className={styles.bullets}>
-          {video.key_facts.map((fact) => (
-            <En as="li" key={fact}>
-              {fact}
-            </En>
-          ))}
-        </ul>
-      </div>
-
-      <div className={styles.block}>
-        <h3 className={styles.blockTitle}>{t("events")}</h3>
-        <ol className={styles.events}>
-          {video.events.map((event) => (
-            <li key={`${event.from}-${event.to}`} className={styles.event}>
-              <Button tone="quiet" size="small" icon={<PlayIcon size={14} />} onClick={() => seek(event.from)}>
-                <SrOnly>{t("playFrom")} </SrOnly>
-                <span dir="ltr">
-                  {clock(event.from)}–{clock(event.to)}
-                </span>
-              </Button>
-              <div className={styles.eventText}>
-                <p>
-                  <span className={styles.muted}>{t("seen")} </span>
-                  <En>{event.visual}</En>
-                </p>
-                <p>
-                  <span className={styles.muted}>{t("said")} </span>
-                  <En>{event.spoken}</En>
-                </p>
-              </div>
-            </li>
-          ))}
-        </ol>
-      </div>
-
-      {video.vocabulary.length > 0 ? (
-        <div className={styles.block}>
-          <h3 className={styles.blockTitle}>{t("vocabulary")}</h3>
-          <ul className={styles.vocab}>
-            {video.vocabulary.map((item) => (
-              <li key={item.term}>
-                <En as="strong">{item.term}</En>
-                <span aria-hidden> · </span>
-                <En>{item.meaning}</En>
-                {item.at !== null ? (
-                  <Button tone="text" size="small" onClick={() => seek(item.at as number)}>
-                    <SrOnly>{t("playFrom")} </SrOnly>
-                    <span dir="ltr">{clock(item.at)}</span>
-                  </Button>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
-
-      <details className={styles.more}>
-        <summary>{t("summaries")}</summary>
-        <div className={styles.block}>
-          <h3 className={styles.blockTitle}>{t("visualSummary")}</h3>
-          <En as="p">{video.visual_summary || "—"}</En>
-          <h3 className={styles.blockTitle}>{t("spokenSummary")}</h3>
-          <En as="p">{video.spoken_summary || "—"}</En>
-        </div>
-      </details>
-
-      <div className={styles.block}>
-        <h3 className={styles.blockTitle}>{t("rights")}</h3>
-        <dl className={styles.facts}>
-          <div>
-            <dt>{t("rightsStatus")}</dt>
-            <dd>{t(`rightsValue.${video.rights_status}`)}</dd>
-          </div>
-          {video.rights_notes ? (
-            <div>
-              <dt>{t("rightsNotes")}</dt>
-              <dd>
-                <En>{video.rights_notes}</En>
-              </dd>
-            </div>
-          ) : null}
-          {video.official_reference ? (
-            <div>
-              <dt>{t("officialReference")}</dt>
-              <dd>
-                <En>{video.official_reference}</En>
-              </dd>
-            </div>
-          ) : null}
-          <div>
-            <dt>{t("transcript")}</dt>
-            <dd>{t(`transcriptValue.${video.transcript_status}`)}</dd>
-          </div>
-          <div>
-            <dt>{t("source")}</dt>
-            <dd>
-              <a href={video.source_url} target="_blank" rel="noopener noreferrer" className={styles.link}>
-                <En>{video.source_url}</En>
-                <SrOnly> {t("newTab")}</SrOnly>
-              </a>
-            </dd>
-          </div>
-        </dl>
-      </div>
-    </Card>
-  );
-}
-
 function VideoPage({ view, fetching, refresh }: { view: ContentVideoView; fetching: boolean; refresh(): Promise<void> }) {
   const t = useTranslations("euContent.video");
   const back = useTranslations("euContent");
   const status = useTranslations("euContent.status");
+  const arrived = useTranslations("euContent.edit.arrived");
+  const router = useRouter();
   const handle = useRef<ClipHandle | null>(null);
   const [preview, setPreview] = useState<Preview>("practice");
   const [played, setPlayed] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  // A save that made this version, or this clip, left a message: it is shown, and focus goes to it.
+  const arrival = useArrival(view.video.id);
+  const message = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (arrival) message.current?.focus();
+  }, [arrival]);
 
-  const { video, clip, sets, offered } = view;
+  const { video, clip, sets, offered, versions } = view;
+  // Only the newest version is edited: an older one would be refused while a draft exists.
+  const editable = (versions[0]?.id ?? video.id) === video.id;
+  const sections = {
+    view,
+    editable,
+    fetching,
+    refresh,
+    onNewVersion: (id: string) => {
+      putFlash(id, arrived("clip", { n: (versions[0]?.content_version ?? video.content_version) + 1 }));
+      router.push(euRoutes.contentVideo(id));
+    },
+  };
   const offeredSets = offered.map((id) => sets.find((set) => set.id === id)).filter((set): set is EuQuestionSetRow => set !== undefined);
   const others = sets.filter((set) => !offered.includes(set.id));
   const range = `${clock(clip.start)}–${clip.end !== null ? clock(clip.end) : t("toTheEnd")}`;
@@ -265,6 +141,12 @@ function VideoPage({ view, fetching, refresh }: { view: ContentVideoView; fetchi
         </p>
         <StatusPills review={video.review_status} publication={video.publication_status} bank={video.bank} levels={video.levels} />
       </div>
+      {arrival ? (
+        <div ref={message} tabIndex={-1} className={styles.arrival}>
+          <Notice>{arrival}</Notice>
+        </div>
+      ) : null}
+      <NewerVersion kind="video" row={video} versions={versions} />
 
       <div className={styles.clipLayout}>
         <div className={styles.stage}>
@@ -308,13 +190,22 @@ function VideoPage({ view, fetching, refresh }: { view: ContentVideoView; fetchi
             <ContentControls kind="video" row={video} fetching={fetching} refresh={refresh} checklist={CHECKLIST_CLIP} publishNote={t("publishNote")} />
           </Card>
 
-          <Analysis view={view} seek={seek} />
+          <Card className={styles.panel}>
+            <ClipDetails {...sections} />
+          </Card>
+          <Card className={styles.panel}>
+            <ClipAnalysis {...sections} seek={seek} />
+          </Card>
+          <Card className={styles.panel}>
+            <ClipRights {...sections} />
+          </Card>
 
           <section className={styles.group} aria-labelledby="eu-clip-sets">
             <h2 className={styles.groupTitle} id="eu-clip-sets">
               {t("sets")}
             </h2>
             {offeredSets.length === 0 ? <Notice tone="warn">{t("noSets")}</Notice> : null}
+            <AddSets view={view} editable={editable} />
             {offeredSets.map((set) => (
               <SetPanel key={set.id} setId={set.id} onSeek={seek} />
             ))}
@@ -347,5 +238,9 @@ export function ContentVideoScreen({ id, initial }: { id: string; initial: Promi
   const query = useEuQuery("content.video_view", { video_id: id }, { initial });
   if (query.loading) return <ContentVideoSkeleton />;
   if (!query.data) return query.error ? <ProblemState error={query.error} onRetry={() => void query.refresh()} retrying={query.fetching} /> : null;
-  return <VideoPage view={query.data} fetching={query.fetching} refresh={query.refresh} />;
+  return (
+    <EditingProvider>
+      <VideoPage view={query.data} fetching={query.fetching} refresh={query.refresh} />
+    </EditingProvider>
+  );
 }

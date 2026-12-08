@@ -17,6 +17,7 @@ export const euRoutes = {
   results: (id: string) => `${EU_BASE}/results/${id}`,
   content: () => `${EU_BASE}/content`,
   contentVideo: (id: string) => `${EU_BASE}/content/videos/${id}`,
+  contentVideoNew: () => `${EU_BASE}/content/videos/new`,
   contentSet: (id: string) => `${EU_BASE}/content/sets/${id}`,
 } as const;
 

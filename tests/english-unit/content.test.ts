@@ -243,6 +243,19 @@ test("a new version of a clip takes the old one's place only once it is complete
   );
   assert.equal((await videoView(w, old.videoId)).video.title, CLIP.title, "the old row is not touched");
   assert.deepEqual(await served(w), [old], "the old clip serves until the new one is out");
+  // Both pages know every version of the clip, newest first: a screen edits only the newest.
+  const versions = [
+    [v2, 2, "draft"],
+    [old.videoId, 1, "published"],
+  ];
+  assert.deepEqual(
+    next.versions.map((row) => [row.id, row.content_version, row.publication_status]),
+    versions,
+  );
+  assert.deepEqual(
+    (await videoView(w, old.videoId)).versions.map((row) => [row.id, row.content_version, row.publication_status]),
+    versions,
+  );
 
   // A copied set cannot go out before its clip, so it never takes a set away from the clip in use.
   const [copy1, copy2] = next.sets;
@@ -313,13 +326,52 @@ test("a corrected set of a clip in use goes out on its own, in place of the set 
   const row = (await setView(w, fixed)).set;
   assert.deepEqual([row.content_version, row.video_id, row.publication_status, row.review_status, row.origin], [2, clip.videoId, "draft", "in_review", "authored"]);
 
-  // One draft per piece of content: a second change goes to that draft.
+  // One draft per piece of content: a second change goes to that draft, which the old version's page names.
   await refused(go(w, EDITOR, "content.set_save", { set_id: clip.set1, updated_at: seen.set.updated_at, fields: { intro: "QUESTION-MARK Yet another wording." } }), "draft_version_exists");
+  assert.deepEqual(
+    (await setView(w, clip.set1)).versions.map((version) => [version.id, version.content_version, version.publication_status]),
+    [
+      [fixed, 2, "draft"],
+      [clip.set1, 1, "published"],
+    ],
+  );
+  assert.deepEqual(await served(w), [clip], "students keep the set in use while its correction is a draft");
   assert.deepEqual((await videoView(w, clip.videoId)).offered, [fixed, clip.set2], "the clip offers the corrected set, which goes out in place of the one in use");
 
   assert.deepEqual(await publish(w, "set", fixed), { published: true, blockers: [] });
   assert.equal((await setView(w, clip.set1)).set.publication_status, "disabled");
   assert.deepEqual(await served(w), [{ videoId: clip.videoId, set1: fixed, set2: clip.set2 }]);
+});
+
+test("a clip is named by its YouTube watch address: the player's id is read from it, a new clip starts where it says, and anything else is refused", async () => {
+  const w = await makeWorld();
+  const raw = (input: unknown) => dispatch(EU_REGISTRY, w.as(EDITOR), "content.video_save", input);
+  const row = async (id: string) => (await videoView(w, id)).video;
+
+  // The id is never typed: it is read from the address, short or long. `t=` is where a new clip starts.
+  const short = await go(w, EDITOR, "content.video_save", { fields: { key: "short-address", title: "A clip", source_url: "https://youtu.be/YcvzsSyuMRk?si=abc&t=8" } });
+  assert.deepEqual([(await row(short.video_id)).provider_ref, (await row(short.video_id)).playback_start], ["YcvzsSyuMRk", 8]);
+  const long = await go(w, EDITOR, "content.video_save", { fields: { key: "long-address", title: "A clip", source_url: "https://www.youtube.com/watch?v=BCHhwxvQqxg&t=1m5s" } });
+  assert.deepEqual([(await row(long.video_id)).provider_ref, (await row(long.video_id)).playback_start], ["BCHhwxvQqxg", 65]);
+  const own = await go(w, EDITOR, "content.video_save", { fields: { key: "own-start", title: "A clip", source_url: "https://www.youtube.com/watch?v=QJB0nmEjbDY&t=8s", playback_start: 3 } });
+  assert.equal((await row(own.video_id)).playback_start, 3, "a start the editor gave is kept");
+  const plain = await go(w, EDITOR, "content.video_save", { fields: { key: "no-start", title: "A clip", source_url: "https://m.youtube.com/watch?feature=share&v=QJB0nmEjbDY" } });
+  assert.deepEqual([(await row(plain.video_id)).provider_ref, (await row(plain.video_id)).playback_start], ["QJB0nmEjbDY", 0]);
+
+  // Anything that is not a YouTube watch address is refused before anything is stored.
+  for (const address of ["https://www.youtube.com/shorts/YcvzsSyuMRk", "https://www.youtube.com/embed/YcvzsSyuMRk", "http://youtu.be/YcvzsSyuMRk", "https://vimeo.com/76979871", "YcvzsSyuMRk", ""]) {
+    await refused(raw({ fields: { key: "refused", title: "A clip", source_url: address } }), "source_url_not_a_youtube_watch_address");
+  }
+  await refused(raw({ fields: { key: "refused", title: "A clip", source_url: "https://youtu.be/YcvzsSyuMRk", provider_ref: "BCHhwxvQqxg" } }), "source_url_names_another_video");
+  assert.equal(await w.store.count("eu_videos"), 4);
+
+  // A new address on a draft moves the player; its start is the editor's, not the address's.
+  const before = await row(short.video_id);
+  await go(w, EDITOR, "content.video_save", { video_id: short.video_id, updated_at: before.updated_at, fields: { source_url: "https://youtu.be/BCHhwxvQqxg?t=30" } });
+  const after = await row(short.video_id);
+  assert.deepEqual([after.id, after.provider_ref, after.playback_start], [short.video_id, "BCHhwxvQqxg", 8]);
+  await refused(raw({ video_id: short.video_id, updated_at: after.updated_at, fields: { source_url: "https://example.com/video" } }), "source_url_not_a_youtube_watch_address");
+  assert.ok(after.source_url.includes(after.provider_ref), "a saved address always names the video the player plays");
 });
 
 test("an unchanged save makes nothing, and a draft keeps its review until its text changes", async () => {

@@ -39,6 +39,28 @@ const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const YOUTUBE_REF = /^[A-Za-z0-9_-]{11}$/;
 /** A YouTube watch address, long or short. The first group is the video id. */
 const YOUTUBE_URL = /^https:\/\/(?:(?:www\.|m\.)?youtube\.com\/watch\?(?:[^#]*&)?v=|youtu\.be\/)([A-Za-z0-9_-]{11})(?:[?&#].*)?$/;
+/** The moment an address starts at: `t=` or `start=`, in seconds (`8`, `8s`, `1m30s`, `1h2m3s`). */
+const START_PARAM = /[?&#](?:t|start)=([0-9hms]+)(?:[&#]|$)/;
+const START_PARTS = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/;
+
+/**
+ * The video a YouTube watch address names (the id the player needs), and
+ * the moment it starts at when it says one. Null when the address is not a
+ * YouTube watch address (a Shorts page, an embed address, another site): the
+ * same rule the validator applies, so a saved address always passes it.
+ */
+export function readYouTubeAddress(url: string): { ref: string; start: number | null } | null {
+  const address = YOUTUBE_URL.exec(url);
+  if (!address) return null;
+  const param = START_PARAM.exec(url)?.[1] ?? null;
+  let start: number | null = null;
+  if (param !== null && /^\d+$/.test(param)) start = Number(param);
+  else if (param !== null) {
+    const parts = START_PARTS.exec(param);
+    if (parts && (parts[1] ?? parts[2] ?? parts[3]) !== undefined) start = Number(parts[1] ?? 0) * 3600 + Number(parts[2] ?? 0) * 60 + Number(parts[3] ?? 0);
+  }
+  return { ref: address[1], start };
+}
 
 const PROVIDERS: readonly string[] = ["youtube", "private"];
 const RIGHTS_STATUSES: readonly string[] = ["embed_only", "licensed", "unverified", "not_permitted"];

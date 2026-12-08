@@ -16,7 +16,7 @@ import { euRoutes } from "@/lib/english-unit/client/routes";
 import type { ContentHomeView, ExamPart, ReviewStatus } from "@/lib/english-unit/types";
 import { ChevronIcon } from "@/components/podtask/icons";
 import { ProblemState } from "@/components/english-unit/shell/states";
-import { Button, Card, Choices, En, Notice, flipInRtl } from "@/components/english-unit/ui/ui";
+import { Button, ButtonLink, Card, Choices, En, Notice, flipInRtl } from "@/components/english-unit/ui/ui";
 import { BlockerList, clock, CONTENT_VIEWS, ContentError, splitBlocker, StatusPills, useBlockerWords } from "./content-parts";
 import { ContentLibrarySkeleton } from "./skeletons";
 import styles from "./content.module.css";
@@ -111,9 +111,14 @@ function Clips({ view }: { view: ContentHomeView }) {
   const next = useNextStep();
   return (
     <section className={styles.group} aria-labelledby="eu-clips">
-      <h2 className={styles.groupTitle} id="eu-clips">
-        {t("title")}
-      </h2>
+      <div className={styles.groupHead}>
+        <h2 className={styles.groupTitle} id="eu-clips">
+          {t("title")}
+        </h2>
+        <ButtonLink href={euRoutes.contentVideoNew()} tone="secondary" size="small">
+          {t("add")}
+        </ButtonLink>
+      </div>
       {view.analysis_available ? null : <p className={styles.hint}>{t("noAnalysis")}</p>}
       {view.videos.length === 0 ? <Notice>{t("empty")}</Notice> : null}
       <ul className={styles.cards}>
