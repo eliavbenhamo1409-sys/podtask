@@ -97,11 +97,14 @@ function Results({ view, refresh }: { view: ResultsView; refresh: () => Promise<
   else if (single && single.display !== null) main = { number: String(single.display), outOf: t("outOf100") };
   else if (scored.length > 0) main = { number: format.number(view.assessed_points, POINTS_FORMAT), outOf: t("outOfPoints", { points: view.assessed_out_of }) };
 
+  // Back to the section the session belongs to: a simulation's results to the simulation, everything else to practice.
+  const back = view.session.kind === "simulation" ? { href: euRoutes.simulation(), label: t("backSimulation") } : { href: euRoutes.home(), label: t("back") };
+
   return (
     <div className={styles.page}>
-      <Link href={euRoutes.home()} className={styles.back}>
+      <Link href={back.href} className={styles.back}>
         <BackIcon className={flipInRtl} />
-        {t("back")}
+        {back.label}
       </Link>
 
       <section className={styles.result} aria-labelledby="eu-result-title">

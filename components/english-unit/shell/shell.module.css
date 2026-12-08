@@ -1,4 +1,8 @@
-/* The frames of the unit's areas: a calm top bar, one column of content, a line that says what this place is. */
+/*
+ * The frames of the unit's areas: a calm top bar, one column of content, a line that says what this place is.
+ * The bar has three places that never mix: the brand, the area's sections (tabs, the current one underlined),
+ * and the account with the interface language.
+ */
 
 .shell {
   display: grid;
@@ -39,7 +43,7 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  column-gap: 16px;
+  column-gap: 20px;
   max-inline-size: var(--eu-page);
   min-block-size: 64px;
   margin-inline: auto;
@@ -60,36 +64,51 @@
   white-space: nowrap;
 }
 
+/* The sections: as tall as the bar, set apart from the brand by a hairline; the current one carries a teal underline on the bar's edge. */
 .nav {
   display: flex;
+  align-self: stretch;
+  align-items: stretch;
   gap: 4px;
-  margin-inline-start: 8px;
+}
+.nav::before {
+  content: "";
+  align-self: center;
+  inline-size: 1px;
+  block-size: 24px;
+  margin-inline-end: 12px;
+  background: var(--eu-line-strong);
 }
 .navLink {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
   min-block-size: 44px;
   padding-inline: 14px;
-  border-radius: 12px;
   color: var(--eu-ink-2);
   font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
+  box-shadow: inset 0 -3px 0 transparent;
+  transition:
+    color 150ms var(--eu-ease),
+    box-shadow 150ms var(--eu-ease);
 }
 .navLink:hover {
   color: var(--eu-navy);
+  box-shadow: inset 0 -3px 0 var(--eu-line-strong);
 }
 .navLink[aria-current="page"] {
-  background: var(--eu-white);
   color: var(--eu-navy);
-  box-shadow: inset 0 0 0 1px var(--eu-line);
+  font-weight: 700;
+  box-shadow: inset 0 -3px 0 var(--eu-teal);
 }
 
 .end {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   margin-inline-start: auto;
 }
 
@@ -100,25 +119,40 @@
   min-inline-size: 0;
   font-weight: 600;
 }
-/* Her name, as the way to her settings: the same look as the plain name, with the gear and a hover wash. */
-.whoLink {
+/* A student's account, one control: her initial, her name over her level; as a link, the way to her settings. */
+.account {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   min-inline-size: 0;
   min-block-size: 44px;
-  padding-inline: 6px 10px;
+  padding-block: 4px;
+  padding-inline: 6px 12px;
   border-radius: 12px;
   color: inherit;
   text-decoration: none;
 }
-.whoLink:hover,
-.whoLink[aria-current="page"] {
+.accountLink {
+  transition: background-color 150ms var(--eu-ease);
+}
+.accountLink:hover,
+.accountLink[aria-current="page"] {
   background: rgba(32, 59, 80, 0.06);
 }
-.whoLink svg {
-  flex: none;
-  color: var(--eu-ink-2);
+.accountText {
+  display: grid;
+  min-inline-size: 0;
+  line-height: 1.25;
+}
+.accountText .whoName {
+  font-size: 15px;
+  font-weight: 700;
+}
+.accountLevel {
+  color: var(--eu-muted);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
 }
 .whoName {
   max-inline-size: 16ch;
@@ -227,22 +261,84 @@
   outline: none;
 }
 
+/*
+ * Two rows: the brand and the account on the first, the sections on a row of their own, so they never wrap among the
+ * rest. Measured 2026-12-08 in English, the longer language, with the longest name the bar shows (16ch): the student
+ * area's one row needs 1031px, so its bar takes two rows from 1080px down (room for a 17px scrollbar on top). The
+ * teacher area's bar needs up to 1213px with the link to the content library that a unit admin also has, more than the
+ * page's 1120px, so its bar always takes two rows. On the sections' row they share the width evenly, and none is ever
+ * narrower than its longest word. The content library's one section fits on one row until the phone rule at the end.
+ */
+.teacherArea :where(main, main *) {
+  scroll-margin-block-start: 144px;
+}
+.teacherArea .barInner {
+  min-block-size: 56px;
+}
+.teacherArea .nav {
+  order: 3;
+  inline-size: 100%;
+  border-block-start: 1px solid var(--eu-line);
+}
+.teacherArea .nav::before {
+  display: none;
+}
+.teacherArea .navLink {
+  flex: 1 1 0;
+}
+@media (max-width: 1080px) {
+  .studentArea :where(main, main *) {
+    scroll-margin-block-start: 144px;
+  }
+  .studentArea .barInner {
+    min-block-size: 56px;
+  }
+  .studentArea .nav {
+    order: 3;
+    inline-size: 100%;
+    border-block-start: 1px solid var(--eu-line);
+  }
+  .studentArea .nav::before {
+    display: none;
+  }
+  .studentArea .navLink {
+    flex: 1 1 0;
+  }
+}
+
+/*
+ * A phone: every bar takes two rows, and her name gives way to her initial. In the student's and the teacher's bar the
+ * language switch keeps only its globe, so the brand and the account still share the first row down to 360px; the
+ * language's name stays its accessible name.
+ */
 @media (max-width: 640px) {
-  /* The bar takes two rows here. */
   .shell :where(main, main *) {
     scroll-margin-block-start: 144px;
   }
   .barInner {
     min-block-size: 56px;
+    column-gap: 12px;
   }
-  .whoName {
+  .studentArea .langName,
+  .teacherArea .langName {
     display: none;
+  }
+  .studentArea .lang,
+  .teacherArea .lang {
+    justify-content: center;
+    min-inline-size: 44px;
+    padding-inline: 0;
   }
   .nav {
     order: 3;
     inline-size: 100%;
-    margin-inline-start: 0;
-    padding-block-end: 8px;
+    border-block-start: 1px solid var(--eu-line);
+  }
+  .nav::before {
+    display: none;
+  }
+  .whoName {
+    display: none;
   }
   /* Every tab stays in sight: when they do not fit side by side, they shrink and a long name takes two lines, rather than a tab being pushed off screen. */
   .navLink {

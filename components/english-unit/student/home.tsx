@@ -1,11 +1,15 @@
 "use client";
 
 /**
- * The student's home: what to do now, in three seconds.
+ * The student's home, the "practice" section of her area: what to do now,
+ * in three seconds.
  *
  * One navy panel with Aria, a short greeting, one sentence about the next
  * practice, how long it takes and ONE button. Below it the three parts of
- * the exam, each with what it is, where the student stands and a way in.
+ * the exam, each with what it is, where the student stands and a way in:
+ * the whole card opens the part. Nothing of another section is repeated
+ * here: the simulation, the project and the progress have their own tabs
+ * (decided with the user on 2026-12-08: clear sections, nothing mixed).
  * No graphs, no tables, no numbers that the evidence does not support: a
  * level is a word, and it appears only when the server says there is enough
  * practice behind it.
@@ -13,9 +17,10 @@
  * The server decides the next step (`HomeView.next`); this screen only
  * words it.
  */
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useLinkStatus } from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { useRouter } from "@/lib/i18n/navigation";
+import { Link, useRouter } from "@/lib/i18n/navigation";
 import { useEuAction, useEuQuery, type EuPrefetched } from "@/lib/english-unit/client/provider";
 import { euRoutes } from "@/lib/english-unit/client/routes";
 import { useStartSession } from "@/lib/english-unit/client/use-start-session";
@@ -25,7 +30,7 @@ import { AriaStage } from "@/components/english-unit/aria/aria-stage";
 import { NoticeDialog } from "@/components/english-unit/legal/notice-dialog";
 import { areaFor, useWhoAmIPromise } from "@/components/english-unit/shell/shell-parts";
 import { ProblemState } from "@/components/english-unit/shell/states";
-import { Button, ButtonLink, Card, Choices, En, Notice, Pill, TextInput, flipInRtl } from "@/components/english-unit/ui/ui";
+import { Button, ButtonLink, Card, Choices, En, Notice, Pill, Spinner, TextInput, flipInRtl } from "@/components/english-unit/ui/ui";
 import { unavailableKey } from "./part-words";
 import { HomeSkeleton } from "./skeletons";
 import styles from "./student.module.css";
@@ -122,90 +127,52 @@ function Onboarding({ onDone }: { onDone(result: OnboardResult): void }) {
 
 /* ------------------------------ the three parts ------------------------------ */
 
+/** The card's way in: its words and an arrow, or a spinner while the part's page is on its way, so a click is answered at once. */
+function OpenLabel({ children }: { children: ReactNode }) {
+  const { pending } = useLinkStatus();
+  return (
+    <>
+      {children}
+      {pending ? <Spinner /> : <ArrowIcon className={flipInRtl} aria-hidden />}
+    </>
+  );
+}
+
+/**
+ * One part of the exam: its name, what it is, where she stands, and the way
+ * in. The way in is one link whose area covers the card, so the whole card
+ * opens the part and there is no button box; the words "to practise" stay in
+ * sight so that it is clear what a click does. A part that cannot be
+ * practised now says why instead, and is not a link.
+ */
 function PartCard({ card }: { card: PartCardView }) {
   const t = useTranslations("eu.parts");
   const titleId = useId();
   return (
-    <Card as="article" className={styles.part} aria-labelledby={titleId}>
+    <Card as="article" className={card.available ? `${styles.part} ${styles.partOpen}` : styles.part} aria-labelledby={titleId}>
       <div className={styles.partHead}>
         <En>{`Part ${card.part}`}</En>
         <span>{t("points", { points: card.points })}</span>
       </div>
-      <h2 className={styles.partTitle} id={titleId}>
+      <h3 className={styles.partTitle} id={titleId}>
         {t(`${card.part}.title`)}
-      </h2>
+      </h3>
       <p className={styles.partDesc}>{t(`${card.part}.desc`)}</p>
-      <p className={styles.partState}>
-        {card.answers === 0 ? (
-          t("state.none")
-        ) : (
-          <>
-            <span>{t("state.count", { answers: card.answers })}</span>
-            {card.level ? <Pill tone="teal">{t(`level.${card.level}`)}</Pill> : <span>{t("state.noLevelYet")}</span>}
-          </>
-        )}
-      </p>
-      <div className={styles.partAction}>
-        {card.available ? (
-          <ButtonLink tone="secondary" size="small" href={euRoutes.practice(card.part)} aria-label={t("actionFor", { part: card.part })}>
-            {t("action")}
-          </ButtonLink>
-        ) : (
-          <p className={styles.partState}>{t(`unavailable.${unavailableKey(card.blockers)}`)}</p>
-        )}
-      </div>
-    </Card>
-  );
-}
-
-/* ------------------------------ the simulation ------------------------------ */
-
-const SIMULATION_CONTENT_BLOCKERS: ReadonlySet<string> = new Set(["no_part_a_sets", "no_part_b_set", "no_approved_clip"]);
-
-/** The way to the full simulation, always shown: a student should know it is there, and why it is not open yet. */
-function SimulationCard({ simulation }: { simulation: HomeView["simulation"] }) {
-  const t = useTranslations("eu.home.simulation");
-  const blocked = simulation.blockers.some((code) => SIMULATION_CONTENT_BLOCKERS.has(code));
-  return (
-    <Card as="section" className={styles.simCard} aria-labelledby="eu-home-sim">
-      <div className={styles.simCardText}>
-        <h2 className={styles.partTitle} id="eu-home-sim">
-          {t("title")}
-        </h2>
-        <p className={styles.partDesc}>{blocked ? t("notYet") : t("ready")}</p>
-        {simulation.taken > 0 ? <p className={styles.partState}>{t("taken", { count: simulation.taken })}</p> : null}
-      </div>
-      <ButtonLink tone="secondary" size="small" href={euRoutes.simulation()}>
-        {t("action")}
-      </ButtonLink>
-    </Card>
-  );
-}
-
-/** The way to her project (Part B), the home's second action (specification §06). Optional, so it never asks for more than a click. */
-function ProjectCard({ project }: { project: HomeView["project"] }) {
-  const t = useTranslations("eu.home.project");
-  const title = project.title?.trim() ?? "";
-  return (
-    <Card as="section" className={styles.simCard} aria-labelledby="eu-home-project">
-      <div className={styles.simCardText}>
-        <h2 className={styles.partTitle} id="eu-home-project">
-          {t("title")}
-        </h2>
-        <p className={styles.partDesc}>
-          {!project.exists
-            ? t("none")
-            : title
-              ? t.rich("has", {
-                  title,
-                  name: (chunks) => <bdi dir="auto">{chunks}</bdi>,
-                })
-              : t("untitled")}
+      {card.answers > 0 ? (
+        <p className={styles.partState}>
+          <span>{t("state.count", { answers: card.answers })}</span>
+          {card.level ? <Pill tone="teal">{t(`level.${card.level}`)}</Pill> : <span>{t("state.noLevelYet")}</span>}
         </p>
-      </div>
-      <ButtonLink tone="secondary" size="small" href={euRoutes.project()}>
-        {project.exists ? t("continue") : t("start")}
-      </ButtonLink>
+      ) : card.available ? (
+        <p className={styles.partState}>{t("state.none")}</p>
+      ) : null}
+      {card.available ? (
+        <Link href={euRoutes.practice(card.part)} className={styles.partLink} aria-label={t("actionFor", { part: card.part })}>
+          <OpenLabel>{t("action")}</OpenLabel>
+        </Link>
+      ) : (
+        <p className={styles.partUnavailable}>{t(`unavailable.${unavailableKey(card.blockers)}`)}</p>
+      )}
     </Card>
   );
 }
@@ -305,9 +272,12 @@ function Home({ view, onView }: { view: HomeView; onView(view: HomeView): void }
             <>
               <div className={styles.heroMeta}>
                 <Pill tone="navy">{t("minutes", { minutes: practice.minutes })}</Pill>
-                <Pill tone="navy">
-                  <En>{`Part ${practice.part}`}</En>
-                </Pill>
+                {/* The line names the part, except when it is the goal's sentence: only then does the part need its own chip. */}
+                {view.goal ? (
+                  <Pill tone="navy">
+                    <En>{`Part ${practice.part}`}</En>
+                  </Pill>
+                ) : null}
               </div>
               <div className={styles.heroAction}>
                 <Button tone="onNavy" size="large" pending={starter.pending} onClick={() => void starter.start({ kind: "part", mode: practice.mode, part: practice.part })}>
@@ -332,18 +302,16 @@ function Home({ view, onView }: { view: HomeView; onView(view: HomeView): void }
         </Notice>
       ) : null}
 
-      <section className={styles.parts} aria-label={t("partsLabel")}>
-        {view.parts.map((card) => (
-          <PartCard key={card.part} card={card} />
-        ))}
-      </section>
-
-      {next.kind === "onboard" ? null : (
-        <div className={styles.moreActions}>
-          <SimulationCard simulation={view.simulation} />
-          <ProjectCard project={view.project} />
+      <section className={styles.block} aria-labelledby="eu-home-parts">
+        <h2 className={styles.panelTitle} id="eu-home-parts">
+          {t("partsLabel")}
+        </h2>
+        <div className={styles.parts}>
+          {view.parts.map((card) => (
+            <PartCard key={card.part} card={card} />
+          ))}
         </div>
-      )}
+      </section>
 
       <NoticeDialog
         open={noticeOpen}

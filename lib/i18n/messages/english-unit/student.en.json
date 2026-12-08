@@ -49,21 +49,6 @@
         "goal": "Our goal today: {goal}",
         "nothing": "There is no practice content at your level right now. It will appear here as soon as it is added.",
         "action": "Start with Aria"
-      },
-      "simulation": {
-        "title": "Full simulation",
-        "ready": "All three parts in one go, against the clock, as in the exam.",
-        "notYet": "There are not enough checked questions for a simulation at your level yet. Meanwhile you can practise each part on its own.",
-        "taken": "{count, plural, =1 {You took one simulation} other {You took # simulations}}",
-        "action": "To the simulation"
-      },
-      "project": {
-        "title": "My project",
-        "none": "In Part B you present your project. You can describe it here in your own words; it is optional.",
-        "has": "Your project: <name>{title}</name>",
-        "untitled": "You have started describing your project.",
-        "start": "Tell us about your project",
-        "continue": "Continue working on your project"
       }
     },
     "parts": {
@@ -99,7 +84,7 @@
       }
     },
     "practice": {
-      "back": "Back to overview",
+      "back": "Back to practice",
       "level": "{level} points",
       "minutes": "About {minutes} minutes",
       "goal": "Goal:",
@@ -157,7 +142,8 @@
       }
     },
     "results": {
-      "back": "Back to overview",
+      "back": "Back to practice",
+      "backSimulation": "Back to the simulation",
       "title": {
         "part": "Part {part} practice",
         "focus": "Focused practice",
@@ -276,7 +262,6 @@
       }
     },
     "simulation": {
-      "back": "Back to the overview",
       "minutes": "{minutes} minutes",
       "title": "Full simulation",
       "lead": "The exam as it is: all three parts in one go, against the clock, with no help. Aria reads the questions, and you answer in English.",
@@ -439,7 +424,6 @@
       }
     },
     "project": {
-      "back": "Home",
       "title": "My project",
       "lead": "In Part B you present your project and answer questions about it. Here you can describe it in your own words. It is optional, and the aim is to help ask you good questions, not to check whether you memorised it.",
       "ready": {
@@ -564,7 +548,6 @@
       }
     },
     "progress": {
-      "back": "Home",
       "title": "My progress",
       "lead": "Where you stand in each part and each skill, and the sessions you did. A level appears only when several sessions stand behind it, never after a single answer, so at first most of this is still empty.",
       "goal": {

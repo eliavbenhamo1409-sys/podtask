@@ -2,8 +2,8 @@
 
 | | |
 | --- | --- |
-| Status | Built and used by every unit screen. Checked by hand in a desktop browser (Hebrew and English, full width and 375 px) during steps 7 to 10, on 2026-12-08. No audit by an accessibility expert and no test with assistive technology users. The contrast of the colour pairs was computed from the tokens on 2026-12-08 (section 3); three pairs fall short (section 9). |
-| Verified against | The code at commit 57f71f1; `DESIGN.md` (the product's Ocean identity), sections 1 to 10 |
+| Status | Built and used by every unit screen. Checked by hand in a desktop browser (Hebrew and English, full width and 375 px) during steps 7 to 10, on 2026-12-08; the bar again after it was reorganised the same day (section 4), from 1440 down to 360 px. No audit by an accessibility expert and no test with assistive technology users. The contrast of the colour pairs was computed from the tokens on 2026-12-08 (section 3); three pairs fall short (section 9). |
+| Verified against | The code at commit 57f71f1, with the bar and the part cards as the commit that changed this row left them; `DESIGN.md` (the product's Ocean identity), sections 1 to 10 |
 | Code described | `components/english-unit/ui/` (`tokens.module.css`, `ui.module.css`, `ui.tsx`), `components/english-unit/shell/`, the CSS modules of each area (`aria`, `content`, `legal`, `room`, `shell`, `student`, `teacher`), `components/podtask/neural-mind.tsx` |
 | Open items | Section 9 |
 
@@ -93,6 +93,18 @@ them.
 | `focusInView` | Moves focus to an element and scrolls it clear of the sticky bar (WCAG 2.4.11). |
 | `flipInRtl` | Mirrors an arrow that means forward or back in a right-to-left page. |
 
+**The bar** (`shell/shell.module.css`) has three places that never mix: the
+brand; the area's sections, as tabs set apart from the brand by a hairline,
+the current one underlined in teal on the bar's edge and marked
+`aria-current="page"`; and the account with the interface language. The
+student's account is one control, her initial with her name over her level,
+that leads to her settings. When one row no longer fits, the sections take
+a row of their own under the brand and the account, shared evenly: the
+student's bar from 1080 px down, the teacher's always (in English its
+sections need more than the page's 1120 px), and every bar on a phone
+(640 px and down). The widths were measured in English, the longer
+language, with the longest name the bar shows, plus room for a scrollbar.
+
 ## 5. Languages and direction
 
 - Every string exists in Hebrew and English
@@ -130,11 +142,20 @@ control that made it, focus moves to the heading of its section, so the
 keyboard and a screen reader stay where the change happened. Dialogs return
 focus to what opened them.
 
+A card that opens something is one link whose area covers the card (the
+part cards on the student's home: `.partLink` and its `::after`). The whole
+card is the target and the focus ring goes around the card, while the
+link's own words stay in sight, so it is clear what a click does.
+
 ## 8. Phones
 
 Every page was checked at 375 px in a desktop browser. A shell fix keeps a
 wide table from widening the page (the grid's one column is
-`minmax(0, 1fr)`). Not checked on a real phone or tablet (section 9).
+`minmax(0, 1fr)`). On a phone every bar takes two rows: her name gives way
+to her initial while her level stays, and in the student's and the
+teacher's bar the language switch keeps only its globe. Both keep their
+full accessible names, and the bar was checked at 375 and 360 px. Not
+checked on a real phone or tablet (section 9).
 
 ## 9. Open items
 

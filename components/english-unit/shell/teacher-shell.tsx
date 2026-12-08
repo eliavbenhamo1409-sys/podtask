@@ -54,7 +54,7 @@ export function TeacherShell({ children, whoami }: { children: ReactNode; whoami
   const t = useTranslations("euShell");
   const nav = useTranslations("euTeacher.nav");
   return (
-    <div className={styles.shell}>
+    <div className={`${styles.shell} ${styles.teacherArea}`}>
       <a className={styles.skip} href="#eu-main">
         {t("skip")}
       </a>

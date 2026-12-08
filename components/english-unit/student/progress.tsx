@@ -18,9 +18,8 @@ import { Link } from "@/lib/i18n/navigation";
 import { useEuQuery, type EuPrefetched } from "@/lib/english-unit/client/provider";
 import { euRoutes } from "@/lib/english-unit/client/routes";
 import type { CriterionKey, PartCardView, ProgressView, SessionSummaryView, UiLocale } from "@/lib/english-unit/types";
-import { BackIcon } from "@/components/podtask/icons";
 import { ProblemState } from "@/components/english-unit/shell/states";
-import { ButtonLink, Card, En, Pill, flipInRtl } from "@/components/english-unit/ui/ui";
+import { ButtonLink, Card, En, Pill } from "@/components/english-unit/ui/ui";
 import { unavailableKey } from "./part-words";
 import { ProgressSkeleton } from "./skeletons";
 import styles from "./student.module.css";
@@ -255,10 +254,6 @@ function Progress({ view }: { view: ProgressView }) {
   return (
     <div className={styles.page}>
       <div className={styles.pageHead}>
-        <Link href={euRoutes.home()} className={styles.back}>
-          <BackIcon className={flipInRtl} aria-hidden />
-          {t("back")}
-        </Link>
         <h1 className={styles.pageTitle}>{t("title")}</h1>
         <p className={styles.pageLead}>{t("lead")}</p>
       </div>

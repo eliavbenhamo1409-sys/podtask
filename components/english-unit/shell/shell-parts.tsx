@@ -98,7 +98,7 @@ export function LanguageSwitch() {
   return (
     <Link href={pathname} locale={other} className={styles.lang} lang={other} aria-label={`${t("label")}: ${t("switch")}`}>
       <GlobeIcon size={16} aria-hidden />
-      {t("switch")}
+      <span className={styles.langName}>{t("switch")}</span>
     </Link>
   );
 }

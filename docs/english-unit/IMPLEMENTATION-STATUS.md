@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Status | The state of the unit on 2026-12-08, at commit d7e2059, which added this file; the commits after it change only this file. **Nothing of the unit is deployed**: its commits are on the local `test` branch and have not been pushed, the migration is not applied, and the `eu` edge function is not deployed. |
+| Status | The state of the unit on 2026-12-08, at commit d7e2059, which added this file. The commits after it changed only this file, until the one that changed this sentence reorganised the bars and the student's home (`STUDENT-DASHBOARD.md`, sections 1 and 3; `DESIGN-SYSTEM.md`, section 4). **Nothing of the unit is deployed**: its commits are on the local `test` branch and have not been pushed, the migration is not applied, and the `eu` edge function is not deployed. |
 | Verified against | The code, the test runs and the hand checks named in each section, and the other documents of this folder (section 9) |
 | Code described | Everything the unit adds: `supabase/functions/_shared/english-unit/`, `supabase/functions/eu/`, `supabase/migrations/20261207000001_english_unit.sql`, `app/[locale]/englishunit/`, `app/api/eu-dev/`, `components/english-unit/`, `lib/english-unit/`, `lib/i18n/messages/english-unit/`, `public/english-unit/`, `tests/english-unit/` |
 | Open items | Sections 3 to 7 |
@@ -50,7 +50,7 @@ synthetic tone stood in for the microphone.
 | Evaluation pipeline | Evidence located by code, a second evaluation for simulations, no averaging, proposed zeros, versioned and hashed runs; a teacher-assessed path without AI | 90b49db, 317c761 |
 | Sessions | Learning, practice and the full simulation; the exam's clock with extra time; help recorded per answer; deleting an answer and recording again; resuming | 278752a, 19624a3 |
 | The question bank | 61 Part A and 14 Part B sets, 3 Part C clips with 6 sets, all AI drafts; install, publish, review, versions | 19624a3, 9021a20, 042b3cd, cd209a3 |
-| Student area | Home, practice pages, the room, results, simulation, project, progress, settings, the guardian's page | 1213be1, ceda21a, 1ff5bca, b795c49, 33aebec, db6e32a |
+| Student area | Home, practice pages, the room, results, simulation, project, progress, settings, the guardian's page | 1213be1, ceda21a, 1ff5bca, b795c49, 33aebec, db6e32a, and the commit that reorganised the bar and the home |
 | Project | Facts kept only with a passage that proves them, her own words apart; the details she gives by hand | 95ca8dd, 33aebec |
 | Recording and playback | The WAV recorder, signed uploads, a teacher's listening behind the audit log; the clip on YouTube's own player, with its captions | 1213be1, 5a2b85d, a740ac8, 9a78ba1 |
 | Teacher area | Classes and join codes, the school's consent, the review queue and the answer page, decisions with their history, a student's and a session's page, accommodations, the school's own assessment, a printable Hebrew report | e1d404e, 4ca94d3, 96bdffb, 5a2b85d, 6fbe84b, dbf26d0 |

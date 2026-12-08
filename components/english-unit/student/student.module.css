@@ -133,6 +133,60 @@
 .partAction {
   margin-block-start: 6px;
 }
+/* On the home a part that can be practised is one link whose area covers the card: the whole card opens the part. */
+.partOpen {
+  position: relative;
+  transition:
+    border-color 160ms var(--eu-ease),
+    box-shadow 160ms var(--eu-ease);
+}
+.partOpen:hover {
+  border-color: var(--eu-line-strong);
+  box-shadow:
+    0 1px 2px rgba(32, 59, 80, 0.06),
+    0 16px 32px -14px rgba(32, 59, 80, 0.22);
+}
+.partLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  min-block-size: 44px;
+  color: var(--eu-teal-hover);
+  font-weight: 700;
+  text-decoration: none;
+}
+.partLink::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--eu-radius-card);
+}
+.partOpen:hover .partLink {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+/* The ring goes round the whole card, since that is what the link covers. */
+.partLink:focus-visible {
+  outline: none;
+}
+.partLink:focus-visible::after {
+  outline: 2px solid var(--eu-teal);
+  outline-offset: 2px;
+}
+@media (forced-colors: active) {
+  .partLink:focus-visible::after {
+    outline-color: Highlight;
+  }
+}
+/* A part that cannot be practised now says why, where the way in would be. */
+.partUnavailable {
+  display: flex;
+  align-items: center;
+  min-block-size: 44px;
+  color: var(--eu-muted);
+  font-size: 14px;
+}
 
 /* ------------------------------ a part's practice page ------------------------------ */
 .back {
@@ -249,25 +303,6 @@
   gap: 4px 12px;
   color: var(--eu-ink-2);
   font-size: 14px;
-}
-.simCard {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px 24px;
-  padding: 22px;
-}
-.simCardText {
-  display: grid;
-  gap: 4px;
-  max-inline-size: 60ch;
-}
-/* The home's two actions under the parts (§06): the simulation and the project. */
-.moreActions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
 }
 
 /* ------------------------------ results ------------------------------ */
@@ -820,9 +855,6 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .skillGroups {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .moreActions {
     grid-template-columns: minmax(0, 1fr);
   }
 }

@@ -19,15 +19,13 @@
  */
 import { useId, useRef, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
-import { Link } from "@/lib/i18n/navigation";
 import { useEuAction, useEuQuery, type EuPrefetched } from "@/lib/english-unit/client/provider";
 import { euRoutes } from "@/lib/english-unit/client/routes";
 import type { ProjectDetails, ProjectView } from "@/lib/english-unit/types";
 // The project's fields and limits are the engine's own rules (an import-free module).
 import { PROJECT_DETAIL_FIELDS, PROJECT_RULES } from "@/supabase/functions/_shared/english-unit/project/rules.ts";
-import { BackIcon } from "@/components/podtask/icons";
 import { ProblemState } from "@/components/english-unit/shell/states";
-import { Button, ButtonLink, Card, DoneMark, Field, Notice, TextArea, TextInput, flipInRtl } from "@/components/english-unit/ui/ui";
+import { Button, ButtonLink, Card, DoneMark, Field, Notice, TextArea, TextInput } from "@/components/english-unit/ui/ui";
 import { DocumentCard, PROJECT_VIEWS } from "./project-document";
 import { AskFirst, Told, focusAfterDialog } from "./settings-privacy";
 import { ProjectSkeleton } from "./skeletons";
@@ -222,10 +220,6 @@ function Project({ view, onView, onRefresh }: { view: ProjectView; onView(view: 
   return (
     <div className={styles.page}>
       <div className={styles.pageHead}>
-        <Link href={euRoutes.home()} className={styles.back}>
-          <BackIcon className={flipInRtl} aria-hidden />
-          {t("back")}
-        </Link>
         <h1 className={styles.pageTitle}>{t("title")}</h1>
         <p className={styles.pageLead}>{t("lead")}</p>
       </div>

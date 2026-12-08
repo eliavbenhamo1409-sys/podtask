@@ -12,15 +12,13 @@
  */
 import { useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
-import { Link } from "@/lib/i18n/navigation";
 import { useEuQuery, type EuPrefetched } from "@/lib/english-unit/client/provider";
 import { euRoutes } from "@/lib/english-unit/client/routes";
 import { useStartSession } from "@/lib/english-unit/client/use-start-session";
 import type { EuOutput, SessionSummaryView } from "@/lib/english-unit/types";
-import { BackIcon } from "@/components/podtask/icons";
 import { NoticeDialog } from "@/components/english-unit/legal/notice-dialog";
 import { ProblemState } from "@/components/english-unit/shell/states";
-import { Button, ButtonLink, Card, En, Eyebrow, Notice, flipInRtl } from "@/components/english-unit/ui/ui";
+import { Button, ButtonLink, Card, En, Eyebrow, Notice } from "@/components/english-unit/ui/ui";
 import { PracticeSkeleton } from "./skeletons";
 import styles from "./student.module.css";
 
@@ -72,10 +70,6 @@ function Simulation({ view }: { view: SimulationView }) {
   return (
     <div className={styles.page}>
       <div className={styles.pageHead}>
-        <Link href={euRoutes.home()} className={styles.back}>
-          <BackIcon className={flipInRtl} aria-hidden />
-          {t("back")}
-        </Link>
         <Eyebrow>
           <En>Part A · Part B · Part C</En> · {t("minutes", { minutes })}
         </Eyebrow>

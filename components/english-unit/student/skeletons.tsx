@@ -18,27 +18,19 @@ export function HomeSkeleton() {
           <Skeleton onNavy width={230} height={56} radius={16} />
         </div>
       </div>
-      <div className={styles.parts}>
-        {[0, 1, 2].map((index) => (
-          <Card key={index} className={styles.part}>
-            <Skeleton width={70} height={14} />
-            <Skeleton width="60%" height={24} />
-            <Skeleton width="92%" height={40} />
-            <Skeleton width="50%" height={16} />
-            <Skeleton width={150} height={44} radius={14} />
-          </Card>
-        ))}
-      </div>
-      <div className={styles.moreActions}>
-        {[0, 1].map((index) => (
-          <Card key={index} className={styles.simCard}>
-            <div className={styles.simCardText}>
-              <Skeleton width={160} height={24} />
-              <Skeleton width={260} height={18} />
-            </div>
-            <Skeleton width={150} height={44} radius={14} />
-          </Card>
-        ))}
+      <div className={styles.block}>
+        <Skeleton width={140} height={22} />
+        <div className={styles.parts}>
+          {[0, 1, 2].map((index) => (
+            <Card key={index} className={styles.part}>
+              <Skeleton width={70} height={14} />
+              <Skeleton width="60%" height={24} />
+              <Skeleton width="92%" height={40} />
+              <Skeleton width="50%" height={16} />
+              <Skeleton width={96} height={22} />
+            </Card>
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -138,7 +130,6 @@ export function ProgressSkeleton() {
   return (
     <div className={styles.page} aria-busy>
       <div className={styles.pageHead}>
-        <Skeleton width={90} height={20} />
         <Skeleton width="30%" height={40} />
         <Skeleton width="64%" height={22} />
       </div>
@@ -188,7 +179,6 @@ export function ProjectSkeleton() {
   return (
     <div className={styles.page} aria-busy>
       <div className={styles.pageHead}>
-        <Skeleton width={90} height={20} />
         <Skeleton width="30%" height={40} />
         <Skeleton width="64%" height={22} />
       </div>

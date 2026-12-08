@@ -10,7 +10,7 @@
     "home": "English Unit: לדף הבית של היחידה",
     "nav": {
       "label": "ניווט ראשי",
-      "overview": "סקירה כללית",
+      "practice": "תרגול",
       "simulation": "סימולציה",
       "project": "הפרויקט שלי",
       "progress": "ההתקדמות שלי"
@@ -21,7 +21,7 @@
       "switch": "English"
     },
     "settings": "הגדרות",
-    "settingsOf": "ההגדרות של {name}",
+    "accountLabel": "{name}, {level}. הגדרות",
     "areas": {
       "teacher": "אזור המורה",
       "content": "ניהול תוכן",

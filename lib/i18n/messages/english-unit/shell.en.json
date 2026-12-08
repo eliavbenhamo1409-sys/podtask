@@ -10,7 +10,7 @@
     "home": "English Unit home",
     "nav": {
       "label": "Main navigation",
-      "overview": "Overview",
+      "practice": "Practice",
       "simulation": "Simulation",
       "project": "My Project",
       "progress": "My Progress"
@@ -21,7 +21,7 @@
       "switch": "עברית"
     },
     "settings": "Settings",
-    "settingsOf": "Settings for {name}",
+    "accountLabel": "{name}, {level}. Settings",
     "areas": {
       "teacher": "Teacher area",
       "content": "Content",

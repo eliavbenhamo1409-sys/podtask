@@ -2,8 +2,8 @@
 
 | | |
 | --- | --- |
-| Status | Built: the home, a practice page for each part, the room, results, the simulation page, the project page, the progress page, settings and the guardian's page. Checked by hand in a desktop browser on the local development world (`EU_DEV_GATEWAY=memory`), in Hebrew and English, at full width and at 375 px, on 2026-12-08. **Not deployed.** In a production build every student page says the unit is not connected yet, until the `eu` function and the migration exist (`IMPLEMENTATION-STATUS.md`). Not built: the live voice in the room, and the screen for a first meeting with Aria (section 9). |
-| Verified against | The code at commit 57f71f1 (the student screens last changed in fa15799), and the hand checks recorded for steps 8 to 10 on 2026-12-08 |
+| Status | Built: the home, a practice page for each part, the room, results, the simulation page, the project page, the progress page, settings and the guardian's page. Checked by hand in a desktop browser on the local development world (`EU_DEV_GATEWAY=memory`), in Hebrew and English, at full width and at 375 px, on 2026-12-08; the bar and the home, reorganised the same day (sections 1 and 3), were checked again at 1440, 1280, 1081, 1080, 768, 375 and 360 px. **Not deployed.** In a production build every student page says the unit is not connected yet, until the `eu` function and the migration exist (`IMPLEMENTATION-STATUS.md`). Not built: the live voice in the room, and the screen for a first meeting with Aria (section 9). |
+| Verified against | The code at commit 57f71f1 (the student screens last changed in fa15799), with the bar and the home as the commit that changed this row left them; the hand checks recorded for steps 8 to 10 and for that reorganisation, on 2026-12-08 |
 | Code described | `app/[locale]/englishunit/(student)/`, `(room)/` and `(public)/`; `components/english-unit/student/`, `shell/student-shell.tsx`, `room/`, `legal/`; the views in `supabase/functions/_shared/english-unit/views/cards.ts`, `usecases/student-account.ts` and `usecases/student-sessions.ts` |
 | Open items | Section 10 |
 
@@ -15,18 +15,40 @@ feminine, as the rest of PodTask does.
 
 ## 1. The frame
 
-Every student page has the same bar (`shell/student-shell.tsx`): the PodTask
-mark with "English Unit" (a link home), the tabs, the student's level as a
-pill ("4 points" or "5 points"), her name as the link to her settings, and
-the language switch (Hebrew and English). Under every page a footer says
-that this is a practice environment, not the official Bagrut exam, and that
-its scores are estimates only. A skip link leads to the page's content.
+Every student page has the same bar (`shell/student-shell.tsx`), in three
+places that never mix:
 
-The tabs: **Overview**, **My Project**, **My Progress** and **Simulation**.
-The specification names the first three. Simulation was added as a tab
-because it is a page of its own; it is also one of the two actions under the
-part cards. The bar never waits for data: her name and level fill in when
-the server answers, and the page below has its own skeleton.
+- **The brand**: the PodTask mark with "English Unit", a link home.
+- **The sections**: four tabs, each the only way into its section.
+  **Practice** is the home and the three parts' practice pages; then
+  **Simulation**, **My Project** and **My Progress**. The current section is
+  underlined in teal and marked as the current page; on a part's practice
+  page the current section is Practice.
+- **Her account and the interface language**: one control with her initial,
+  her name and her level ("4 points" or "5 points") that leads to her
+  settings. Its accessible name says all three ("Lior Cohen, 5 points.
+  Settings"). Before she has chosen a level it shows her name only and is
+  not a link. Then the language switch (Hebrew and English).
+
+Below 1080 px the tabs take a row of their own under the brand and the
+account, shared evenly. On a phone the account shows her initial and her
+level, and the language switch its globe; both keep their full accessible
+names. The bar never waits for data: her name and level fill in when the
+server answers, and the page below has its own skeleton.
+
+The tab pages have no link back home: the bar is the way between sections.
+A part's practice page and a results page keep one link, "Back to
+practice", because they sit inside that section. Under every page a footer
+says that this is a practice environment, not the official Bagrut exam, and
+that its scores are estimates only. A skip link leads to the page's content.
+
+**A departure from the specification.** Its bar (section 06) names
+Overview, My Project and My Progress, and its home adds two more actions
+under the part cards: the simulation and the project. On 2026-12-08 the
+owner asked for fewer buttons and for clear sections that do not mix. Each
+section now has one way in: the first tab is called Practice, Simulation is
+a tab, and the home no longer repeats the Simulation and My Project tabs
+(section 3).
 
 ## 2. Routes
 
@@ -65,18 +87,24 @@ order:
 The estimate is a product estimate (`SESSION_MINUTES`): Part A 4 minutes,
 Part B 5, Part C 8, a simulation 30.
 
-**The three parts.** Under the panel, three cards: Part A, Personal
-Response; Part B, My Project; Part C, Listening & Speaking. Each has the
-part's name, one short line about it, how many sessions and answers she has
-done and when she last practised, a level in words only when there is
-enough evidence (section 8), and a way in. A part that cannot be practised
-says why, from the server's real reason. Part C shows its real
-availability: today no clip is published, so it says so
-(`QUESTION-BANK.md`, section 3).
+**The three parts.** Under the panel, under the heading "The parts of the
+exam", three cards: Part A, Personal Response; Part B, My Project; Part C,
+Listening & Speaking. Each has the part's name, its points, one short line
+about it, how many times she has answered in it (or that she has not
+practised it yet), a level in words only when there is enough evidence
+(section 8), and the way in. The way in is one link that covers the whole
+card: its visible words are "Practise" with an arrow (a spinner while the
+page is on its way), its accessible name says which part ("Practise Part
+A"), and the focus ring goes around the whole card. A part that cannot be
+practised is not a link and says why instead, from the server's real
+reason. Part C shows its real availability: today no clip is published, so
+it says so (`QUESTION-BANK.md`, section 3). The view also carries her
+sessions and when she last practised; the card does not show them.
 
-**Two more actions, no more.** A full simulation (whether one can be taken
-at her level now, or why not, and how many she took), and her project (tell
-us about it, or continue working on it). No graphs, tables, analyses or
+**Nothing from another section.** The simulation and the project have their
+own tabs, so the home does not repeat them (section 1). The chip with the
+part's name appears in the panel only when the sentence is a goal; the
+sentence names the part otherwise. No graphs, tables, analyses or
 recommendations on the home.
 
 ## 4. A part's practice page
