@@ -177,8 +177,12 @@ export interface VideoAnalysisProvider {
   analyze(request: VideoAnalysisRequest): Promise<VideoAnalysisDraft>;
 }
 
-/** What the browser needs to open a live voice session with Aria. */
-export interface VoiceGrant {
+/** What the browser needs to open a live voice session with Aria, by engine. */
+export type VoiceGrant = RealtimeVoiceGrant | LiveVoiceGrant;
+export type VoiceEngine = VoiceGrant["engine"];
+
+/** A Realtime session: the browser connects with a short-lived client secret. */
+export interface RealtimeVoiceGrant {
   engine: "realtime";
   model: string;
   /** A short-lived client secret for the provider's WebRTC endpoint. Never a long-lived key. */
@@ -186,7 +190,23 @@ export interface VoiceGrant {
   expires_at: IsoTime;
 }
 
+/**
+ * A GPT-Live session: the server already exchanged the browser's WebRTC
+ * offer with the provider. No secret reaches the browser, only the
+ * provider's answer to its offer; the connection it opens is the session.
+ */
+export interface LiveVoiceGrant {
+  engine: "live";
+  model: string;
+  /** The provider's id for the session. */
+  session_id: string;
+  /** The provider's SDP answer to the browser's offer. */
+  sdp: string;
+}
+
 export interface VoiceService {
+  /** Which engine this service opens. A Live session needs the browser's offer before it is opened. */
+  readonly engine: VoiceEngine;
   /**
    * Opens a provider session whose instructions were built on the server
    * for this session's mode (`voice/instructions.ts`). `turn` is the
@@ -194,16 +214,39 @@ export interface VoiceService {
    * of the `use_help` tool the model may call (empty: no tool); the
    * browser turns a call into `student.help`, which records it.
    *
-   * The grant is handed to the student's browser, and whatever the session
-   * is configured with can be read and changed there: the instructions hold
-   * nothing she may not see. Never a long-lived key.
+   * For a Live session `backend` is the prompt of the model behind the
+   * voice (it holds the `use_help` tool), `greeting` the line that opens
+   * the conversation, and `offer` the browser's WebRTC offer. `safety_id`
+   * is a one-way hash that lets the provider tell one student's requests
+   * from another's, never who she is.
+   *
+   * Whatever the session is configured with can reach the student's
+   * browser: the instructions hold nothing she may not see. Never a
+   * long-lived key.
    */
   mint(input: {
     session: Pick<EuSessionRow, "id" | "mode" | "kind" | "unit_level">;
     instructions: string;
+    backend: string | null;
+    greeting: string | null;
+    offer: string | null;
+    safety_id: string;
     turn: { mode: "patient" | "manual" };
     help: readonly HelpAction[];
   }): Promise<VoiceGrant>;
+}
+
+/**
+ * Reads one fixed line aloud in a natural voice, word for word: a speech
+ * synthesis, never a generative model that could change the words. It is
+ * given the line and nothing about the student. The browser checks the
+ * clip's text against its own line and falls back to the device voice
+ * when anything differs or fails.
+ */
+export interface ReadingService {
+  /** The provider, model and voice, for the record. */
+  readonly name: string;
+  read(text: string): Promise<{ audio: Uint8Array; mime: string }>;
 }
 
 /* ------------------------------ the bundle ------------------------------ */
@@ -217,6 +260,8 @@ export interface EuServices {
   /** Drafts a clip's analysis for an editor (`content.video_analyze`). No provider is wired yet: a person writes every analysis. */
   videoAnalysis: VideoAnalysisProvider | null;
   voice: VoiceService | null;
+  /** Reads a step's fixed lines in a natural voice (`student.read_aloud`). Null: the device voice reads them. */
+  reading: ReadingService | null;
   /** Random URL-safe token of the given number of bytes, and SHA-256 as lowercase hex. */
   randomToken(bytes: number): string;
   sha256(text: string): Promise<string>;

@@ -20,6 +20,7 @@ import { installBuiltinContent } from "@/supabase/functions/_shared/english-unit
 import { draft, scriptedAssessor, scriptedSpeech, synthRecording, type AssessorScript } from "@/supabase/functions/_shared/english-unit/evaluation/mock-provider.ts";
 import { makeWorld, PEOPLE, type TestWorld } from "@/supabase/functions/_shared/english-unit/testing/world.ts";
 import { devGateOpen } from "./backend";
+import { syncDevVoice } from "./dev-voice";
 
 export const EU_DEV_SENTINEL = "EU-DEV-WORLD-7f3a91";
 export const DEV_PERSONA_COOKIE = "eu_dev_user";
@@ -313,6 +314,8 @@ export async function devCall(personaCookie: string | undefined, action: string,
   if (!devGateOpen()) return { ok: false, code: "not_connected", status: 503 };
   try {
     const { world } = await devWorld();
+    // Aria's voice follows the developer's own key in `.env.local`, read now (`dev-voice.ts`).
+    syncDevVoice(world.services);
     const data = await dispatch(EU_REGISTRY, world.as(personaUserId(personaCookie)), action, JSON.parse(JSON.stringify(input ?? {})));
     return { ok: true, data: data === undefined ? null : JSON.parse(JSON.stringify(data)) };
   } catch (error) {

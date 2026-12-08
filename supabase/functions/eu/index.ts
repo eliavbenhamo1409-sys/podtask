@@ -10,9 +10,14 @@
  *    (`auth.getUser`); the gateway's own JWT check stays on.
  *  - Files: the private buckets `eu-recordings` and `eu-documents`, through
  *    signed URLs only (`storage.ts`).
- *  - Models: none configured yet. The unit then takes the paths that need
- *    no model (a teacher assesses; written support instead of a live voice)
- *    and says so on screen.
+ *  - Models: only Aria's voice, and only when the unit's own secret
+ *    `EU_OPENAI_API_KEY` is set: her live voice on GPT-Live
+ *    (`voice/live-provider.ts`) and the natural reading of fixed lines
+ *    (`voice/reading-provider.ts`), in learning and practice, for a student
+ *    with AI consent. Without it, and for everything else, the unit takes
+ *    the paths that need no model (a teacher assesses; written support and
+ *    the device voice instead of a live voice) and says so on screen. The
+ *    main product's OpenAI secrets are never read here.
  *
  * Deploy only with the owner's approval, together with every
  * `_shared/english-unit` file it imports, after the migration
@@ -29,6 +34,8 @@ import { SqlEuStore } from "../_shared/english-unit/sql-store.ts";
 import { EU_HOOKS, EU_REGISTRY } from "../_shared/english-unit/api/actions.ts";
 import { randomToken, sha256Hex } from "../_shared/english-unit/crypto.ts";
 import type { EuServices } from "../_shared/english-unit/services.ts";
+import { liveVoiceService } from "../_shared/english-unit/voice/live-provider.ts";
+import { speechReadingService } from "../_shared/english-unit/voice/reading-provider.ts";
 
 declare const Deno: {
   env: { get(key: string): string | undefined };
@@ -48,6 +55,9 @@ const executor = serviceRoleExecutor(sql, { statementTimeoutMs: 8000 });
 const admin = createClient(url, required("SUPABASE_SERVICE_ROLE_KEY"), { auth: { persistSession: false, autoRefreshToken: false } });
 const auth = createClient(url, publicKey, { auth: { persistSession: false, autoRefreshToken: false } });
 
+// The unit's own key: unset, Aria has no live voice and the device reads the lines.
+const voiceKey = Deno.env.get("EU_OPENAI_API_KEY") || null;
+
 const services: EuServices = {
   recordings: storageFiles(admin.storage.from("eu-recordings"), { publicKey }),
   documents: storageFiles(admin.storage.from("eu-documents"), { publicKey }),
@@ -55,7 +65,8 @@ const services: EuServices = {
   feedback: null,
   projectAnalysis: null,
   videoAnalysis: null,
-  voice: null,
+  voice: voiceKey ? liveVoiceService({ apiKey: voiceKey }) : null,
+  reading: voiceKey ? speechReadingService({ apiKey: voiceKey }) : null,
   randomToken,
   sha256: sha256Hex,
 };

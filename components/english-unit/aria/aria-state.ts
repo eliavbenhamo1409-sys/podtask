@@ -6,10 +6,17 @@
  *   completed     the session is over
  *   reconnecting  the browser says it is offline
  *   speaking      the reading voice is between its engine's "start" and
- *                 "end" events (lib/english-unit/client/speech.ts)
- *   listening     the microphone is recording
- *   processing    an answer is being saved, or a request is running
+ *                 "end" events (lib/english-unit/client/speech.ts), or
+ *                 Aria's live voice is audibly playing
+ *   listening     the microphone is recording, or the live voice hears the
+ *                 student speak
+ *   processing    an answer is being saved, a request is running, or the
+ *                 model behind the live voice is working on a reply
  *   idle          nothing is happening
+ *
+ * The live voice's states come from its real audio and events
+ * (lib/english-unit/client/live-voice.ts): a level above a threshold, never
+ * a guess about the student.
  *
  * Nothing about an answer is an input, so in a simulation the mind shows
  * only these technical states and never how an answer went.
@@ -27,14 +34,16 @@ export interface AriaInputs {
   activity: "idle" | "listening" | "processing";
   /** A request to the server is running. */
   busy: boolean;
+  /** Aria's live voice, when one is open: her voice plays, she hears the student, the model behind her works. */
+  live?: { speaking: boolean; listening: boolean; working: boolean } | null;
 }
 
-export function ariaStateOf({ finished, online, speaking, activity, busy }: AriaInputs): AriaState {
+export function ariaStateOf({ finished, online, speaking, activity, busy, live = null }: AriaInputs): AriaState {
   if (finished) return "completed";
   if (!online) return "reconnecting";
-  if (speaking) return "speaking";
-  if (activity === "listening") return "listening";
-  if (activity === "processing" || busy) return "processing";
+  if (speaking || live?.speaking) return "speaking";
+  if (activity === "listening" || live?.listening) return "listening";
+  if (activity === "processing" || busy || live?.working) return "processing";
   return "idle";
 }
 

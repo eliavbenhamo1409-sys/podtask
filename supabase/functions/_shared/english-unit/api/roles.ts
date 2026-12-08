@@ -51,6 +51,7 @@ export const ACTION_ROLES: Record<EuActionName, ActionRoles> = {
   "student.help": STUDENT,
   "student.session_finish": STUDENT,
   "student.session_voice": STUDENT,
+  "student.read_aloud": STUDENT,
   "student.voice_metric": STUDENT,
   "student.evaluate": STUDENT,
   "student.results_view": STUDENT,

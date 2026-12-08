@@ -7,6 +7,7 @@
  */
 import { useEffect, useRef } from "react";
 import type { MicRecorder } from "@/lib/english-unit/client/recorder";
+import type { SpeakOutcome } from "@/lib/english-unit/client/speech";
 import type { SetPromptView } from "@/lib/english-unit/types";
 import { En, Pill, cx } from "@/components/english-unit/ui/ui";
 import type { RoomTools } from "./room-tools";
@@ -114,26 +115,46 @@ export function useStepFocus<T extends HTMLElement>() {
 
 /**
  * Reads a step's lines aloud once, when it appears, and stops when it goes.
- * `onDone` runs when every line was read to the end.
+ * With Aria's live voice on, the reading waits until she has had her turn
+ * (`RoomVoice.quiet`), and is left out when the student has meanwhile
+ * started an answer or a reading of her own. `onDone` runs when every line
+ * was read to the end. `onSettled` runs once the step is ready for a
+ * conversation: after the reading ends in any way (`read` says whether every
+ * line was heard), or at once when nothing is read.
  */
-export function useReadOnEntry(tools: Pick<RoomTools, "say" | "voice">, lines: readonly string[], enabled: boolean, onDone?: () => void) {
+export function useReadOnEntry(tools: Pick<RoomTools, "say" | "voice" | "live" | "mic">, lines: readonly string[], enabled: boolean, onDone?: () => void, onSettled?: (read: boolean) => void) {
   const { say } = tools;
   const { speaker } = tools.voice;
+  const { room } = tools.live;
+  const { recorder } = tools.mic;
   const text = lines.join("\n");
   const done = useRef(onDone);
+  const settled = useRef(onSettled);
   useEffect(() => {
     done.current = onDone;
+    settled.current = onSettled;
   });
 
   useEffect(() => {
-    if (!enabled || text === "") return;
+    if (!enabled || text === "") {
+      settled.current?.(false);
+      return;
+    }
     let live = true;
-    void say(text.split("\n")).then((outcome) => {
-      if (live && outcome === "done") done.current?.();
-    });
+    void room
+      .quiet()
+      .then((): Promise<SpeakOutcome> | SpeakOutcome => {
+        if (!live || recorder.isRecording || speaker.getSnapshot().speaking) return "stopped";
+        return say(text.split("\n"));
+      })
+      .then((outcome) => {
+        if (!live) return;
+        if (outcome === "done") done.current?.();
+        settled.current?.(outcome === "done");
+      });
     return () => {
       live = false;
       speaker.stop();
     };
-  }, [enabled, say, speaker, text]);
+  }, [enabled, say, speaker, room, recorder, text]);
 }

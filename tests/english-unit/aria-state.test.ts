@@ -10,10 +10,13 @@
  *    true only once the device's speech engine says the sound started, and
  *    ends with it, with a stop, or when the sound never starts.
  *
+ *  - Aria's live voice: its audio drives the same states. Her voice playing
+ *    is speaking, the student heard while she can hear is listening, the
+ *    model behind her working is processing; never more than that.
+ *
  * What this does not cover: a real browser's speech engine (its events are
- * faked here), and the mind's drawing itself. There is no live voice model
- * in the room yet; when one is connected, its audio events have to drive
- * `speaking` the same way.
+ * faked here), real audio levels (the live voice's edges are tested in
+ * live-voice-core.test.ts), and the mind's drawing itself.
  */
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -44,6 +47,29 @@ test("acceptance 22: the mind speaks only while the voice speaks, works only whi
     assert.equal(state === "completed", input.finished, `completed: ${label}`);
     assert.equal(state === "reconnecting", !input.finished && !input.online, `reconnecting: ${label}`);
   }
+});
+
+test("the live voice drives the same states: her voice is speaking, the student heard is listening, the model's work is processing", () => {
+  const calm: AriaInputs = { finished: false, online: true, speaking: false, activity: "idle", busy: false };
+  const quiet = { speaking: false, listening: false, working: false };
+  assert.equal(ariaStateOf({ ...calm, live: quiet }), "idle", "an open voice with nothing going on is idle");
+  assert.equal(ariaStateOf({ ...calm, live: null }), "idle");
+  for (const speaking of [false, true])
+    for (const listening of [false, true])
+      for (const working of [false, true])
+        for (const activity of ["idle", "listening", "processing"] as const)
+          for (const reading of [false, true]) {
+            const input: AriaInputs = { ...calm, speaking: reading, activity, live: { speaking, listening, working } };
+            const state = ariaStateOf(input);
+            const label = JSON.stringify(input);
+            assert.equal(state === "speaking", reading || speaking, `speaking: ${label}`);
+            assert.equal(state === "listening", !reading && !speaking && (activity === "listening" || listening), `listening: ${label}`);
+            assert.equal(state === "processing", !reading && !speaking && activity !== "listening" && !listening && (activity === "processing" || working), `processing: ${label}`);
+          }
+  // The end and a dropped connection stay as they were, whatever the voice does.
+  const loud = { speaking: true, listening: true, working: true };
+  assert.equal(ariaStateOf({ ...calm, finished: true, live: loud }), "completed");
+  assert.equal(ariaStateOf({ ...calm, online: false, live: loud }), "reconnecting");
 });
 
 test("nothing going on is idle, never processing; a dropped connection and the end are still", () => {

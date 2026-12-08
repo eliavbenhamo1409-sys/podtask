@@ -28,9 +28,11 @@ import type { ConsentBasis, ConsentScope, EuConsentRow } from "./tables.ts";
 /**
  * The notice text is versioned. A changed notice has to be read again.
  * 2026.12.2 added what a teacher sees, what Aria remembers, what happens to
- * her project, and what each kind of deletion leaves behind.
+ * her project, and what each kind of deletion leaves behind. 2026.12.3 added
+ * Aria's live conversation and the natural reading voice (item "voice"),
+ * and names their provider, OpenAI.
  */
-export const CONSENT_NOTICE_VERSION = "2026.12.2";
+export const CONSENT_NOTICE_VERSION = "2026.12.3";
 
 export const CONSENT_POLICY = {
   /** Who can stand behind AI processing of a student's voice. Never the student alone. */

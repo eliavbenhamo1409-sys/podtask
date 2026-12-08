@@ -68,6 +68,7 @@ export function ClipPlayer({
   aside,
   silence,
   onPlaying,
+  onEnded,
   onTrouble,
   onFailed,
   onSkip,
@@ -93,6 +94,8 @@ export function ClipPlayer({
   /** Stops Aria's voice. */
   silence(): void;
   onPlaying(playing: boolean): void;
+  /** The clip played to the end of its range. */
+  onEnded?(): void;
   /** The clip cannot be played (null: it can, or it is gone from the screen). */
   onTrouble(trouble: ClipTrouble | null): void;
   /** Each failure, with its code (`yt_error_<n>` for YouTube's own answer). */
@@ -170,11 +173,13 @@ export function ClipPlayer({
   }
 
   function finish() {
+    if (ended.current) return;
     ended.current = true;
     setState("ended");
     setWatched(true);
     if (length !== null) setAt(length);
     onPlaying(false);
+    onEnded?.();
   }
 
   function failed(reason: number | string) {

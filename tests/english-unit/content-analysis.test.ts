@@ -369,6 +369,7 @@ test("a published clip: the draft goes to a new version with copies of its sets,
 test("Aria in learning is told a model's analysis only once a person approved the clip", async () => {
   const told: string[] = [];
   const voice: VoiceService = {
+    engine: "realtime",
     async mint(input) {
       told.push(input.instructions);
       return { engine: "realtime", model: "voice-test", client_secret: "ek_test_secret", expires_at: "2026-12-07T12:00:00.000Z" };

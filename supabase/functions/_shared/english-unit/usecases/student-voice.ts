@@ -1,17 +1,30 @@
 /**
- * Aria's live voice in a session, and the timings a browser reports about it.
+ * Aria's live voice in a session, the natural reading of a step's fixed
+ * lines, and the timings a browser reports about the voice.
  *
- * `student.session_voice` hands the browser a short-lived grant for a live
- * conversation with Aria, with instructions the server builds for this
- * session (`voice/instructions.ts`). The mode decides first: no generative
- * voice model takes part in an exam (`modes.ts`), so an exam gets no grant
- * and the provider is never called. Then the gate every screen shows
- * (`liveVoiceView`): AI consent on record now, and a provider configured.
- * The `voice_engine` the session was created with decides nothing.
+ * `student.session_voice` hands the browser a grant for a live conversation
+ * with Aria, with prompts the server builds for this session
+ * (`voice/instructions.ts`). The mode decides first: no generative voice
+ * model takes part in an exam (`modes.ts`), so an exam gets no grant and the
+ * provider is never called. Then the gate every screen shows
+ * (`liveVoiceView`): AI consent on record now, the current notice read
+ * (it names the provider), and a provider configured. The `voice_engine`
+ * the session was created with decides nothing. On GPT-Live the browser
+ * sends its WebRTC offer and the grant is the provider's answer; on
+ * Realtime it is a short-lived client secret.
  *
- * The grant's secret goes to her browser once. It is never stored or
- * logged, and the audit log records only that a grant was handed out
- * (`voice.grant`); those rows are what limits a session's grants.
+ * A grant goes to her browser once. It is never stored or logged, and the
+ * audit log records only that one was handed out (`voice.grant`); those rows
+ * are what limits a session's grants.
+ *
+ * `student.read_aloud` reads one fixed line of the step on screen in a
+ * natural voice: the line is taken from the session's own view on the
+ * server, never from the browser, so nothing else can be read with it. It
+ * is held to the live voice's gate (learning and practice only, AI consent,
+ * the notice), although only the line is sent: the notice promises no model
+ * hears anything in a session without that consent, and this keeps the
+ * promise simple. In an exam the fixed lines are read by the device voice,
+ * as written, and the provider is never called.
  *
  * `student.voice_metric` stores one timing of a live voice session, for the
  * P50/P95 targets (docs/english-unit/VOICE-PERFORMANCE.md): no audio, no
@@ -20,23 +33,24 @@
 import { audit } from "../api/audit.ts";
 import { defineAction, type RegisteredAction } from "../api/registry.ts";
 import { actorOf, ownSession } from "../api/scope.ts";
-import type { VoiceGrantView } from "../api/types.ts";
+import type { ReadAloudView, VoiceGrantView } from "../api/types.ts";
 import * as v from "../api/validate.ts";
-import { loadConsent } from "../consent.ts";
+import { loadConsent, mayUseAi, type ConsentState } from "../consent.ts";
 import { isApproved, videoUsable } from "../content-rules.ts";
 import { assertLiveVoiceAllowed, modePolicy } from "../modes.ts";
 import { projectForModels } from "../project/facts.ts";
-import type { VoiceGrant } from "../services.ts";
+import type { EuServices, VoiceGrant } from "../services.ts";
 import { loadFormContent } from "../sessions/form.ts";
 import { sessionEnded } from "../sessions/rules.ts";
-import { currentSlot, isSubmitted, latestAttempts, promptView, revealedSupport, settleSession } from "../sessions/view.ts";
-import { conflict, type EuStore } from "../store.ts";
+import { buildSessionView, currentSlot, isSubmitted, latestAttempts, promptView, revealedSupport, settleSession } from "../sessions/view.ts";
+import { conflict, invalid, type EuStore } from "../store.ts";
 import type { AnswerKey, EuQuestionSetRow, EuSessionRow, EuVideoRow, EuVoiceMetricRow } from "../tables.ts";
 import { PART_OF_RESPONSE } from "../types.ts";
 import { SESSION_MINUTES } from "../views/cards.ts";
 import { liveVoiceView, sessionPart } from "../views/shared.ts";
+import { LIVE_VOICE } from "../voice/live-provider.ts";
 import {
-  buildVoiceInstructions,
+  buildVoicePrompts,
   VOICE_RULES,
   VOICE_TURN,
   type VoiceBrief,
@@ -60,6 +74,25 @@ const VOICE_METRICS = ["connect_ms", "first_audio_ms", "response_start_ms", "rec
 
 function sessionIdInput(raw: unknown): { session_id: string } {
   return { session_id: v.uuid(v.object(raw).session_id, "session_id") };
+}
+
+/** Product decision (ours): the most lines a step reads; a step reads at most three per offered set. */
+const READ_ALOUD_MAX_INDEX = 19;
+
+/** Base64 without Buffer: the same code runs in Deno and in Node. */
+function base64(bytes: Uint8Array): string {
+  let binary = "";
+  const chunk = 0x8000;
+  for (let at = 0; at < bytes.length; at += chunk) binary += String.fromCharCode(...bytes.subarray(at, at + chunk));
+  return btoa(binary);
+}
+
+/** The reading voice's gate: the live voice's, with its own provider. */
+function readingBlocker(consent: ConsentState, services: Pick<EuServices, "reading">): string | null {
+  if (consent.ai !== "granted") return "no_ai_consent";
+  if (!mayUseAi(consent)) return "notice_not_read";
+  if (!services.reading) return "not_configured";
+  return null;
 }
 
 /* ------------------------------ the brief ------------------------------ */
@@ -156,9 +189,14 @@ export async function loadVoiceBrief(store: EuStore, session: EuSessionRow, mode
 
 export const STUDENT_VOICE_ACTIONS: RegisteredAction[] = [
   defineAction("student.session_voice", {
-    input: sessionIdInput,
+    input: (raw) => {
+      const o = v.object(raw);
+      const session_id = v.uuid(o.session_id, "session_id");
+      const sdp = v.optional(o.sdp, (value) => v.text(value, "sdp", { min: 1, max: LIVE_VOICE.maxOfferChars, trim: false }));
+      return sdp === undefined ? { session_id } : { session_id, sdp };
+    },
     scope: (ctx, input) => ownSession(ctx, input.session_id),
-    handler: async (ctx, _input, found): Promise<VoiceGrantView> => {
+    handler: async (ctx, input, found): Promise<VoiceGrantView> => {
       const { store, services } = ctx;
       const now = store.now();
       const session = await settleSession(store, found, now);
@@ -180,10 +218,26 @@ export const STUDENT_VOICE_ACTIONS: RegisteredAction[] = [
         return { grant: null, reason: "too_many_grants" };
       }
 
+      const engine = services.voice.engine;
+      // A Live session is opened with the browser's offer: one that sends none is out of step with the view it was given.
+      const offer = input.sdp ?? null;
+      if (engine === "live" && offer === null) throw invalid("sdp_required");
+
       const brief = await loadVoiceBrief(store, session, mode);
+      // A grant handed out in this session before: the connection dropped, and Aria comes back rather than greeting again.
+      const prompts = buildVoicePrompts(brief, engine, { resumed: recent.length > 0 });
       let grant: VoiceGrant;
       try {
-        grant = await services.voice.mint({ session, instructions: buildVoiceInstructions(brief), turn: { mode: VOICE_TURN[mode] }, help: brief.help });
+        grant = await services.voice.mint({
+          session,
+          instructions: prompts.voice,
+          backend: prompts.backend,
+          greeting: prompts.greeting,
+          offer: engine === "live" ? offer : null,
+          safety_id: (await services.sha256(`eu-voice:${session.student_id}`)).slice(0, 48),
+          turn: { mode: VOICE_TURN[mode] },
+          help: brief.help,
+        });
       } catch {
         // No voice this time: the screen goes on with written support.
         return { grant: null, reason: "voice_unavailable" };
@@ -192,6 +246,35 @@ export const STUDENT_VOICE_ACTIONS: RegisteredAction[] = [
       // That a grant was handed out, never the grant.
       await audit(ctx, { action: "voice.grant", role: "student", target: "eu_session", id: session.id, details: { engine: grant.engine } });
       return { grant, reason: null };
+    },
+  }),
+
+  defineAction("student.read_aloud", {
+    input: (raw) => {
+      const o = v.object(raw);
+      return { session_id: v.uuid(o.session_id, "session_id"), index: v.integer(o.index, "index", { min: 0, max: READ_ALOUD_MAX_INDEX }) };
+    },
+    scope: (ctx, input) => ownSession(ctx, input.session_id),
+    handler: async (ctx, input, found): Promise<ReadAloudView> => {
+      const { store, services } = ctx;
+      const now = store.now();
+      const session = await settleSession(store, found, now);
+      // In an exam the lines are read as written by the device voice; no provider hears them.
+      if (session.mode === "exam" || !modePolicy(session.mode).liveVoice) return { clip: null, reason: "exam_mode" };
+      if (sessionEnded(session)) throw conflict("session_ended");
+      const blocker = readingBlocker(await loadConsent(store, session.student_id), services);
+      if (blocker !== null || !services.reading) return { clip: null, reason: blocker ?? "not_configured" };
+      // The line as the screen has it now: nothing the browser sends can be read in its place.
+      const view = await buildSessionView({ store, services }, session, now);
+      const say = view.step.kind === "finished" ? [] : view.step.say;
+      const text = say[input.index];
+      if (typeof text !== "string" || text.trim() === "") return { clip: null, reason: "no_line" };
+      try {
+        const clip = await services.reading.read(text);
+        return { clip: { text, audio: base64(clip.audio), mime: clip.mime }, reason: null };
+      } catch {
+        return { clip: null, reason: "reading_unavailable" };
+      }
     },
   }),
 

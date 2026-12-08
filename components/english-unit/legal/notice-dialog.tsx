@@ -18,7 +18,7 @@ import { CONSENT_NOTICE_VERSION } from "@/supabase/functions/_shared/english-uni
 import { Button, Dialog, Notice } from "@/components/english-unit/ui/ui";
 import styles from "./legal.module.css";
 
-const ITEMS = ["recorded", "listen", "teacher", "ai", "remember", "project", "never", "kept", "practice"] as const;
+const ITEMS = ["recorded", "listen", "teacher", "ai", "voice", "remember", "project", "never", "kept", "practice"] as const;
 
 /** The notice's items, word for word: in the dialog, and on the page a guardian opens from a student's link. */
 export function NoticeItems() {

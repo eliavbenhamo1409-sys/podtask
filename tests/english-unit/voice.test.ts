@@ -27,6 +27,7 @@ import { addContent, makeWorld, PEOPLE, SCHOOL_1, type TestWorld } from "../../s
 import { loadVoiceBrief, VOICE_METRIC_RULES } from "../../supabase/functions/_shared/english-unit/usecases/student-voice.ts";
 import {
   buildVoiceInstructions,
+  buildVoicePrompts,
   VOICE_NOTE_PREFIX,
   VOICE_RULES,
   type VoiceBrief,
@@ -45,6 +46,7 @@ function scriptedVoice(options: { fail?: boolean } = {}): { voice: VoiceService;
   return {
     calls,
     voice: {
+      engine: "realtime",
       async mint(input) {
         calls.push(input);
         if (options.fail) throw new Error("provider down");
@@ -52,6 +54,11 @@ function scriptedVoice(options: { fail?: boolean } = {}): { voice: VoiceService;
       },
     },
   };
+}
+
+/** A Realtime grant's secret, or null. */
+function secret(view: EuOutput<"student.session_voice">): string | null {
+  return view.grant?.engine === "realtime" ? view.grant.client_secret : null;
 }
 
 function go<N extends EuActionName>(w: TestWorld, user: string | null, name: N, input: EuInput<N>): Promise<EuOutput<N>> {
@@ -127,7 +134,7 @@ test("the gate is the one every screen shows, read now: AI consent on record, a 
   assert.equal(late.calls.length, 0);
   await go(w, PEOPLE.tamar, "teacher.consent_record", { class_id: w.classes.tamar.id, student_ids: [PEOPLE.noa], reference: "Form 12, signed 2026-12-01" });
   const granted = await go(w, PEOPLE.noa, "student.session_voice", { session_id });
-  assert.equal(granted.grant?.client_secret, SECRET);
+  assert.equal(secret(granted), SECRET);
   assert.equal(granted.reason, null);
   assert.equal((await w.store.get("eu_sessions", session_id))?.voice_engine, "realtime", "the session now speaks with Aria");
   await go(w, PEOPLE.noa, "student.voice_metric", { session_id, metric: "connect_ms", value: 300 });
@@ -157,9 +164,9 @@ test("the gate is the one every screen shows, read now: AI consent on record, a 
   await refused(go(w4, PEOPLE.lior, "student.session_voice", { session_id: RANDOM_ID }), "session_not_found");
   await refused(go(w4, PEOPLE.lior, "student.voice_metric", { session_id: fourth.session_id, metric: "connect_ms", value: 1 }), "session_not_found");
   // Before she begins (Aria greets her and reads the set), and after.
-  assert.equal((await go(w4, PEOPLE.noa, "student.session_voice", { session_id: fourth.session_id })).grant?.client_secret, SECRET);
+  assert.equal(secret(await go(w4, PEOPLE.noa, "student.session_voice", { session_id: fourth.session_id })), SECRET);
   await go(w4, PEOPLE.noa, "student.session_begin", { session_id: fourth.session_id });
-  assert.equal((await go(w4, PEOPLE.noa, "student.session_voice", { session_id: fourth.session_id })).grant?.client_secret, SECRET);
+  assert.equal(secret(await go(w4, PEOPLE.noa, "student.session_voice", { session_id: fourth.session_id })), SECRET);
   await go(w4, PEOPLE.noa, "student.session_finish", { session_id: fourth.session_id });
   const before = own.calls.length;
   await refused(go(w4, PEOPLE.noa, "student.session_voice", { session_id: fourth.session_id }), "session_ended");
@@ -500,6 +507,10 @@ test("the largest session the content and project rules allow stays under the ca
     for (const [name, brief] of Object.entries(sessions(mode))) {
       const text = buildVoiceInstructions(brief);
       assert.ok(text.length <= VOICE_RULES.maxInstructionChars, `${mode} ${name}: ${text.length} characters`);
+      // GPT-Live: the voice's text carries Live's rules too, and the backend's prompt carries no material at all.
+      const live = buildVoicePrompts(brief, "live");
+      assert.ok(live.voice.length <= VOICE_RULES.liveMaxInstructionChars, `${mode} ${name} on Live: ${live.voice.length} characters`);
+      assert.ok((live.backend ?? "").length < 4000, `${mode} ${name}, the backend: ${(live.backend ?? "").length} characters`);
     }
   }
   const text = buildVoiceInstructions(sessions("learning").partB);

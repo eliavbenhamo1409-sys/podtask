@@ -188,12 +188,18 @@ export function sessionSummary(loaded: LoadedSession): SessionSummaryView {
 
 /* ------------------------------ the rest ------------------------------ */
 
-/** Whether Aria can speak live: the mode allows it, the student has AI consent on record, and a voice provider is configured. */
+/**
+ * Whether Aria can speak live: the mode allows it, the student has AI
+ * consent on record and read the current notice (which names the voice's
+ * provider), and a voice provider is configured.
+ */
 export function liveVoiceView(mode: SessionMode | null, consent: ConsentState, services: Pick<EuServices, "voice">): LiveVoiceView {
-  if (mode !== null && !modePolicy(mode).liveVoice) return { available: false, reason: "exam_mode" };
-  if (!mayUseAi(consent)) return { available: false, reason: "no_ai_consent" };
-  if (!services.voice) return { available: false, reason: "not_configured" };
-  return { available: true, reason: null };
+  const engine = services.voice ? services.voice.engine : null;
+  if (mode !== null && !modePolicy(mode).liveVoice) return { available: false, reason: "exam_mode", engine: null };
+  if (consent.ai !== "granted") return { available: false, reason: "no_ai_consent", engine };
+  if (!mayUseAi(consent)) return { available: false, reason: "notice_not_read", engine };
+  if (!services.voice) return { available: false, reason: "not_configured", engine };
+  return { available: true, reason: null, engine };
 }
 
 export function studentSummary(actor: Pick<EuActor, "displayName">, student: EuStudentRow | null): StudentSummary {

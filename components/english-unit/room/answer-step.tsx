@@ -12,18 +12,23 @@
  * against her.
  *
  * Help (practice and learning only) is asked from the server, which records
- * it next to the answer and reveals exactly what was asked for.
+ * it next to the answer and reveals exactly what was asked for. With Aria's
+ * live voice on, she may ask for the same help for the student (`use_help`):
+ * it goes through the same buttons' code, with the same guards (nothing is
+ * deleted without the student's own confirmation), and she is told what the
+ * screen did. She is also told when an answer starts and is submitted.
  */
 import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { euErrorCode, isTransient } from "@/lib/english-unit/client/errors";
+import { answerStartedNote, answerSubmittedNote, helpUsedNote, stepNote, type HelpOutcome } from "@/lib/english-unit/client/live-voice-core";
 import type { Recording } from "@/lib/english-unit/client/recorder";
 import { uploadFile } from "@/lib/english-unit/client/upload";
 import type { HelpAction, UiLocale } from "@/lib/english-unit/types";
 import { BulbIcon, CheckIcon, MicIcon, QuestionIcon, RefreshIcon, RepeatIcon, StopIcon, VolumeIcon } from "@/components/podtask/icons";
 import { Button, Card, Dialog, En, Notice, Pill, Spinner } from "@/components/english-unit/ui/ui";
 import { LevelMeter, SetText, useReadOnEntry, useStepFocus } from "./room-parts";
-import { clockText, type AnswerStepView, type BarRender, type RoomTools } from "./room-tools";
+import { clockText, isSessionView, type AnswerStepView, type BarRender, type RoomTools } from "./room-tools";
 import styles from "./room.module.css";
 
 /** A press shorter than this is a slip of the finger, not an answer: it is not sent. */
@@ -38,14 +43,20 @@ const HELP_ICON: Record<HelpAction, typeof RepeatIcon> = {
 
 const MIC_PROBLEMS = new Set(["unsupported", "denied", "no_device", "in_use", "failed"]);
 
+/** The written support a session shows now, after help was given. */
+function supportOf(view: unknown): AnswerStepView["support"] {
+  return isSessionView(view) && view.step.kind === "answer" ? view.step.support : null;
+}
+
 export function AnswerStep({ tools, step, bar }: { tools: RoomTools; step: AnswerStepView; bar: BarRender }) {
   const t = useTranslations("euSession.answer");
   const helpText = useTranslations("euSession.help");
   const device = useTranslations("euDevice");
   const shell = useTranslations("euShell");
   const locale = useLocale() as UiLocale;
-  const { view, mic, voice, voiceState, busy, online, remaining, act, call, report, fail, say, pauseClip, setActivity, setFiles, openNotice, submitted } = tools;
+  const { view, mic, voice, voiceState, live, busy, online, remaining, act, call, report, fail, say, pauseClip, setActivity, setFiles, openNotice, submitted } = tools;
   const { speaker } = voice;
+  const { room } = live;
   const { recorder } = mic;
   const titleRef = useStepFocus<HTMLHeadingElement>();
 
@@ -67,7 +78,13 @@ export function AnswerStep({ tools, step, bar }: { tools: RoomTools; step: Answe
   const [discardOpen, setDiscardOpen] = useState(false);
   const [expired, setExpired] = useState(false);
 
-  useReadOnEntry(tools, step.say, autoRead, () => setHeard(true));
+  useReadOnEntry(
+    tools,
+    step.say,
+    autoRead,
+    () => setHeard(true),
+    (read) => room.stepSettled(stepNote({ kind: "answer", response: step.response, attempt: step.attempt, clip: step.clip !== null }, read)),
+  );
 
   const full = step.files >= step.rules.max_files;
   const locked = recording || saving;
@@ -132,15 +149,19 @@ export function AnswerStep({ tools, step, bar }: { tools: RoomTools; step: Answe
     pauseClip();
     // The first press may ask the browser for the microphone; its answer is shown under the question.
     if (!(await mic.open())) return;
+    // Aria is silent from the first sample on, and hears a practice answer not even for a moment (the room keeps this while the answer is recorded).
+    room.hush("recording", true, { input: view.mode !== "learning" });
     try {
       recorder.start();
     } catch {
+      room.hush("recording", false);
       report({ key: "mic_failed" });
       return;
     }
     setElapsed(0);
     setRecording(true);
     setActivity("listening");
+    room.note(answerStartedNote(step.response));
   }
 
   async function stop(): Promise<boolean> {
@@ -234,7 +255,9 @@ export function AnswerStep({ tools, step, bar }: { tools: RoomTools; step: Answe
   async function submit() {
     speaker.stop();
     const next = await act("submit", "student.answer_submit", { response_id: step.response_id, reason: "done" });
-    if (next) submitted(step.response_id);
+    if (!next) return;
+    submitted(step.response_id);
+    room.answerSubmitted(answerSubmittedNote(step.response));
   }
 
   async function discard() {
@@ -250,13 +273,18 @@ export function AnswerStep({ tools, step, bar }: { tools: RoomTools; step: Answe
     setUnsent(null);
     setLengths({});
     setFiles(0);
+    room.note(helpUsedNote("retry", null));
+  }
+
+  async function hearAgain(): Promise<boolean> {
+    const outcome = await say(step.say);
+    if (outcome === "done") setHeard(true);
+    return outcome === "done";
   }
 
   function listen() {
     speaker.prime();
-    void say(step.say).then((outcome) => {
-      if (outcome === "done") setHeard(true);
-    });
+    void hearAgain();
   }
 
   async function askFor(action: HelpAction) {
@@ -267,6 +295,7 @@ export function AnswerStep({ tools, step, bar }: { tools: RoomTools; step: Answe
         setRecording(false);
         setActivity("idle");
         report({ key: "take_dropped" });
+        room.note(helpUsedNote("retry", null));
       } else {
         setDiscardOpen(true);
       }
@@ -274,13 +303,47 @@ export function AnswerStep({ tools, step, bar }: { tools: RoomTools; step: Answe
     }
     if (action === "repeat_question") {
       // She hears it at once; the server records the request next to the answer (hearing again is not counted as help).
-      listen();
+      speaker.prime();
       void call("student.help", { response_id: step.response_id, action }).catch(() => {});
+      if (await hearAgain()) room.note(helpUsedNote(action, null));
       return;
     }
     speaker.stop();
-    await act("help", "student.help", { response_id: step.response_id, action });
+    const next = await act("help", "student.help", { response_id: step.response_id, action });
+    if (next) room.note(helpUsedNote(action, supportOf(next)));
   }
+
+  /**
+   * What the screen does when Aria asks for help: exactly what the button
+   * does, with the same guards. A retry only opens the question "delete and
+   * answer again?", which the student answers herself.
+   */
+  async function helpByVoice(action: HelpAction): Promise<HelpOutcome> {
+    if (recorder.isRecording || saving) return { kind: "recording" };
+    switch (action) {
+      case "retry":
+        if (step.files === 0 && !unsent) return { kind: "nothing_to_retry" };
+        setDiscardOpen(true);
+        return { kind: "confirm_retry" };
+      case "repeat_question":
+        if (voiceState === "unavailable") return { kind: "read_again", read: false };
+        void call("student.help", { response_id: step.response_id, action }).catch(() => {});
+        return { kind: "read_again", read: await hearAgain() };
+      case "explain_question":
+      case "help": {
+        if (step.help_used.includes(action)) return { kind: "shown", support: step.support, already: true };
+        const next = await act("help", "student.help", { response_id: step.response_id, action });
+        return next ? { kind: "shown", support: supportOf(next), already: false } : { kind: "failed" };
+      }
+    }
+  }
+
+  // Help that Aria asks for, while this answer is on screen (the latest version, as for the timers above).
+  const voiceHelp = useRef(helpByVoice);
+  useEffect(() => {
+    voiceHelp.current = helpByVoice;
+  });
+  useEffect(() => room.handleHelp((action) => voiceHelp.current(action)), [room]);
 
   function helpDisabled(action: HelpAction): boolean {
     if (busy !== null || saving) return true;

@@ -4,10 +4,13 @@
  * Choosing one of two sets. Aria reads both, the one being read is marked,
  * and each has one button. In practice and learning the student may ask for
  * two other sets; the exam form is locked (the server refuses a swap there).
+ * With the live voice on, Aria is told when both sets were read, and may
+ * have them read again; other help waits for an answer.
  */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import type { UiLocale } from "@/lib/english-unit/types";
+import { stepNote, type HelpOutcome } from "@/lib/english-unit/client/live-voice-core";
+import type { HelpAction, UiLocale } from "@/lib/english-unit/types";
 import { RefreshIcon, VolumeIcon } from "@/components/podtask/icons";
 import { Button, Card, Pill } from "@/components/english-unit/ui/ui";
 import { SetText, useReadOnEntry, useStepFocus } from "./room-parts";
@@ -31,7 +34,13 @@ export function ChooseStep({ tools, step, bar }: { tools: RoomTools; step: Choos
   const show = view.question_text === "keywords" && voiceState !== "unavailable" ? "keywords" : "shown";
   const line = voice.speaking && !scripted ? voice.line : null;
 
-  useReadOnEntry(tools, step.say, true, () => setHeard(true));
+  useReadOnEntry(
+    tools,
+    step.say,
+    true,
+    () => setHeard(true),
+    (read) => tools.live.room.stepSettled(stepNote({ kind: "choose", response: step.response }, read)),
+  );
 
   async function choose(setId: string) {
     setPicked(setId);
@@ -43,6 +52,21 @@ export function ChooseStep({ tools, step, bar }: { tools: RoomTools; step: Choos
     voice.speaker.prime();
     void tools.say(step.say);
   }
+
+  /** Aria asks for help before a set is chosen: she may have both sets read again; anything else is for an answer. */
+  async function helpByVoice(action: HelpAction): Promise<HelpOutcome> {
+    if (action !== "repeat_question") return { kind: "no_answer" };
+    if (voiceState === "unavailable") return { kind: "read_again", read: false };
+    const outcome = await tools.say(step.say);
+    if (outcome === "done") setHeard(true);
+    return { kind: "read_again", read: outcome === "done" };
+  }
+  const latest = useRef(helpByVoice);
+  useEffect(() => {
+    latest.current = helpByVoice;
+  });
+  const { room } = tools.live;
+  useEffect(() => room.handleHelp((action) => latest.current(action)), [room]);
 
   return (
     <>

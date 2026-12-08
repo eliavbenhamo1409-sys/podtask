@@ -14,7 +14,9 @@
  * The instructions written for a voice reach her browser too. In practice they
  * are held to the same markers as her screen at the same step. In learning
  * they carry teaching material (`voice/instructions.ts`), with an approved
- * key's elements and alternatives, but never its notes or guidance.
+ * key's elements and alternatives, but never its notes or guidance. Each walk
+ * runs on both engines: on GPT-Live the backend's prompt and the greeting
+ * are searched with the voice's instructions.
  *
  * In memory only: what is searched is how the views are built, field by field,
  * which does not depend on the store (on-postgres.test.ts compares the stores).
@@ -25,7 +27,7 @@ import { call, type EuActionName, type EuInput, type EuOutput, type SessionView 
 import { EU_HOOKS, EU_REGISTRY } from "../../supabase/functions/_shared/english-unit/api/actions.ts";
 import { STUDENT_VIEW_ACTIONS } from "../../supabase/functions/_shared/english-unit/api/types.ts";
 import { draft, scriptedAssessor, scriptedFeedback, scriptedSpeech, synthRecording } from "../../supabase/functions/_shared/english-unit/evaluation/mock-provider.ts";
-import type { EvaluationService, VoiceService } from "../../supabase/functions/_shared/english-unit/services.ts";
+import type { EvaluationService, VoiceEngine, VoiceService } from "../../supabase/functions/_shared/english-unit/services.ts";
 import type { EuQuestionSetRow } from "../../supabase/functions/_shared/english-unit/tables.ts";
 import { addContent, makeWorld, PEOPLE, type FixtureContent, type TestWorld } from "../../supabase/functions/_shared/english-unit/testing/world.ts";
 
@@ -81,12 +83,19 @@ interface Walk {
   told: string[];
 }
 
-async function world(): Promise<Walk> {
+/** A browser's WebRTC offer, as far as the server is concerned: text it passes on. */
+const OFFER = "v=0 projection-offer";
+
+async function world(engine: VoiceEngine = "realtime"): Promise<Walk> {
   const told: string[] = [];
   const voice: VoiceService = {
+    engine,
     async mint(input) {
-      told.push(input.instructions);
-      return { engine: "realtime", model: "voice-test", client_secret: "ek_test_projection", expires_at: "2026-12-07T12:00:00.000Z" };
+      // Everything a session is opened with: on Live the backend's prompt and the greeting too.
+      told.push([input.instructions, input.backend ?? "", input.greeting ?? ""].join("\n\n"));
+      return engine === "live"
+        ? { engine: "live", model: "voice-test", session_id: "live_projection", sdp: "v=0 projection-answer" }
+        : { engine: "realtime", model: "voice-test", client_secret: "ek_test_projection", expires_at: "2026-12-07T12:00:00.000Z" };
     },
   };
   const w = await makeWorld({ aiConsent: true, hooks: EU_HOOKS, services: { evaluation: evaluation(), feedback: scriptedFeedback(FEEDBACK), voice } });
@@ -178,7 +187,7 @@ function unasked(content: FixtureContent, open: EuQuestionSetRow | null, asked: 
 /** A grant now, and its instructions held to `forbidden` (practice) or to what is never spoken (learning). */
 async function voiceAt(walk: Walk, sessionId: string, mode: "learning" | "practice", where: string, forbidden: readonly string[]): Promise<string> {
   const before = walk.told.length;
-  const { grant, reason } = await go(walk.w, "student.session_voice", { session_id: sessionId });
+  const { grant, reason } = await go(walk.w, "student.session_voice", { session_id: sessionId, sdp: OFFER });
   assert.ok(grant, `${where}: a grant (refused: ${reason})`);
   assert.equal(walk.told.length, before + 1);
   const text = walk.told[before];
@@ -194,10 +203,11 @@ function unseenSimpler(content: FixtureContent, text: string, forbidden: readonl
 
 /* ------------------------------ learning and practice ------------------------------ */
 
+for (const engine of ["realtime", "live"] as const) {
 for (const mode of ["learning", "practice"] as const) {
   for (const part of ["A", "B", "C"] as const) {
-    test(`${mode}, Part ${part}: at every step her screens hold no key and no analysis, and of the support only what she asked for on the open answer`, async () => {
-      const walk = await world();
+    test(`${mode}, Part ${part} (${engine}): at every step her screens hold no key and no analysis, and of the support only what she asked for on the open answer`, async () => {
+      const walk = await world(engine);
       const { w, content } = walk;
       await look(w, null, "before the session", null, unasked(content, null, { explain: false, help: false }));
 
@@ -254,6 +264,8 @@ for (const mode of ["learning", "practice"] as const) {
       await voiceAt(walk, session_id, mode, `${mode}, a new attempt`, unasked(content, last.set, { explain: true, help: true }));
     });
   }
+}
+
 }
 
 /* ------------------------------ exam ------------------------------ */

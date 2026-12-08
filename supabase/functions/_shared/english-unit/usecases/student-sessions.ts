@@ -320,7 +320,7 @@ export const STUDENT_SESSION_ACTIONS: RegisteredAction[] = [
         goal: await goalOf(store, student.user_id, input.mode, part, focus),
         status: "created",
         // No generative voice takes part in an exam. Elsewhere Aria speaks live only when she can for this student now.
-        voice_engine: policy.liveVoice && voice.available ? "realtime" : "none",
+        voice_engine: policy.liveVoice && voice.available && voice.engine ? voice.engine : "none",
         time_limit_seconds: policy.timed ? examLimitSeconds(student) : null,
         started_at: null,
         ended_at: null,

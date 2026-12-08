@@ -204,6 +204,16 @@ export class MicRecorder {
     return this.recording;
   }
 
+  /**
+   * The microphone's track while it is open and live, for Aria's live voice:
+   * it sends a copy (`clone()`), which it stops itself, so the recorder keeps
+   * its own. Null while the microphone is closed or gone.
+   */
+  get liveTrack(): MediaStreamTrack | null {
+    const track = this.stream?.getAudioTracks()[0];
+    return track && track.readyState === "live" ? track : null;
+  }
+
   /** Milliseconds since the recording began (0 when not recording). */
   get elapsedMs(): number {
     return this.recording ? performance.now() - this.startedAt : 0;

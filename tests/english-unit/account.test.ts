@@ -20,6 +20,7 @@ import {
   type SkillEstimate,
 } from "../../supabase/functions/_shared/english-unit/index.ts";
 import { EU_REGISTRY } from "../../supabase/functions/_shared/english-unit/api/actions.ts";
+import { CONSENT_NOTICE_VERSION } from "../../supabase/functions/_shared/english-unit/consent.ts";
 import { BUILTIN_QUESTION_SETS, BUILTIN_VIDEOS } from "../../supabase/functions/_shared/english-unit/content/index.ts";
 import { builtinStatus, installBuiltinContent } from "../../supabase/functions/_shared/english-unit/content/install.ts";
 import { synthRecording } from "../../supabase/functions/_shared/english-unit/evaluation/mock-provider.ts";
@@ -179,14 +180,14 @@ test("the goal on the home screen comes from the learning profile, and the next 
 });
 
 test("meeting Aria is offered once, and only when she can speak for this student", async () => {
-  const voice = { mint: async () => ({ engine: "realtime" as const, model: "test", client_secret: "x", expires_at: "2026-12-07T01:00:00.000Z" }) };
+  const voice = { engine: "realtime" as const, mint: async () => ({ engine: "realtime" as const, model: "test", client_secret: "x", expires_at: "2026-12-07T01:00:00.000Z" }) };
   const w = await makeWorld({ aiConsent: true, services: { voice } });
   await addContent(w.store);
   assert.deepEqual((await go(w, PEOPLE.noa, "student.home", {})).next, { kind: "meet_aria", minutes: 6 });
   assert.equal((await go(w, PEOPLE.noa, "student.home", {})).voice.available, true);
   // Dana has no AI consent: she is taken straight to practice, with nothing lost.
   assert.equal((await go(w, PEOPLE.dana, "student.home", {})).next.kind, "practice");
-  assert.deepEqual((await go(w, PEOPLE.dana, "student.home", {})).voice, { available: false, reason: "no_ai_consent" });
+  assert.deepEqual((await go(w, PEOPLE.dana, "student.home", {})).voice, { available: false, reason: "no_ai_consent", engine: "realtime" });
   // After she withdraws consent Aria no longer speaks for Noa either.
   assert.equal((await go(w, PEOPLE.noa, "student.ai_consent_withdraw", {})).ai, "withdrawn");
   assert.equal((await go(w, PEOPLE.noa, "student.home", {})).next.kind, "practice");
@@ -227,10 +228,10 @@ test("a guardian's link: made by the student, used once, and it shows a guardian
   const second = await go(w, PEOPLE.noa, "student.guardian_link", {});
   assert.notEqual(first.token, second.token);
   assert.equal(JSON.stringify(await w.store.find("eu_guardian_links", {})).includes(second.token), false, "only a hash of the token is stored");
-  assert.deepEqual(await go(w, null, "guardian.view", { token: first.token }), { valid: false, student_first_name: null, notice_version: "2026.12.2", already: null }, "a new link cancels the one before");
+  assert.deepEqual(await go(w, null, "guardian.view", { token: first.token }), { valid: false, student_first_name: null, notice_version: CONSENT_NOTICE_VERSION, already: null }, "a new link cancels the one before");
 
   const view = await go(w, null, "guardian.view", { token: second.token });
-  assert.deepEqual(view, { valid: true, student_first_name: "Noa", notice_version: "2026.12.2", already: null });
+  assert.deepEqual(view, { valid: true, student_first_name: "Noa", notice_version: CONSENT_NOTICE_VERSION, already: null });
   assert.deepEqual((await go(w, PEOPLE.noa, "student.settings_view", {})).guardian_link, { expires_at: second.expires_at });
 
   await refused(go(w, null, "guardian.decide", { token: second.token, guardian_name: "R", relation: "mother", decision: "granted" }), "guardian_name_too_short");
@@ -241,7 +242,7 @@ test("a guardian's link: made by the student, used once, and it shows a guardian
   assert.deepEqual([row.recorded_by, row.evidence.guardian_name, row.evidence.relation], [null, "Ruth Levi", "mother"]);
 
   await refused(go(w, null, "guardian.decide", { token: second.token, guardian_name: "Someone Else", relation: "uncle", decision: "declined" }), "link_not_valid");
-  assert.deepEqual(await go(w, null, "guardian.view", { token: second.token }), { valid: false, student_first_name: "Noa", notice_version: "2026.12.2", already: "granted" });
+  assert.deepEqual(await go(w, null, "guardian.view", { token: second.token }), { valid: false, student_first_name: "Noa", notice_version: CONSENT_NOTICE_VERSION, already: "granted" });
   assert.equal((await go(w, PEOPLE.noa, "student.settings_view", {})).guardian_link, null);
 
   // A link that ran out, and a guardian who says no.

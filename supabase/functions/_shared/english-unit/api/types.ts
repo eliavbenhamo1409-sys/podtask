@@ -26,7 +26,7 @@
 import type { ConsentState } from "../consent.ts";
 import type { ResponseResult, ResultKind, ResultStanding, SessionResult } from "../results.ts";
 import type { ResponseStatus } from "../scoring.ts";
-import type { UploadTarget, VoiceGrant } from "../services.ts";
+import type { UploadTarget, VoiceEngine, VoiceGrant } from "../services.ts";
 import type {
   AnswerKey,
   ConsentBasis,
@@ -104,9 +104,10 @@ export type NextStepView =
 
 /**
  * A grant for a live conversation with Aria in one session, or why there is
- * none: "exam_mode" | "no_ai_consent" | "not_configured" (as `LiveVoiceView`),
- * "too_many_grants" (`VOICE_RULES`), "voice_unavailable" (the provider
- * failed). Without one the screen goes on with written support.
+ * none: "exam_mode" | "no_ai_consent" | "notice_not_read" | "not_configured"
+ * (as `LiveVoiceView`), "too_many_grants" (`VOICE_RULES`),
+ * "voice_unavailable" (the provider failed). Without one the screen goes on
+ * with written support and the device voice.
  */
 export interface VoiceGrantView {
   grant: VoiceGrant | null;
@@ -116,7 +117,27 @@ export interface VoiceGrantView {
 export interface LiveVoiceView {
   /** Aria can speak live for this student now. */
   available: boolean;
-  /** "exam_mode" | "no_ai_consent" | "not_configured" | null */
+  /** "exam_mode" | "no_ai_consent" | "notice_not_read" | "not_configured" | null */
+  reason: string | null;
+  /** The engine a grant opens, when one is configured: a Live session asks the browser for its WebRTC offer first. */
+  engine: VoiceEngine | null;
+}
+
+/**
+ * One fixed line of the step on screen, read aloud in a natural voice
+ * (`student.read_aloud`), or why there is none: "exam_mode" |
+ * "no_ai_consent" | "notice_not_read" | "not_configured" | "no_line"
+ * (nothing to read at that index now) | "reading_unavailable" (the
+ * provider failed). Without one the device voice reads the line.
+ */
+export interface ReadAloudView {
+  clip: {
+    /** The line, as the server read it from the step. The browser plays the clip only when it is the line it shows. */
+    text: string;
+    /** The audio, base64. */
+    audio: string;
+    mime: string;
+  } | null;
   reason: string | null;
 }
 
@@ -866,7 +887,8 @@ export interface EuApi {
    * the call is refused, so a part is never skipped by accident.
    */
   "student.session_finish": { input: { session_id: Uuid; skip_rest?: boolean }; output: SessionFinishResult };
-  "student.session_voice": { input: { session_id: Uuid }; output: VoiceGrantView };
+  "student.session_voice": { input: { session_id: Uuid; sdp?: string }; output: VoiceGrantView };
+  "student.read_aloud": { input: { session_id: Uuid; index: number }; output: ReadAloudView };
   "student.voice_metric": { input: { session_id: Uuid; metric: "connect_ms" | "first_audio_ms" | "response_start_ms" | "reconnects"; value: number }; output: Ok };
 
   /* ---- student: results, progress, project ---- */

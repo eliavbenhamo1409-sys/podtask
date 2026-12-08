@@ -14,16 +14,25 @@
  * while sound comes out, listening while the microphone records,
  * processing while something is saved, reconnecting while the network is
  * gone, the yellow check when the session is over.
+ *
+ * Where the server offers it (learning and practice, with AI consent),
+ * Aria also talks with the student live (`useLiveVoice`), and the step's
+ * fixed lines are read in a natural voice (`student.read_aloud`). Sounds
+ * never overlap: while the screen reads, a clip plays or an answer is
+ * recorded, Aria's live voice is silent (and, except while a learning
+ * answer is recorded, does not hear either). An exam has neither: its
+ * lines are read by the device's own voice, as before.
  */
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/lib/i18n/navigation";
 import { euErrorCode, isTransient } from "@/lib/english-unit/client/errors";
 import { useEu, useEuQuery, type EuPrefetched } from "@/lib/english-unit/client/provider";
+import { clipEndedNote } from "@/lib/english-unit/client/live-voice-core";
+import type { LineSource } from "@/lib/english-unit/client/reading-voice";
 import { euRoutes } from "@/lib/english-unit/client/routes";
 import type { EuActionName, EuInput, EuOutput, SessionView } from "@/lib/english-unit/types";
 import { ClockIcon } from "@/components/podtask/icons";
-import { AriaStage } from "@/components/english-unit/aria/aria-stage";
 import { ariaStateOf, type AriaState } from "@/components/english-unit/aria/aria-state";
 import { NoticeDialog } from "@/components/english-unit/legal/notice-dialog";
 import { ProblemState } from "@/components/english-unit/shell/states";
@@ -32,10 +41,12 @@ import { AnswerStep } from "./answer-step";
 import { ChooseStep } from "./choose-step";
 import { ClipPlayer, type ClipHandle, type ClipTrouble } from "./clip-player";
 import { FinishedStep } from "./finished-step";
+import { LiveAriaStage, LivePanel } from "./live-panel";
 import { ReadyStep } from "./ready-step";
 import { RoomSkeleton } from "./room-skeleton";
 import { clockText, isSessionView, stepKey, type Activity, type BarRender, type Busy, type RoomProblem, type RoomTools, type VoiceState } from "./room-tools";
 import { useMic, useOnline, useVoice } from "./use-devices";
+import { useLiveVoice, type LiveRoom } from "./use-live-voice";
 import styles from "./room.module.css";
 
 /** Views that show a session from outside the room: changed whenever the session moves on. */
@@ -111,6 +122,8 @@ function Room({ view, onView, refresh }: { view: SessionView; onView(view: Sessi
   const voice = useVoice();
   const online = useOnline();
   const remaining = useCountdown(view.clock);
+  const live = useLiveVoice({ view, mic, online, call });
+  const { room } = live;
 
   const [busy, setBusy] = useState<Busy | null>(null);
   const busyRef = useRef<Busy | null>(null);
@@ -195,12 +208,16 @@ function Room({ view, onView, refresh }: { view: SessionView; onView(view: Sessi
 
   // Silence after a press is not the browser waiting for one: the device cannot read aloud (or its speech engine is stuck).
   const silentAfterPress = useRef(0);
+  const reading = useRef(0);
   const say = useCallback(
     async (lines: readonly string[]) => {
       const pressed = typeof navigator !== "undefined" && navigator.userActivation?.isActive === true;
-      // Aria never speaks over the clip.
+      // Aria never speaks over the clip, and her live voice is silent (and does not hear) while the screen reads.
       clipHandle.current?.pause();
+      const run = ++reading.current;
+      room.hush("reading", true);
       const outcome = await speaker.speak(lines);
+      if (run === reading.current) room.hush("reading", false);
       if (outcome === "done") {
         silentAfterPress.current = 0;
         setVoiceState("ok");
@@ -212,8 +229,27 @@ function Room({ view, onView, refresh }: { view: SessionView; onView(view: Sessi
       }
       return outcome;
     },
-    [speaker],
+    [speaker, room],
   );
+
+  // The step's own lines in a natural voice, where the server offers it (never in an exam): each clip is the server's copy of the line, checked against the screen's before it plays.
+  const step = view.step;
+  const natural = view.voice.available && view.mode !== "exam";
+  const lineText = step.kind === "choose" || step.kind === "answer" ? step.say.join("\n") : "";
+  const source = useMemo<LineSource | null>(
+    () =>
+      natural && lineText !== ""
+        ? {
+            lines: lineText.split("\n"),
+            fetch: async (index) => (await call("student.read_aloud", { session_id: sessionId, index })).clip,
+          }
+        : null,
+    [natural, lineText, call, sessionId],
+  );
+  // Before the step's own effects run (it reads on arrival).
+  useLayoutEffect(() => {
+    speaker.setSource(source);
+  }, [speaker, source]);
 
   const setFiles = useCallback(
     (files: number) => {
@@ -234,7 +270,6 @@ function Room({ view, onView, refresh }: { view: SessionView; onView(view: Sessi
   const silence = useCallback(() => speaker.stop(), [speaker]);
 
   // A timed session whose time ran out while no answer was open (choosing a set): what is left is closed by the clock.
-  const step = view.step;
   useEffect(() => {
     if (remaining !== 0 || view.status !== "active" || step.kind === "answer" || step.kind === "finished") return;
     const timer = setTimeout(() => {
@@ -264,6 +299,7 @@ function Room({ view, onView, refresh }: { view: SessionView; onView(view: Sessi
     mic,
     voice,
     voiceState,
+    live,
     remaining,
     act,
     call,
@@ -283,7 +319,22 @@ function Room({ view, onView, refresh }: { view: SessionView; onView(view: Sessi
   const clip = step.kind === "answer" ? step.clip : null;
   // The clip plays only on a Part C answer: a step without it says nothing of one.
   const watching = clip !== null && clipPlaying;
-  const aria = ariaStateOf({ finished, online, speaking: voice.speaking, activity, busy: busy !== null });
+  const aria = ariaStateOf({ finished, online, speaking: voice.speaking, activity, busy: busy !== null, live: live.snapshot });
+  // Her live speaking, listening and work are shown, never announced: a screen reader would talk over her.
+  const liveStatus = finished || !online || voice.speaking || activity !== "idle" ? null : live.snapshot.speaking ? t("status.live.speaking") : live.snapshot.listening ? t("status.live.listening") : live.snapshot.working ? t("status.live.working") : null;
+
+  // Aria's live voice is silent while the clip plays, and while an answer is recorded; she hears a learning answer (to talk about it), never a practice one.
+  useEffect(() => {
+    room.hush("clip", watching);
+  }, [room, watching]);
+  const recordingNow = activity === "listening";
+  const hearsAnswers = view.mode === "learning";
+  useEffect(() => {
+    room.hush("recording", recordingNow, { input: !hearsAnswers });
+  }, [room, recordingNow, hearsAnswers]);
+  const clipEnded = useCallback(() => room.note(clipEndedNote()), [room]);
+  // The notice changed since she agreed: once she has read it, the voice is asked for again.
+  const liveNotice = useCallback(() => openNotice(() => void refresh().then(() => room.retry())), [openNotice, refresh, room]);
   const status = finished
     ? t("status.completed")
     : !online
@@ -367,7 +418,16 @@ function Room({ view, onView, refresh }: { view: SessionView; onView(view: Sessi
       break;
   }
 
-  const presence = <AriaPresence aria={aria} status={status} compact={clip !== null} />;
+  const compact = clip !== null;
+  const livePanel = <LivePanel live={live} mic={mic} noticeNeeded={view.voice.reason === "notice_not_read" && view.mode !== "exam" && !finished} onNotice={liveNotice} compact={compact} finished={finished} />;
+  const presence = compact ? (
+    <>
+      <AriaPresence aria={aria} status={status} liveStatus={liveStatus} live={live} compact />
+      {livePanel}
+    </>
+  ) : (
+    <AriaPresence aria={aria} status={status} liveStatus={liveStatus} live={live} compact={false} panel={livePanel} />
+  );
 
   return (
     <div className={styles.room} data-layout={clip ? "clip" : undefined}>
@@ -388,6 +448,7 @@ function Room({ view, onView, refresh }: { view: SessionView; onView(view: Sessi
             aside={presence}
             silence={silence}
             onPlaying={setClipPlaying}
+            onEnded={clipEnded}
             onTrouble={setClipTrouble}
             onSkip={(detail) => act("clip", "student.clip_failed", { session_id: sessionId, detail })}
           />
@@ -431,14 +492,22 @@ function Room({ view, onView, refresh }: { view: SessionView; onView(view: Sessi
   );
 }
 
-/** Aria and what is happening, in words. Under the clip in Part C, smaller and beside her words. */
-function AriaPresence({ aria, status, compact }: { aria: AriaState; status: string; compact: boolean }) {
+/**
+ * Aria and what is happening, in words. Under the clip in Part C, smaller
+ * and beside her words. What her live voice is doing is shown in place of
+ * the words, but never announced: the announced words stay as they were.
+ */
+function AriaPresence({ aria, status, liveStatus, live, compact, panel }: { aria: AriaState; status: string; liveStatus: string | null; live: LiveRoom; compact: boolean; panel?: ReactNode }) {
   return (
     <div className={styles.presence} data-compact={compact ? "true" : undefined}>
-      <AriaStage state={aria} size={compact ? "var(--room-aria-small)" : "var(--room-aria)"} />
-      <p className={styles.status} role="status">
-        {status}
+      <LiveAriaStage live={live} state={aria} size={compact ? "var(--room-aria-small)" : "var(--room-aria)"} />
+      <p className={styles.status}>
+        <span role="status" className={liveStatus ? styles.visuallyHidden : undefined}>
+          {status}
+        </span>
+        {liveStatus ? <span aria-hidden>{liveStatus}</span> : null}
       </p>
+      {panel}
     </div>
   );
 }

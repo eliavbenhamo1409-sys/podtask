@@ -420,7 +420,7 @@ test("exam mode on the server: fixed lines, keywords not wording, no help, no sw
   assert.ok(ready.step.kind === "ready" && ready.step.say.some((line) => line.includes("It is not the official exam")));
   assert.equal(ready.question_text, "keywords");
   assert.deepEqual(ready.help, []);
-  assert.deepEqual(ready.voice, { available: false, reason: "exam_mode" }, "no generative voice takes part in an exam");
+  assert.deepEqual(ready.voice, { available: false, reason: "exam_mode", engine: null }, "no generative voice takes part in an exam");
   assert.equal(ready.clock.limit_seconds, 1800);
   assert.equal(ready.clock.started_at, null, "the clock starts when she begins");
   assert.equal(ready.practice_material, false);

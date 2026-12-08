@@ -8,7 +8,8 @@
  *   listening     the microphone is recording
  *   processing    something is really being worked on (an upload, a save)
  *   speaking      sound is really coming out (between the speech engine's
- *                 start and end events)
+ *                 start and end events, or while the live voice's audio
+ *                 is above its speech threshold)
  *   reconnecting  the connection dropped and a request is being tried again
  *   completed     the session is over (the yellow check)
  *
@@ -30,12 +31,17 @@ const NeuralMind = dynamic(() => import("@/components/podtask/neural-mind").then
 
 const MIND: Readonly<Record<AriaState, MindState>> = MIND_OF;
 
-/** `size` is a CSS length (a number is pixels), so that the stage can follow the screen's width without a script. */
-export function AriaStage({ state = "idle", size = 200, tone = "night", className }: { state?: AriaState; size?: number | string; tone?: MindTone; className?: string }) {
+/**
+ * `size` is a CSS length (a number is pixels), so that the stage can follow
+ * the screen's width without a script. `level` is the live voice's level
+ * while it plays (0..~0.25): the mind breathes with it; without it,
+ * speaking breathes on its own.
+ */
+export function AriaStage({ state = "idle", size = 200, tone = "night", level, className }: { state?: AriaState; size?: number | string; tone?: MindTone; level?: number; className?: string }) {
   return (
     <div className={cx(styles.stage, className)} style={{ inlineSize: size, blockSize: size }} data-state={state} data-tone={tone} aria-hidden>
       <span className={styles.ring} />
-      <NeuralMind size={size} state={MIND[state]} tone={tone} />
+      <NeuralMind size={size} state={MIND[state]} tone={tone} level={level} />
       {state === "completed" ? (
         <span className={styles.done}>
           <CheckBadge size={44} />

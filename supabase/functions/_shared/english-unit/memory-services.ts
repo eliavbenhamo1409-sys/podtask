@@ -89,6 +89,7 @@ export function memoryServices(options: Partial<Omit<EuServices, "recordings" | 
     projectAnalysis: null,
     videoAnalysis: null,
     voice: null,
+    reading: null,
     randomToken,
     sha256: sha256Hex,
     ...over,

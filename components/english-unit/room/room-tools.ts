@@ -1,6 +1,6 @@
 /**
  * What the room hands to its steps: the session as the server sees it, the
- * two devices, and the few ways a step may change anything. A step never
+ * two devices, Aria's live voice, and the few ways a step may change anything. A step never
  * talks to the server around these, so one place decides what an error
  * means and that only one change runs at a time.
  */
@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 import type { SpeakOutcome } from "@/lib/english-unit/client/speech";
 import type { EuActionName, EuInput, EuOutput, SessionStep, SessionView } from "@/lib/english-unit/types";
 import type { Mic, Voice } from "./use-devices";
+import type { LiveRoom } from "./use-live-voice";
 
 export type ReadyStepView = Extract<SessionStep, { kind: "ready" }>;
 export type ChooseStepView = Extract<SessionStep, { kind: "choose" }>;
@@ -40,6 +41,8 @@ export interface RoomTools {
   mic: Mic;
   voice: Voice;
   voiceState: VoiceState;
+  /** Aria's live voice, where the session offers it: notes, hushes, help through the voice. */
+  live: LiveRoom;
   /** Seconds left on the exam clock, counted down on this device from the server's figure. Null when the session has no clock. */
   remaining: number | null;
   /** One change at a time, with its errors handled. A session the server answers with is put on screen. Resolves null when it failed or another change is running. */

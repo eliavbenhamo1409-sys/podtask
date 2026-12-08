@@ -624,6 +624,7 @@ test("the built-in content: installed by an administrator, once, and never over 
 test("the built-in clips, from installation to a simulation: played by a person, published, practised, approved", async () => {
   const told: string[] = [];
   const voice: VoiceService = {
+    engine: "realtime",
     async mint(input) {
       told.push(input.instructions);
       return { engine: "realtime", model: "voice-test", client_secret: "ek_test_clips", expires_at: "2026-12-08T12:00:00.000Z" };

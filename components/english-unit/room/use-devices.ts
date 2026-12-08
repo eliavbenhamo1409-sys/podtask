@@ -2,11 +2,14 @@
 
 /**
  * The room's two devices as React state: the microphone (one recorder for
- * the whole session, released when the room is left) and the reading voice.
+ * the whole session, released when the room is left) and the reading voice
+ * (`Reader`: the natural voice where the session allows it, the device's
+ * own voice everywhere else).
  */
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { Reader } from "@/lib/english-unit/client/reading-voice";
 import { MicError, MicRecorder, type MicErrorCode } from "@/lib/english-unit/client/recorder";
-import { Speaker, SPEAKER_IDLE, type SpeakerSnapshot } from "@/lib/english-unit/client/speech";
+import { SPEAKER_IDLE, type SpeakerSnapshot } from "@/lib/english-unit/client/speech";
 
 export type MicStatus = "off" | "opening" | "on" | MicErrorCode;
 
@@ -53,7 +56,7 @@ export function useMic(): Mic {
 }
 
 export interface Voice {
-  speaker: Speaker;
+  speaker: Reader;
   speaking: boolean;
   line: number | null;
 }
@@ -61,7 +64,7 @@ export interface Voice {
 const serverSnapshot = (): SpeakerSnapshot => SPEAKER_IDLE;
 
 export function useVoice(): Voice {
-  const [speaker] = useState(() => new Speaker());
+  const [speaker] = useState(() => new Reader());
   const snapshot = useSyncExternalStore(speaker.subscribe, speaker.getSnapshot, serverSnapshot);
   useEffect(() => () => speaker.stop(), [speaker]);
   return { speaker, speaking: snapshot.speaking, line: snapshot.line };
