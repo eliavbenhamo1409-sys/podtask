@@ -168,7 +168,8 @@ function RecordedVoice() {
             <li>{t("script", { recorded: view.script.recorded, total: view.script.total })}</li>
             <li>{t("sets", { recorded: view.sets.recorded, total: view.sets.total })}</li>
           </ul>
-          {complete ? <p className={styles.good}>{t("complete")}</p> : <p className={styles.hint}>{t("rule")}</p>}
+          {/* Right after a recording the result below says it, so it is not said twice. */}
+          {complete ? done ? null : <p className={styles.good}>{t("complete")}</p> : <p className={styles.hint}>{t("rule")}</p>}
           {complete ? null : view.blocker !== null ? (
             <Notice tone="warn">{t(view.blocker === "voice_changed" ? "voiceChanged" : "notConfigured")}</Notice>
           ) : view.may_record ? (
