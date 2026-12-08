@@ -2,8 +2,8 @@
 
 | | |
 | --- | --- |
-| Status | Partly built. The recording, its upload and storage, a teacher's listening, the reading voice, the clip player and Aria's live voice are built and tested in code; the recorder and the player were checked in a desktop browser only. The live voice (section 6) and the natural reading voice (section 3) are connected to OpenAI in code, behind the unit's own key, and have **not been run against the provider**: no key was set where they were built. No real voice has been measured by the speech detector. |
-| Verified against | The code at commit 8b51c63, by reading it and by the tests named in each section. The exam rules about lengths and files are in `SCORING-RULES.md` and `COBE-SPECIFICATION.md`; this page states none of them. |
+| Status | Partly built. The recording, its upload and storage, a teacher's listening, the reading voice, the clip player and Aria's live voice are built and tested in code; the recorder and the player were checked in a desktop browser only. The live voice (section 6) and the natural reading voice (section 3) are connected to OpenAI in code, behind the unit's own key, and have **not been run against the provider**: no key was set where they were built. The room's side of both was walked by hand in a desktop browser against a local stand-in for the provider (section 8, item 1), which shows the room's wiring and nothing about the provider. No real voice has been measured by the speech detector. |
+| Verified against | The code at commit 2ba91ff, by reading it and by the tests named in each section. The exam rules about lengths and files are in `SCORING-RULES.md` and `COBE-SPECIFICATION.md`; this page states none of them. |
 | Code described | `lib/english-unit/client/recorder.ts`, `upload.ts`, `speech.ts`, `reading-voice.ts`, `live-voice.ts`, `live-voice-core.ts`, `room-voice.ts`, `youtube.ts`; `components/english-unit/room/` (`answer-step.tsx`, `choose-step.tsx`, `clip-player.tsx`, `live-panel.tsx`, `room.tsx`, `room-parts.tsx`, `use-devices.ts`, `use-live-voice.ts`); under `supabase/functions/_shared/english-unit/`: `services.ts` (`EU_LIMITS`, `VoiceService`, `ReadingService`), `usecases/student-sessions.ts`, `usecases/student-voice.ts`, `voice/` (`instructions.ts`, `notes.ts`, `live-provider.ts`, `reading-provider.ts`), `evaluation/audio.ts` and `wav.ts`; `supabase/functions/eu/index.ts`; `lib/english-unit/server/dev-voice.ts` |
 | Open items | Section 8 |
 
@@ -180,7 +180,7 @@ being made asks the server for nothing.
 | What the session is sent | the voice's instructions, the backend's prompt, the greeting, the `use_help` tool (backend only); `store: false`; a one-way safety identifier (a hash), never who she is |
 | What the browser may send on the data channel | a room note, mute and unmute of her microphone, the answer to a help call, close; never a change of the prompts or the tools |
 | What the browser receives on it | Aria's words as she says them, the handover's lifecycle, errors; never the session's configuration, the student's transcript or usage |
-| A dropped connection | opened again, twice in a row at most; after that the voice is off and the room goes on without it, until she presses "try again" |
+| A dropped connection | opened again, twice in a row at most; after that the voice is off and the room goes on without it, until she presses "try again". Never after the session has ended: a voice that drops during the goodbye closes there |
 | Timings the client reports (`student.voice_metric`) | connect, first audio, response start (milliseconds, bounded), reconnects; at most 500 per session; no audio and no text (`VOICE-PERFORMANCE.md`) |
 
 **Turns between the screen and Aria** (`room-voice.ts`):
@@ -207,13 +207,20 @@ being made asks the server for nothing.
   on coming back may play unheard; the room's next note brings her in.
 - Each new step waits for Aria to finish: at once while she is quiet, up to
   8 seconds for her reply after an answer is submitted, and never longer
-  than 12 seconds (30 after a submitted answer).
+  than 12 seconds (30 after a submitted answer). She is told of a submitted
+  answer before the screen moves on, so the next step's reading already
+  waits for her word about it; and when that answer ends the session, she
+  hears of the answer first and of the ending after it.
 - After a step was read the room tells her so, and her instructions ask for
   one short sentence that invites the student to go on (to choose a set, to
   watch the clip, to answer when ready), never a reading or a rewording of
   the questions. A step that settles while an answer is being recorded is
   not told to her then (the note is kept for the next connection), and her
   instructions say to stay silent about a step while an answer is recorded.
+  The note stands for where the room is only from when the step settled
+  until it is left: a connection that opens while the next step is still
+  being read (after "answer again", or a reconnection) is told nothing of
+  the step before, and hears of the new one once it has been read.
 - The screen tells her what it did with room notes (`voice/notes.ts`): the
   step on screen, a recording started, an answer submitted, a help used and
   what it shows, the clip ended, the session ending. A note says what the
@@ -225,17 +232,25 @@ being made asks the server for nothing.
   the step's own confirmation; Aria never discards an answer herself.
 - At the end Aria has up to a minute for a word about the last answer and
   her goodbye, then the voice closes by itself, or when the student leaves.
+  A connection that drops in that minute is not opened again: the session
+  is over, the voice closes there, and the screen says nothing of it.
 
 **What the student controls.** A switch turns the conversation off and on
 (kept for the browser tab only, so a shared school computer forgets it), a
 second button stops Aria hearing her, and "try again" opens a new
 connection after a failure. The microphone must be on; the room says so.
+While a conversation that is wanted has not opened yet (the microphone is
+being asked for, or the voice waits for a reading, a clip or a recording to
+end), the panel says that it is connecting.
 A problem is worded on screen (no AI consent, the notice not read, not
 configured, too many attempts, unavailable, the connection failed, the
 browser cannot do it), with the action that fixes it where there is one.
 
 **For screen readers.** Her words appear as captions on screen only; each
-finished utterance goes once to a polite log. Speaking, listening and
+finished utterance goes once to a polite log. A caption is of what can be
+heard: words that reach the room while her sound is off (the screen
+reading, a clip, a recording) are neither shown nor logged, and never join
+what she says next. Speaking, listening and
 working are shown and never announced, so a screen reader does not talk
 over her.
 
@@ -244,7 +259,8 @@ Tests: `voice.test.ts` (16 tests, the contract with a scripted service);
 refusals and failures, the gate on Live, `read_aloud`);
 `live-voice-core.test.ts` (speech edges, events, timings, captions, notes,
 help results, and the visit's turns on a fake voice). The WebRTC
-connection itself has no automated test.
+connection itself has no automated test; it was walked by hand against a
+local stand-in (section 8, item 1).
 
 ## 7. What never happens
 
@@ -264,6 +280,28 @@ connection itself has no automated test.
 1. The live voice and the natural reading have not been run against the
    provider: a first run with a real microphone, then the timings
    (`VOICE-PERFORMANCE.md`), before any real student uses them.
+   What was done instead, on 2026-12-08: the room was driven by hand in a
+   desktop browser against a local stand-in. A second tab answered the
+   room's WebRTC offer, played a quiet tone as her voice and sent her words
+   and a help call on the data channel; a stub served the speech clips; a
+   synthetic tone was the microphone; the server was kept from reaching any
+   other host. Walked that way, in learning and practice of Part A and in
+   practice of Part B: her hello before the first reading; each reading and
+   the note after it; her microphone silent to the stand-in during readings
+   and practice recordings, and heard during a learning recording; help by
+   voice; the ending and the goodbye; "answer again"; a dropped connection;
+   the switch; leaving and entering again; a refusal; and a student without
+   AI consent, who gets no panel and for whom nothing is asked of the
+   provider. The walk found the five defects fixed in 2ba91ff.
+   It shows the room's wiring and nothing about the provider: what the
+   model says and when, how it takes two notes in a row or a note that
+   arrives with its greeting, how long it takes, how it sounds. Part C (a
+   clip, and a step that follows a submitted answer) and a simulation were
+   not walked, because the development world offers its test students no
+   clip and no simulation that can start; those paths rest on the tests
+   alone. Of thirteen connections one never opened on the stand-in's side;
+   the room opened another after its 12-second limit, and it did not
+   happen again.
 2. A provider voice in an exam or a simulation: today the device's voice
    reads their fixed lines, as written. Whether a natural voice may read
    them (clips rendered in advance, the same for every student) is the

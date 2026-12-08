@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Status | The state of the unit on 2026-12-08, at commit d7e2059, which added this file. The commits after it changed only this file, until one reorganised the bars and the student's home (`STUDENT-DASHBOARD.md`, sections 1 and 3; `DESIGN-SYSTEM.md`, section 4), and 1442ff1 connected Aria's live voice and a natural reading voice in code (section 3); c6c0733, ff835ea and 8b51c63 then made her open the conversation before anything is read and took a meeting no screen can hold out of the home's next step. **Nothing of the unit is deployed**: its commits are on the local `test` branch and have not been pushed, the migration is not applied, and the `eu` edge function is not deployed. |
+| Status | The state of the unit on 2026-12-08, at commit d7e2059, which added this file. The commits after it changed only this file, until one reorganised the bars and the student's home (`STUDENT-DASHBOARD.md`, sections 1 and 3; `DESIGN-SYSTEM.md`, section 4), and 1442ff1 connected Aria's live voice and a natural reading voice in code (section 3); c6c0733, ff835ea and 8b51c63 then made her open the conversation before anything is read and took a meeting no screen can hold out of the home's next step; 2ba91ff fixed five defects of the room that a browser run against a local stand-in for the voice provider showed (section 6). **Nothing of the unit is deployed**: its commits are on the local `test` branch and have not been pushed, the migration is not applied, and the `eu` edge function is not deployed. |
 | Verified against | The code, the test runs and the hand checks named in each section, and the other documents of this folder (section 9) |
 | Code described | Everything the unit adds: `supabase/functions/_shared/english-unit/`, `supabase/functions/eu/`, `supabase/migrations/20261207000001_english_unit.sql`, `app/[locale]/englishunit/`, `app/api/eu-dev/`, `components/english-unit/`, `lib/english-unit/`, `lib/i18n/messages/english-unit/`, `public/english-unit/`, `tests/english-unit/` |
 | Open items | Sections 3 to 7 |
@@ -66,7 +66,7 @@ synthetic tone stood in for the microphone.
 | Database | 19 tables, the purge function and two private buckets, tested on Postgres | 3551e77 |
 | The server door | The `eu` edge function: token check, roles, scopes, service role | ba36344 |
 | Aria's presence | The neural mind in the room and on the home, with its six states | 1213be1, fa15799 |
-| Aria's live voice | In learning and practice, on GPT-Live: the server adapter, the room's connection, the turns between the screen and Aria (she opens the conversation before anything is read), help by voice, captions, the student's switch, the timings; the fixed lines read in a natural voice, with the device's voice behind it; a voice in the development world with the developer's own key. Tested against stubs, never run against the provider (sections 3 and 6) | dadf3c8, a6e1a4c, 1442ff1, c6c0733 |
+| Aria's live voice | In learning and practice, on GPT-Live: the server adapter, the room's connection, the turns between the screen and Aria (she opens the conversation before anything is read), help by voice, captions, the student's switch, the timings; the fixed lines read in a natural voice, with the device's voice behind it; a voice in the development world with the developer's own key. Tested against stubs, and the room walked in a browser against a local stand-in; never run against the provider (sections 3 and 6) | dadf3c8, a6e1a4c, 1442ff1, c6c0733, 2ba91ff |
 
 ## 3. Built, but no provider connected or never run
 
@@ -134,15 +134,27 @@ project is the production one (`DATABASE-CONTRACTS.md`, section 8):
   speech service: the request as the provider takes it, the WebRTC
   connection, the events on its data channel, how Aria behaves in each
   mode, whether she waits, what she says. All of it is built from the main
-  product's verified Live session and tested against stubs only.
+  product's verified Live session and tested against stubs. The room's side
+  was also walked by hand in a desktop browser against a local stand-in
+  that speaks the protocol as this code understands it
+  (`AUDIO-VISUAL-CONTRACTS.md`, section 8, item 1): that shows the room's
+  wiring and nothing about the provider.
 - The opening of a live conversation: that her hello is heard before the
   first set is read, how long a student waits for it, and what she says
   after each reading. The room's side (when a connection opens, what the
-  reading waits for and for how long) is tested on a stand-in voice; a
-  voice that really joins and speaks was never there.
-- The live voice's panel on screen (the switch, the captions, its messages,
-  focus and screen-reader behaviour): it is drawn only where a voice is
-  offered, and no key was ever set.
+  reading waits for and for how long) is tested on a fake voice, and in
+  the browser walk the stand-in's hello played before the first reading,
+  which began about a tenth of a second after it ended. The real voice,
+  which takes its own time to join and to speak, was never there.
+- The live voice's panel with the provider behind it. Against the local
+  stand-in it was drawn and used in a desktop browser (the switch, the
+  captions, its lines for connecting, a drop, a refusal and "try again");
+  its focus order and what a screen reader says of it were not checked.
+- The live voice in Part C (a clip, and a step that follows a submitted
+  answer), and a simulation's room in a world where a voice is configured
+  (that it shows no panel and asks the provider for nothing): the
+  development world offers its test students no clip and no simulation
+  that can start, so both rest on the tests alone.
 - The voice targets (`VOICE-PERFORMANCE.md`): nothing is measured.
 - Speed on a production build; every timing so far was on the development
   server.
@@ -219,12 +231,12 @@ project is the production one (`DATABASE-CONTRACTS.md`, section 8):
 
 ## 8. Gates and running it locally
 
-At commit 8b51c63 (2026-12-08; the commits after it change documents
+At commit 2ba91ff (2026-12-08; the commits after it change documents
 only):
 
 - `cd tests && npm test` (the whole test package: grading, pedagogy,
-  grounding, the unit and SQL): 584 tests, all passing. The unit's own
-  suite (`npm run test:english-unit`) is 473 of them; 169 of those run the
+  grounding, the unit and SQL): 589 tests, all passing. The unit's own
+  suite (`npm run test:english-unit`) is 478 of them; 169 of those run the
   engine's suites again on Postgres with the real migration chain.
 - `cd tests && npm run check:english-unit` (the engine on its own, then with
   the tests): no errors.
@@ -234,7 +246,7 @@ only):
   check above covers `_shared/english-unit/` and the tests, but not the
   function's own entry file, `supabase/functions/eu/index.ts`, which needs
   Deno; it has not been type-checked or run, section 6.)
-- On a clean checkout of 8b51c63: `npm run check` and `next build` both
+- On a clean checkout of 2ba91ff: `npm run check` and `next build` both
   passed, and the build output contains neither the development world's
   marker string nor the name of the development voice key.
 - `npm run check` and `npm run build` fail in the working folder these
@@ -280,11 +292,11 @@ added by the documentation commit of 2026-12-08.
 | `QUESTION-TAXONOMY.md` | A product design, implemented and tested; no teacher or inspector has reviewed it |
 | `QUESTION-BANK.md` | New; every number printed by `tests/english-unit/bank-report.ts` |
 | `PROJECT-INTELLIGENCE.md` | Written with its code (last at 819a4a9); no reading provider exists |
-| `AUDIO-VISUAL-CONTRACTS.md` | Partly built; the live voice and the natural reading are built and were never run against the provider |
+| `AUDIO-VISUAL-CONTRACTS.md` | Partly built; the live voice and the natural reading are built and were never run against the provider (the room was walked in a browser against a local stand-in) |
 | `STUDENT-DASHBOARD.md` | New; built and checked by hand on the development world |
 | `TEACHER-DASHBOARD.md` | Written with its code (last at 819a4a9) |
 | `DESIGN-SYSTEM.md` | New; three contrast pairs to fix before release |
-| `NEURAL-INTERFACE.md` | Built for the room's real states, the live voice's included; never seen with a live voice |
+| `NEURAL-INTERFACE.md` | Built for the room's real states, the live voice's included; never seen with the provider's voice (seen in a browser with a local stand-in's tone) |
 | `VOICE-PERFORMANCE.md` | Targets and the measures the room reports; nothing measured |
 | `DATABASE-CONTRACTS.md` | New; tested on Postgres, not applied |
 | `PRIVACY-AND-SECURITY.md` | New; no legal review |
