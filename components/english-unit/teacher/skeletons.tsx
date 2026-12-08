@@ -90,6 +90,73 @@ export function TeacherReviewSkeleton() {
   );
 }
 
+export function TeacherActivitySkeleton() {
+  return (
+    <div className={styles.page} aria-busy>
+      <Head />
+      <div className={styles.filters}>
+        <Skeleton width="min(420px, 90%)" height={44} radius={999} />
+      </div>
+      <Card className={styles.panel}>
+        <Skeleton width={120} height={22} />
+        {[0, 1, 2, 3, 4].map((i) => (
+          <Skeleton key={i} height={52} />
+        ))}
+      </Card>
+    </div>
+  );
+}
+
+export function TeacherStudentSkeleton() {
+  return (
+    <div className={styles.page} aria-busy>
+      <Head back />
+      <div className={styles.stats}>
+        {[0, 1, 2].map((i) => (
+          <Skeleton key={i} height={84} radius={12} />
+        ))}
+      </div>
+      <Card className={styles.panel}>
+        <Skeleton width={220} height={22} />
+        <Skeleton height={48} radius={12} />
+        {[0, 1, 2, 3].map((i) => (
+          <Skeleton key={i} height={36} />
+        ))}
+      </Card>
+      <Card className={styles.panel}>
+        <Skeleton width={180} height={22} />
+        {[0, 1, 2].map((i) => (
+          <Skeleton key={i} height={52} />
+        ))}
+      </Card>
+    </div>
+  );
+}
+
+export function TeacherSessionSkeleton() {
+  return (
+    <div className={styles.page} aria-busy>
+      <Head back />
+      <Card className={styles.panel}>
+        <Skeleton width={120} height={22} />
+        <Skeleton width={200} height={40} />
+        <Skeleton width="min(520px, 90%)" height={18} />
+      </Card>
+      <Card className={styles.panel}>
+        <Skeleton width={120} height={22} />
+        {[0, 1].map((i) => (
+          <Skeleton key={i} height={52} />
+        ))}
+      </Card>
+      <Card className={styles.panel}>
+        <Skeleton width={180} height={22} />
+        <Skeleton height={48} radius={12} />
+        <Skeleton height={48} radius={12} />
+      </Card>
+    </div>
+  );
+}
+
 export function TeacherClassSkeleton() {
   return (
     <div className={styles.page} aria-busy>

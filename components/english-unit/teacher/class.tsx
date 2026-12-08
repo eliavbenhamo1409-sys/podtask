@@ -354,12 +354,14 @@ function Roster({ view, onAction }: { view: TeacherClassView; onAction(kind: Stu
                   <tr key={row.student_id}>
                     <th scope="row">
                       <span className={styles.nameCell}>
-                        <span dir="auto">{name}</span>
+                        <Link href={euRoutes.teacherStudent(row.student_id)} className={styles.inlineLink} dir="auto">
+                          {name}
+                        </Link>
                         <span className={styles.nameMeta}>{t("roster.joined", { date: day(row.joined_at) })}</span>
                       </span>
                     </th>
                     <td className={styles.num}>{row.unit_level}</td>
-                    <td>{row.last_activity_at ? day(row.last_activity_at) : t("roster.never")}</td>
+                    <td className={styles.when}>{row.last_activity_at ? day(row.last_activity_at) : t("roster.never")}</td>
                     <td className={styles.num}>{row.sessions}</td>
                     <td className={styles.num}>{row.simulations}</td>
                     <td className={styles.num}>{row.awaiting_review}</td>

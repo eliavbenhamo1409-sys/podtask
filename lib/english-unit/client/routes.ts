@@ -21,9 +21,29 @@ export const euRoutes = {
   contentSet: (id: string) => `${EU_BASE}/content/sets/${id}`,
   teacher: () => `${EU_BASE}/teacher`,
   teacherClass: (id: string) => `${EU_BASE}/teacher/classes/${id}`,
+  /** Practices and simulations, optionally of one class or of one kind (the server filters: the list is capped after it). */
+  teacherActivity: (filter: { classId?: string; kind?: ActivityKind } = {}) => {
+    const query = new URLSearchParams();
+    if (filter.classId) query.set("class", filter.classId);
+    if (filter.kind) query.set("kind", filter.kind);
+    const rest = query.toString();
+    return `${EU_BASE}/teacher/activity${rest ? `?${rest}` : ""}`;
+  },
+  teacherStudent: (id: string) => `${EU_BASE}/teacher/students/${id}`,
+  teacherSession: (id: string) => `${EU_BASE}/teacher/sessions/${id}`,
   teacherReviews: () => `${EU_BASE}/teacher/reviews`,
   teacherReview: (responseId: string) => `${EU_BASE}/teacher/reviews/${responseId}`,
 } as const;
+
+/** The activity list's kinds: practice (one part or one skill) and simulations. */
+export type ActivityKind = "practice" | "simulation";
+
+/** The activity filter an address names; anything else is no filter. */
+export function activityFilter(params: { class?: string | string[]; kind?: string | string[] }): { class_id?: string; kind?: ActivityKind } {
+  const classId = typeof params.class === "string" && isUuid(params.class) ? params.class : undefined;
+  const kind = params.kind === "practice" || params.kind === "simulation" ? params.kind : undefined;
+  return { ...(classId ? { class_id: classId } : {}), ...(kind ? { kind } : {}) };
+}
 
 /** The exam part a `/practice/<part>` address names, or null. */
 export function partFromParam(value: string | undefined): ExamPart | null {

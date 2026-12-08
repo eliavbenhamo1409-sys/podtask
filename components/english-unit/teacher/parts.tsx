@@ -96,6 +96,17 @@ export function useDay(): (iso: string) => string {
     });
 }
 
+/** A day and its hour, on the same clock: two practices of one day are told apart. */
+export function useMoment(): (iso: string) => string {
+  const format = useFormatter();
+  return (iso) =>
+    format.dateTime(new Date(iso), {
+      dateStyle: "medium",
+      timeStyle: "short",
+      timeZone: "Asia/Jerusalem",
+    });
+}
+
 /* ------------------------------ the join code ------------------------------ */
 
 /**

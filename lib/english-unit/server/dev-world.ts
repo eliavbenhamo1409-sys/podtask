@@ -106,9 +106,9 @@ async function answerStep(world: TestWorld, user: string, view: SessionView, sec
   return responseId;
 }
 
-/** A practice answer to one part, submitted. */
-async function practiceAnswer(world: TestWorld, user: string, part: "A" | "B", seconds: number): Promise<string> {
-  const { session_id } = await go(world, user, "student.session_start", { kind: "part", mode: "practice", part });
+/** An answer to one part, submitted: in practice, or in learning. */
+async function practiceAnswer(world: TestWorld, user: string, part: "A" | "B", seconds: number, mode: "practice" | "learning" = "practice"): Promise<string> {
+  const { session_id } = await go(world, user, "student.session_start", { kind: "part", mode, part });
   let view = await go(world, user, "student.session_begin", { session_id });
   // Part A starts with the choice of a topic.
   if (view.step.kind === "choose") view = await go(world, user, "student.set_choose", { session_id, set_id: view.step.options[0].set_id });
@@ -121,6 +121,8 @@ async function practiceAnswer(world: TestWorld, user: string, part: "A" | "B", s
  * AI consent: an answer no automatic assessment may score. Lior, with the
  * school's consent: a scored answer she asked a person to look at, and an
  * answer whose results page she never opened.
+ * For the teacher's other pages: Noa's learning session (never scored), and
+ * a practice of Lior's that Tamar approved and gave a school assessment.
  */
 async function seedReview(world: TestWorld): Promise<void> {
   const noa = await practiceAnswer(world, PEOPLE.noa, "A", 75);
@@ -134,6 +136,16 @@ async function seedReview(world: TestWorld): Promise<void> {
   // Submitted ten minutes ago: long enough for the queue to know its assessment is not on its way.
   const earlier = new Date(Date.now() - 10 * 60_000).toISOString();
   await world.store.update("eu_responses", unopened, { submitted_at: earlier }, { status: "submitted" });
+
+  await practiceAnswer(world, PEOPLE.noa, "B", 70, "learning");
+
+  const approved = await practiceAnswer(world, PEOPLE.lior, "B", 85);
+  await go(world, PEOPLE.lior, "student.evaluate", { response_id: approved });
+  // Read from the store, not through the answer page: opening it would log an access nobody made.
+  const row = await world.store.get("eu_responses", approved);
+  if (!row?.current_evaluation_id) throw new Error("dev seed: the answer to approve has no evaluation");
+  await go(world, PEOPLE.tamar, "teacher.review_decide", { response_id: approved, evaluation_id: row.current_evaluation_id, decision: "approved" });
+  await go(world, PEOPLE.tamar, "teacher.school_assessment_create", { session_id: row.session_id, title: "הצגה בכיתה", score: 88, max_score: 100, comment: null });
 }
 
 async function build(seed: "review" | null = null): Promise<DevWorld> {

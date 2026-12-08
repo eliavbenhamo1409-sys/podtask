@@ -269,6 +269,8 @@
   border-block-start: 1px solid var(--eu-line);
   text-align: start;
   vertical-align: top;
+  /* Words break only when one is longer than its column: the unit's "anywhere" would let a narrow screen squeeze a column to one letter. */
+  overflow-wrap: break-word;
 }
 .table thead th {
   border-block-start: 0;
@@ -283,6 +285,10 @@
 .num {
   font-variant-numeric: tabular-nums;
   text-align: center !important;
+}
+/* A date reads as one line; the table scrolls in its region when the screen is narrow. */
+.when {
+  white-space: nowrap;
 }
 .nameCell {
   display: grid;
@@ -619,4 +625,81 @@
 }
 .waitingLink:hover {
   color: var(--eu-navy);
+}
+
+/* ------------------------------ activity, a student, a session ------------------------------ */
+
+/* A name or a place in a table that opens its page: underlined, so it reads as a link without colour alone. */
+.inlineLink {
+  color: var(--eu-navy);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+}
+.inlineLink:hover {
+  color: var(--eu-teal-hover);
+}
+
+/* The activity list's filters: one row of links per filter, the current one filled. */
+.filters {
+  display: grid;
+  gap: 12px;
+}
+.filterGroup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.filterLabel {
+  min-inline-size: 4em;
+  color: var(--eu-ink-2);
+  font-weight: 700;
+}
+.filterList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.filterLink {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  padding-inline: 16px;
+  border: 1px solid var(--eu-line-strong);
+  border-radius: 999px;
+  background: var(--eu-white);
+  color: var(--eu-navy);
+  font-weight: 600;
+  text-decoration: none;
+}
+.filterLink:hover {
+  border-color: var(--eu-navy);
+}
+.filterLink[aria-current="true"] {
+  border-color: var(--eu-navy);
+  background: var(--eu-navy);
+  color: var(--eu-on-navy);
+}
+
+/* Two short fields side by side (a score and its scale), one under the other on a narrow screen. */
+.twoFields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 12px 16px;
+}
+/* The answer page's ways to its session and to the student. */
+.headLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+}
+.headLinks > a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
 }

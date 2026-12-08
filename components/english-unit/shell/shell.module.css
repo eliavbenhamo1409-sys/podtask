@@ -2,6 +2,8 @@
 
 .shell {
   display: grid;
+  /* One column as wide as the window: a wide table scrolls in its own region instead of widening the page. */
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto 1fr auto;
   min-block-size: 100dvh;
 }

@@ -20,10 +20,15 @@ import styles from "./shell.module.css";
 
 type WhoAmI = Promise<EuPrefetched<"account.whoami">>;
 
-/** The tabs of the area, in the order of spec §20. A tab is listed only when its page exists. */
-const TABS: ReadonlyArray<{ key: "classes" | "activity" | "reviews"; href: string; also?: string }> = [
-  { key: "classes", href: euRoutes.teacher(), also: `${euRoutes.teacher()}/classes` },
-  { key: "reviews", href: euRoutes.teacherReviews(), also: euRoutes.teacherReviews() },
+/**
+ * The tabs of the area, in the order of spec §20. A tab is listed only when
+ * its page exists. `also`: the pages below it (a student is reached from her
+ * class, a session from the activity list).
+ */
+const TABS: ReadonlyArray<{ key: "classes" | "activity" | "reviews"; href: string; also: readonly string[] }> = [
+  { key: "classes", href: euRoutes.teacher(), also: [`${euRoutes.teacher()}/classes/`, `${euRoutes.teacher()}/students/`] },
+  { key: "activity", href: euRoutes.teacherActivity(), also: [`${euRoutes.teacher()}/sessions/`] },
+  { key: "reviews", href: euRoutes.teacherReviews(), also: [`${euRoutes.teacherReviews()}/`] },
 ];
 
 function TeacherNav() {
@@ -34,7 +39,7 @@ function TeacherNav() {
   return (
     <nav className={styles.nav} aria-label={t("label")}>
       {TABS.map((tab) => {
-        const current = pathname === tab.href || (tab.also !== undefined && pathname.startsWith(tab.also));
+        const current = pathname === tab.href || tab.also.some((below) => pathname.startsWith(below));
         return (
           <Link key={tab.key} href={tab.href} className={styles.navLink} aria-current={current ? "page" : undefined}>
             <TabLabel>{t(tab.key)}</TabLabel>

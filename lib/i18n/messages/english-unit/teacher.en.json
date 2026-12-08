@@ -2,7 +2,7 @@
   "euTeacher": {
     "nav": {
       "label": "Teacher area navigation",
-      "home": "Teacher area home",
+      "home": "English Unit: teacher area home",
       "classes": "My classes",
       "activity": "Practice and simulations",
       "reviews": "Assessments and reports"
@@ -242,7 +242,8 @@
       "adjustment_needs_a_change": "A score change has to change something: a grade, a fact or a zero condition.",
       "approved_takes_no_changes": "Approving does not include changes to grades or facts.",
       "returned_takes_no_changes": "Returning does not include changes to grades or facts.",
-      "answer_not_submitted": "The answer has not been submitted yet."
+      "answer_not_submitted": "The answer has not been submitted yet.",
+      "session_not_ended": "The session has not ended yet, so it cannot be assessed."
     },
     "review": {
       "queue": {
@@ -299,7 +300,9 @@
           "title": "Answer not found",
           "body": "The student may no longer be in one of your classes, or the link is wrong.",
           "action": "Back to the review queue"
-        }
+        },
+        "toSession": "All answers in this session",
+        "toStudent": "{name}'s page"
       },
       "standing": {
         "title": "In force now",
@@ -621,6 +624,213 @@
         "evaluated": "The assessment finished. The page has been reloaded.",
         "busy": "The assessment is already running. You can reload the page in a moment.",
         "skipped": "There is nothing to assess in this answer."
+      }
+    },
+    "sessions": {
+      "what": {
+        "part": "Part {part}",
+        "focus": "Focused practice",
+        "simulation": "Full simulation",
+        "intro": "Introduction",
+        "withMode": "{subject} · {mode}"
+      },
+      "mode": {
+        "learning": "learning",
+        "practice": "practice",
+        "exam": "exam"
+      },
+      "status": {
+        "created": "Not started",
+        "active": "Still open",
+        "abandoned": "Stopped midway",
+        "interrupted": "Cut off"
+      },
+      "result": {
+        "outOf100": "{score} out of 100",
+        "draft": "The system's assessment · draft",
+        "reviewed": "Reviewed by a teacher",
+        "learning": "Learning: never scored",
+        "notEligible": "No score for this session",
+        "waiting": "{count, plural, =1 {No score yet: one answer is waiting} other {No score yet: # answers are waiting}}",
+        "points": "{points} of {outOf} points"
+      },
+      "withheld": {
+        "part_c_not_answered": "Part C was not answered, so there is no total.",
+        "responses_without_a_score": "Some answers have no score yet, so there is no total.",
+        "content_not_approved": "Some of the questions have not been checked by a teacher yet, so there is no total.",
+        "other": "No total ({code})."
+      },
+      "answer": {
+        "state": {
+          "scored": "Assessed",
+          "zero": "0, by a zero condition",
+          "not_assessed": "Not assessed (a technical failure)",
+          "needs_review": "Waiting for a teacher",
+          "pending": "Being assessed",
+          "learning": "Learning: not assessed"
+        },
+        "source": {
+          "draft": "The system's assessment · draft",
+          "approved": "The system's assessment, approved by a teacher",
+          "teacher": "A teacher's score",
+          "returned": "Returned: no score in force",
+          "none": "No score yet"
+        }
+      }
+    },
+    "activity": {
+      "eyebrow": "Teacher area",
+      "title": "Practices and simulations",
+      "lead": "Your students' practices and simulations, newest first. A session is listed once at least one answer in it was submitted.",
+      "filters": "Filter the list",
+      "byClass": "Class",
+      "allClasses": "All classes",
+      "byKind": "Kind",
+      "allKinds": "All",
+      "kind": {
+        "practice": "Practices",
+        "simulation": "Simulations"
+      },
+      "listTitle": "The list",
+      "caption": "{count, plural, =1 {One session.} other {# sessions, newest first.}} The list shows only the latest ones.",
+      "student": "Student",
+      "what": "What",
+      "when": "When",
+      "result": "Result",
+      "action": "Action",
+      "open": "Details",
+      "openFor": "Details of {name}'s session: {what}, {date}",
+      "noClass": "No class",
+      "empty": "No session has ended with an answer yet.",
+      "emptyFiltered": "No session matches this filter.",
+      "notFound": {
+        "title": "We could not find this class",
+        "body": "It may no longer be one of your classes.",
+        "action": "All sessions"
+      }
+    },
+    "student": {
+      "back": "To class {name}",
+      "backHome": "My classes",
+      "eyebrow": "Student",
+      "stats": {
+        "label": "In numbers",
+        "sessions": "Practices",
+        "simulations": "Simulations",
+        "awaiting": "Answers waiting for review",
+        "last": "Last activity: {date}",
+        "never": "No activity yet."
+      },
+      "toQueue": "To the review queue",
+      "progress": {
+        "title": "Her progress by skill",
+        "goal": "The goal she is shown now",
+        "noGoal": "She has no goal yet. It appears after a few practices.",
+        "noEvidence": "There is not enough practice yet to say anything about her skills.",
+        "caption": "What her practice shows in each skill, by the same rules as her own screen. These are levels, not a score.",
+        "skill": "Skill",
+        "criterion": "Rubric criterion",
+        "level": "Level",
+        "sessions": "Practices with evidence",
+        "levelWord": {
+          "building": "Building",
+          "steady": "Steady",
+          "strong": "Strong"
+        },
+        "unknown": "Not enough evidence yet"
+      },
+      "history": {
+        "title": "Practice history",
+        "caption": "{count, plural, =1 {One session.} other {# sessions, newest first.}} Recordings, transcripts and evidence are on each answer's page.",
+        "when": "When",
+        "what": "What",
+        "result": "Result",
+        "action": "Action",
+        "open": "Details",
+        "openFor": "Details of the session: {what}, {date}",
+        "empty": "She has no session that ended with an answer yet."
+      },
+      "school": {
+        "title": "School assessments",
+        "lead": "Assessments on the school's own scale and rubric. They are kept apart from the official rubric's assessment and are not a COBE score.",
+        "empty": "She has no school assessments yet. You add them from the page of a session that has ended."
+      },
+      "notFound": {
+        "title": "We could not find this student",
+        "body": "She may no longer be in one of your classes.",
+        "action": "My classes"
+      }
+    },
+    "session": {
+      "back": "{name}'s page",
+      "eyebrow": "A session of {name}",
+      "started": "Started {date}",
+      "ended": "Ended {date}",
+      "result": {
+        "title": "The result",
+        "practice": "A practice has no total: each answer has its own score, in the table below.",
+        "learning": "A learning session has no score: Aria teaches and help is free. The answers are kept, and you can listen to them on each answer's page.",
+        "notEligible": "This session has no score.",
+        "outOf100": "out of 100",
+        "precise": "Exact value: {total}",
+        "draftPill": "Draft",
+        "draft": "The system's assessment by the rubric. Until a teacher decides on each answer, it is a draft, not a final score.",
+        "reviewed": "A teacher reviewed the assessment.",
+        "assessed": "{points} of {outOf} points were assessed."
+      },
+      "answers": {
+        "title": "The answers",
+        "caption": "{count, plural, =1 {One answer.} other {# answers.}} The recording, transcript and evidence are on each answer's page, and opening it is recorded in the access log.",
+        "answer": "Answer",
+        "state": "State",
+        "score": "Score in force",
+        "source": "Where the score comes from",
+        "action": "Action",
+        "open": "Answer page",
+        "openFor": "Answer page: {answer}",
+        "scoreDisplay": "{display} out of 100",
+        "scorePoints": "{points} of {max} points",
+        "none": "None"
+      },
+      "notFound": {
+        "title": "We could not find this session",
+        "body": "The link may be old, or the session belongs to a student who is no longer in one of your classes.",
+        "action": "Practices and simulations"
+      }
+    },
+    "school": {
+      "title": "School assessment",
+      "lead": "An assessment on the school's own scale and rubric. It is kept apart, never changes the official rubric's assessment, and is not shown as a COBE score.",
+      "caption": "{count, plural, =1 {One assessment.} other {# assessments.}} Each on its own scale.",
+      "name": "Assessment name",
+      "score": "Score on its own scale",
+      "scoreOf": "{score} of {max}",
+      "session": "Session",
+      "openSession": "To the session",
+      "openSessionFor": "To the session the assessment “{title}” is about",
+      "written": "Written",
+      "comment": "Comment",
+      "noComment": "None",
+      "empty": "This session has no school assessment yet.",
+      "learning": "A learning session has no score, not even on the school's own scale.",
+      "notEnded": "You can add a school assessment once the session has ended.",
+      "form": {
+        "title": "Add a school assessment",
+        "name": "Assessment name",
+        "nameHint": "As your school calls it, for example “Oral quiz, term 1”.",
+        "score": "Score",
+        "scoreHint": "From 0 up to the scale. Decimals are fine.",
+        "max": "Scale",
+        "maxHint": "The highest score on your scale, from {min} to {max}.",
+        "comment": "Comment (optional)",
+        "commentHint": "Up to {max} characters.",
+        "kept": "The assessment is kept as written, with your name and the time. It cannot be edited or deleted later.",
+        "submit": "Save the assessment",
+        "saved": "The school assessment was saved. It is in the table above.",
+        "titleNeeded": "The assessment needs a name.",
+        "maxNeeded": "The scale is a number from {min} to {max}.",
+        "scoreNeeded": "The score is a number from 0 to {max}.",
+        "scoreNeedsMax": "A score is needed, and a valid scale first."
       }
     }
   }

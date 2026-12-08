@@ -215,6 +215,14 @@ function Head({ view }: { view: TeacherResponseView }) {
         {view.response.attempt > 1 ? <Pill>{t("answer.attempt", { n: view.response.attempt })}</Pill> : null}
       </span>
       {view.response.submitted_at ? <p className={styles.hint}>{t("answer.submitted", { date: words.moment(view.response.submitted_at) })}</p> : null}
+      <p className={styles.headLinks}>
+        <Link href={euRoutes.teacherSession(view.session.id)} className={styles.inlineLink}>
+          {t("answer.toSession")}
+        </Link>
+        <Link href={euRoutes.teacherStudent(view.student.id)} className={styles.inlineLink}>
+          <span dir="auto">{t("answer.toStudent", { name: names.name(view.student.name) })}</span>
+        </Link>
+      </p>
       <p className={styles.note}>{t("answer.logged")}</p>
     </div>
   );
@@ -833,7 +841,7 @@ function History({ view }: { view: TeacherResponseView }) {
                           : t("none");
                 return (
                   <tr key={review.id}>
-                    <td>{words.moment(review.created_at)}</td>
+                    <td className={styles.when}>{words.moment(review.created_at)}</td>
                     <td dir="auto">{review.reviewer_name?.trim() || t("unnamed")}</td>
                     <th scope="row">
                       <span className={styles.cellList}>

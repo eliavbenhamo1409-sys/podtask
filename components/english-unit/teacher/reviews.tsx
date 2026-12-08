@@ -11,6 +11,7 @@
  * what hands those over, and that is logged.
  */
 import { useTranslations } from "next-intl";
+import { Link } from "@/lib/i18n/navigation";
 import { useEuQuery, type EuPrefetched } from "@/lib/english-unit/client/provider";
 import { euRoutes } from "@/lib/english-unit/client/routes";
 import type { ReviewQueueView } from "@/lib/english-unit/types";
@@ -67,7 +68,9 @@ function Queue({ view }: { view: ReviewQueueView }) {
                     <tr key={item.response_id}>
                       <th scope="row">
                         <span className={styles.nameCell}>
-                          <span dir="auto">{name}</span>
+                          <Link href={euRoutes.teacherStudent(item.student_id)} className={styles.inlineLink} dir="auto">
+                            {name}
+                          </Link>
                           <span className={styles.nameMeta} dir="auto">
                             {item.class_name ?? t("noClass")}
                           </span>
@@ -81,7 +84,7 @@ function Queue({ view }: { view: ReviewQueueView }) {
                           ))}
                         </span>
                       </td>
-                      <td>{item.submitted_at ? day(item.submitted_at) : t("notSubmitted")}</td>
+                      <td className={styles.when}>{item.submitted_at ? day(item.submitted_at) : t("notSubmitted")}</td>
                       <td>
                         <ButtonLink size="small" tone="secondary" href={euRoutes.teacherReview(item.response_id)} aria-label={t("openFor", { name, answer })}>
                           {t("open")}
