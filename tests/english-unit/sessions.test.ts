@@ -715,3 +715,28 @@ test("a transcription service that fails is asked again, a few times, before the
   assert.equal(second.responses[0].needs_evaluation, false);
   assert.equal(await w.store.count("eu_evaluations"), 2, "the failed run is kept next to the one that worked");
 });
+
+test("acceptance 1+2 (session layer): her level picks the rubric, from her next session on, and the same grades score by each level's own weights", async () => {
+  const w = await makeWorld(WITH_AI);
+  await addContent(w.store);
+  const finals = new Map<number, number | null>();
+  for (const level of [5, 4] as const) {
+    if (level === 4) await go(w, PEOPLE.noa, "student.settings_save", { unit_level: 4 });
+    const { id, view } = await startPart(w, PEOPLE.noa, "B");
+    const responseId = answerStep(view).response_id;
+    const after = await answer(w, PEOPLE.noa, view, 70);
+    assert.equal(after.status, "completed");
+    assert.deepEqual(await go(w, PEOPLE.noa, "student.evaluate", { response_id: responseId }), { status: "evaluated" });
+
+    const session = await w.store.get("eu_sessions", id);
+    const response = await w.store.get("eu_responses", responseId);
+    const evaluation = response?.current_evaluation_id ? await w.store.get("eu_evaluations", response.current_evaluation_id) : null;
+    const rubric = level === 4 ? "cobe-2027-4pt" : "cobe-2027-5pt";
+    assert.deepEqual([session?.unit_level, session?.rubric_id, evaluation?.versions.rubric_id, evaluation?.score.rubricId], [level, rubric, rubric, rubric]);
+    assert.equal(evaluation?.score.status, "scored");
+    finals.set(level, evaluation?.score.final ?? null);
+  }
+  // The scripted assessor gives the same four grades both times (84, 82, 80, 66).
+  assert.equal(finals.get(5), 80.2, "5 points: 50/15/20/15");
+  assert.equal(finals.get(4), 81.2, "4 points: 60/10/20/10");
+});
