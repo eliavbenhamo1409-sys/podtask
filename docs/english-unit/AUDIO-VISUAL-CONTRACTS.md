@@ -202,9 +202,11 @@ being made asks the server for nothing.
   panel says that Aria joins when it does.
 - The room never opens a connection while the screen reads, a clip plays or
   an answer is recorded, where her first words would play unheard: it opens
-  one when that ends. A dropped connection is different: it is opened again
-  by itself whatever the room is doing, and is not waited for, so her word
-  on coming back may play unheard; the room's next note brings her in.
+  one when that ends. A dropped connection is different: while the session
+  lasts it is opened again by itself whatever the room is doing, and is not
+  waited for, so her word on coming back may play unheard; the room's next
+  note brings her in. Once the session has ended it is not opened again
+  (the last point of this list).
 - Each new step waits for Aria to finish: at once while she is quiet, up to
   8 seconds for her reply after an answer is submitted, and never longer
   than 12 seconds (30 after a submitted answer). She is told of a submitted
