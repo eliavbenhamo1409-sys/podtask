@@ -12,9 +12,21 @@
           "title": "Who can listen",
           "body": "You, and if you joined a class, its teacher. No other student can hear you. Every time a teacher listens, it is logged."
         },
+        "teacher": {
+          "title": "What your teacher sees",
+          "body": "If you joined a class, its teacher sees your practices and simulations: when you practised, your scores and feedback, what you said in each answer (when there is a transcript), which help you used, and your requests for a second look. Your teacher also sees the goal Aria chose for you and your skills overview, and can print a report about you. If you leave the class, your teacher no longer sees your information."
+        },
         "ai": {
           "title": "How AI is used",
           "body": "Only if a parent or the school has approved it, your recording is sent to an AI service that transcribes it and suggests an assessment. Without that approval the unit works as usual, and a teacher assesses your answer."
+        },
+        "remember": {
+          "title": "What Aria remembers",
+          "body": "To choose your next practice, we keep what you practised and how each skill went. It is built only from your answers, and it is used only for your practice and by your teacher."
+        },
+        "project": {
+          "title": "Your project",
+          "body": "If you tell us about your project or upload its document, they are kept in your account. The document is sent to an AI service for analysis only if a parent or the school has approved it. What is known about your project is used for the Part B questions and by Aria in practice. Your teacher does not see the document, and you can delete your project at any time."
         },
         "never": {
           "title": "What we never do",
@@ -22,7 +34,7 @@
         },
         "kept": {
           "title": "How long it is kept",
-          "body": "Recordings are kept until you delete them. You can delete your recordings, or all of your data, at any time on the settings screen."
+          "body": "Recordings are kept until you delete them. On the settings screen you can delete your recordings, or all of your data, at any time. Deleting your recordings removes the audio itself, while transcripts, scores and feedback stay. Deleting all of your data removes those too."
         },
         "practice": {
           "title": "This is a practice environment",

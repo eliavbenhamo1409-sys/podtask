@@ -183,7 +183,10 @@ kept for a later accessibility setting.
 
 - Nothing that identifies her: no name, school, class or id. Tested.
 - In a Part B session, her project's words reach the voice provider. The
-  notice must say so before production (PROJECT-INTELLIGENCE.md, Consent).
+  notice (2026.12.2) says that what is known about her project is used by
+  Aria; once a live voice provider is connected, its "ai" item must also
+  name the live voice, with a new notice version (PROJECT-INTELLIGENCE.md,
+  Consent).
 - No emotion detection, personality analysis or accent judgment: the rules
   forbid them and nothing in the unit computes them.
 - Timings are numbers only, and they are deleted with her data

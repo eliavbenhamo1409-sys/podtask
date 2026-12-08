@@ -106,12 +106,13 @@ view presents it as one.
 - **Aria in Part B** is told about the project (above), so in a learning or
   practice session with Part B the project also reaches the live voice
   provider. That needs the same AI consent, which every grant checks.
-- **Open before production:** the notice text describes her voice only. It
-  must also say that her project document is stored, that it is analysed by
-  an AI service only with that consent, that what she wrote about it is
-  given to Aria in Part B practice, who can see it and how to delete it,
-  with a new notice version. Whether consent given for her voice also covers
-  a document is a question for legal review.
+- **The notice** (version 2026.12.2, item "project") says that what she
+  writes and the document she uploads are kept in her account, that the
+  document is analysed by an AI service only with that consent, that what is
+  known about the project is used for the Part B questions and by Aria, that
+  her teacher does not see the document, and that she can delete the
+  project at any time. Whether consent given for her voice also covers a
+  document is still a question for legal review.
 
 ## The analysis run
 

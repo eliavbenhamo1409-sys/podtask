@@ -3,9 +3,11 @@
  * her, and before her voice is sent to an AI service.
  *
  * Two separate things:
- *   notice         The student read what is recorded, who can listen, how AI
- *                  is used, how long things are kept and how to delete them.
- *                  Needed before the first recording. Her own act.
+ *   notice         The student read what is recorded, who can listen, what
+ *                  her teacher sees, how AI is used, what is remembered about
+ *                  her practice, what happens to her project, how long things
+ *                  are kept and how to delete them. Needed before the first
+ *                  recording. Her own act.
  *   ai_processing  Her voice may be sent to AI services (Aria's live voice,
  *                  the automatic assessment). Students here are 15 to 18, so
  *                  her own click is not enough: a guardian (through a link
@@ -23,8 +25,12 @@
 import type { EuStore } from "./store.ts";
 import type { ConsentBasis, ConsentScope, EuConsentRow } from "./tables.ts";
 
-/** The notice text is versioned. A changed notice has to be read again. */
-export const CONSENT_NOTICE_VERSION = "2026.12.1";
+/**
+ * The notice text is versioned. A changed notice has to be read again.
+ * 2026.12.2 added what a teacher sees, what Aria remembers, what happens to
+ * her project, and what each kind of deletion leaves behind.
+ */
+export const CONSENT_NOTICE_VERSION = "2026.12.2";
 
 export const CONSENT_POLICY = {
   /** Who can stand behind AI processing of a student's voice. Never the student alone. */

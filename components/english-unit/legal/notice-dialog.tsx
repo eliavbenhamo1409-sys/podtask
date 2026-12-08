@@ -2,10 +2,12 @@
 
 /**
  * The notice a student reads before her first recording: what is recorded,
- * who can listen, how AI is used, what is never done, how long things are
- * kept, and that this is practice. Confirming it is her own act and is
- * recorded on the server (`student.notice_ack`) with the notice's version;
- * a changed notice has to be read again.
+ * who can listen, what her teacher sees, how AI is used, what Aria
+ * remembers, what happens to her project, what is never done, how long
+ * things are kept and what each deletion leaves, and that this is practice.
+ * Confirming it is her own act and is recorded on the server
+ * (`student.notice_ack`) with the notice's version; a changed notice has to
+ * be read again.
  */
 import { useTranslations } from "next-intl";
 import { useEuAction } from "@/lib/english-unit/client/provider";
@@ -15,7 +17,7 @@ import { CONSENT_NOTICE_VERSION } from "@/supabase/functions/_shared/english-uni
 import { Button, Dialog, Notice } from "@/components/english-unit/ui/ui";
 import styles from "./legal.module.css";
 
-const ITEMS = ["recorded", "listen", "ai", "never", "kept", "practice"] as const;
+const ITEMS = ["recorded", "listen", "teacher", "ai", "remember", "project", "never", "kept", "practice"] as const;
 
 export function NoticeDialog({ open, onClose, onAcknowledged }: { open: boolean; onClose(): void; onAcknowledged(consent: ConsentState): void }) {
   const t = useTranslations("euLegal.notice");

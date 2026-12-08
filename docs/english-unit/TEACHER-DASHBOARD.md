@@ -257,12 +257,18 @@ The limits (`TEACHER_LIST_LIMITS`, product decisions):
 - a student's history shows 100 sessions, on her page and in her report;
 - the review queue shows 200 answers.
 
+## What the student is told
+
+The privacy notice (version 2026.12.2, items "listen" and "teacher") tells
+her that her class's teacher can listen to her recordings, that every
+listen is logged, and that the teacher sees when she practised, her scores
+and feedback, what she said (when there is a transcript), the help she
+used, her requests for a second look, the goal of her next practice, her
+skills overview and a report that can be printed; and that none of it is
+seen once she leaves the class.
+
 ## Not built yet
 
-- The privacy notice must tell students and guardians what a teacher sees:
-  her activity, the goal of her next practice, her skill levels and
-  results, a report she can print, and, in the answer view, her recordings
-  and transcripts.
 - A report on a whole class.
 
 ## Open questions
