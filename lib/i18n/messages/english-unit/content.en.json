@@ -1,3 +1,280 @@
 {
-  "euContent": {}
+  "euContent": {
+    "nav": {
+      "label": "Content library",
+      "home": "English Unit content library",
+      "library": "Library"
+    },
+    "back": "Back to the library",
+    "status": {
+      "review": {
+        "ai_draft": "AI draft, not checked",
+        "in_review": "In review",
+        "approved": "Approved by a person",
+        "rejected": "Rejected"
+      },
+      "publication": {
+        "draft": "Not published",
+        "published": "Published",
+        "disabled": "Taken out"
+      },
+      "bank": {
+        "practice": "Practice bank",
+        "confidential": "Confidential bank"
+      },
+      "levels": "{levels} units"
+    },
+    "blockers": {
+      "rejected_in_review": "Rejected in review.",
+      "not_approved_by_a_person": "Not approved by a person yet.",
+      "rights_not_established": "The rights to use it are not established yet.",
+      "use_not_permitted": "Using the clip is not permitted.",
+      "playback_not_verified": "Nobody has checked yet that the clip plays in the product's player.",
+      "analysis_incomplete": "The analysis lacks a main idea or key facts.",
+      "a_set_has_exactly_two_questions": "A set has exactly two questions.",
+      "answer_key_missing": "The answer key is missing.",
+      "not_published": "Not published yet.",
+      "clip_not_found": "The set's clip was not found.",
+      "clip_not_published": "The set goes out with its clip: publish the clip.",
+      "no_part_a_sets": "Two Part A sets on different topics are missing.",
+      "no_part_b_set": "A Part B set is missing.",
+      "no_approved_clip": "A clip approved together with both of its sets is missing.",
+      "part_a_not_approved": "Two approved Part A sets on different topics are missing.",
+      "part_b_not_approved": "An approved Part B set is missing.",
+      "set_missing": "The clip has no set {no}.",
+      "more_than_one_set": "The clip has more than one set {no}.",
+      "clip_has_another_set": "The clip already has another set {no}.",
+      "level_has_no_set": "There is no set {no} for {level} units.",
+      "excluded_topic": "The topic is out of bounds: politics, religion, the military and security, or a sensitive personal detail.",
+      "question_empty": "Question {n} is empty.",
+      "question_too_long": "Question {n} is too long.",
+      "question_not_a_question": "Question {n} is not worded as a question.",
+      "question_has_no_clip_element": "Question {n} has no answer element resting on a moment of the clip.",
+      "main_idea_missing": "The main idea is missing.",
+      "key_facts_missing": "The key facts are missing.",
+      "events_missing": "The timed events are missing.",
+      "title_missing": "The title is missing.",
+      "creator_missing": "The creator's name is missing.",
+      "intro_missing": "The lead-in line is missing.",
+      "topic_missing": "The topic is missing.",
+      "levels_empty": "No unit level is chosen."
+    },
+    "errors": {
+      "content_changed": "Someone changed this in the meantime. It was loaded again: look it over and try again.",
+      "content_has_problems": "Content with problems cannot be approved. They are listed in its status.",
+      "approval_is_withdrawn_by_rejection": "An approval is withdrawn only by a rejection that says why.",
+      "note_too_short": "Say in a few words why it is rejected.",
+      "video_not_found": "The clip was not found.",
+      "question_set_not_found": "The set was not found.",
+      "forbidden": "You don't have permission to do this.",
+      "network": "The request didn't reach the server. Check the connection and try again.",
+      "unknown": "Something went wrong. Try again."
+    },
+    "controls": {
+      "publish": "Publish",
+      "takeOut": "Take out",
+      "approve": "Approve…",
+      "reject": "Reject…",
+      "backToReview": "Back to review",
+      "refused": "It can't be published yet",
+      "refusedList": "What is missing:",
+      "approveTitle": "Approve after checking",
+      "approveBody": "A simulation counts as full only when a person approved all of its content. Tick each point you checked yourself.",
+      "checklistLegend": "What you checked",
+      "approveConfirm": "Approve",
+      "rejectTitle": "Reject",
+      "rejectBody": "It will be marked as rejected and will not reach students until it is fixed.",
+      "rejectBodyPublished": "It is published: rejecting it takes it out of practice and simulations at once.",
+      "rejectConfirm": "Reject",
+      "noteRequired": "Why? The editor will read this.",
+      "noteOptional": "Note (optional)",
+      "noteHint": "At least a few words. The note is kept in the review log.",
+      "takeOutTitle": "Take it out?",
+      "takeOutBodyClip": "The clip stops appearing in practice and simulations, and both of its sets with it. You can publish it again later.",
+      "takeOutBodySet": "The set stops appearing in practice and simulations. You can publish it again later.",
+      "takeOutConfirm": "Take out",
+      "cancel": "Cancel",
+      "done": {
+        "published": "Published.",
+        "takenOut": "Taken out.",
+        "approved": "Approved.",
+        "rejected": "Rejected.",
+        "in_review": "Back in review."
+      }
+    },
+    "checklist": {
+      "clip": {
+        "named": "It is the video named (title, channel), public and embeddable, and it plays here through the whole range.",
+        "range": "The range is right for the exam: about three minutes.",
+        "events": "Every event says what is seen and said at that time, the times are right within a few seconds, and nothing a question relies on is missing.",
+        "facts": "Every key fact is in the clip, shown or said clearly. Numbers were checked against the audio, not the captions.",
+        "words": "Every word is heard at the time given, and its meaning is right and simple.",
+        "outside": "Nothing in the analysis comes from outside the clip.",
+        "level": "The level fits: CEFR, and 4 or 5 units."
+      },
+      "setC": {
+        "questions1": "The questions are clear when heard, and can be answered from the clip alone.",
+        "questions2": "The questions are clear when heard, and each one is tied to the clip.",
+        "elements": "Every element the clip establishes is shown or said at its time, the alternatives are fair, and the notes are right.",
+        "help1": "The help points to where to look or listen, and gives no answer.",
+        "help2": "The help gives directions, never an answer."
+      },
+      "setAB": {
+        "questions": "The questions are clear when heard, and fit the part and the level.",
+        "elements": "The elements of a full answer and the notes are right, and the alternatives are fair.",
+        "help": "The help gives directions, never an answer."
+      },
+      "common": {
+        "sensitive": "Nothing in the questions or the help touches politics, religion, the military or a sensitive personal detail.",
+        "keywords": "The keywords make sense on their own."
+      }
+    },
+    "statusPanel": {
+      "publishBlockers": "What it still needs to be published:",
+      "problemsLive": "Problems found in the published version:",
+      "live": "Published.",
+      "rejectedOut": "Students do not get it while it is rejected.",
+      "simulationReady": "It may be used in a full simulation.",
+      "simulationBlockers": "What it still needs for a full simulation:",
+      "history": "Review log ({count})"
+    },
+    "library": {
+      "title": "Content library",
+      "lead": "Everything students can get, and what each piece still needs. Nothing reaches a student before it is published, and no simulation counts as a full one before a person approved everything in it.",
+      "next": {
+        "done": "Ready: published and approved.",
+        "publish": "Ready to publish.",
+        "aSet": "One of its sets needs fixing.",
+        "fix": "It has problems to fix."
+      },
+      "simulation": {
+        "title": "Simulation",
+        "level": "{level} units",
+        "full": "A full simulation can be built",
+        "partial": "Can be built, but it would not count as full",
+        "notReady": "Cannot be built yet",
+        "missing": "What is missing:",
+        "partialWhy": "Why it would not count as full:",
+        "note": "A simulation counts as full only when every piece of content in it was approved by a person, and only a full simulation has a total score. A simulation takes approved content first."
+      },
+      "builtin": {
+        "title": "Built-in content",
+        "count": "{installed} of {available} items installed.",
+        "outdated": "{count, plural, one {One item differs} other {# items differ}} from the version in the code. Installing again updates only items nobody has acted on; the rest stay as a person left them.",
+        "install": "Install the built-in content",
+        "refresh": "Update from the code",
+        "adminOnly": "Only an English Unit administrator can install the built-in content.",
+        "installed": "{installed} installed, {updated} updated.",
+        "nothing": "Nothing to install: everything is already here."
+      },
+      "clips": {
+        "title": "Clips (Part C)",
+        "noAnalysis": "Automatic analysis of a new clip is not connected yet. Every analysis here is checked by a person against the video.",
+        "empty": "There are no clips in the library yet.",
+        "sets": "{count, plural, one {One set} other {# sets}}",
+        "version": "Version {n}"
+      },
+      "sets": {
+        "title": "Question sets",
+        "filter": "Show",
+        "waiting": "Waiting for review",
+        "approved": "Approved",
+        "rejected": "Rejected",
+        "all": "All",
+        "count": "{shown} of {all}",
+        "none": "No sets match this filter.",
+        "levels": "{levels} units"
+      }
+    },
+    "video": {
+      "version": "Version {n}",
+      "toTheEnd": "to the end",
+      "status": "The clip's status",
+      "publishNote": "The clip's two sets go out with it.",
+      "preview": {
+        "legend": "The player as a student sees it",
+        "practice": "In practice",
+        "exam": "In a simulation",
+        "captions": "In a simulation, with captions (accommodation)"
+      },
+      "playback": {
+        "label": "Playback check",
+        "never": "Nobody has checked yet that the clip plays here.",
+        "plays": "Plays in the product's player (checked {when}).",
+        "fails": "Did not play here: {detail} (checked {when}).",
+        "howTo": "Press play. Once the clip plays here, you can record it. Publishing waits for this check.",
+        "record": "Record that the clip plays here",
+        "recordFailure": "Record that the clip does not play here"
+      },
+      "analysis": "The analysis",
+      "basis": {
+        "multimodal_model": "Draft by a model that watched the clip",
+        "captions_and_frames": "Draft from captions and frames of the clip",
+        "human": "Written by a person",
+        "none": "No record of how the analysis was made"
+      },
+      "analysisUnchecked": "Not approved yet: check every detail against the clip. Until it is approved, Aria says nothing about what is in the clip.",
+      "limitations": "What the analysis could not establish",
+      "mainIdea": "Main idea",
+      "keyFacts": "Key facts",
+      "events": "Timed events",
+      "playFrom": "Play from",
+      "seen": "Seen:",
+      "said": "Said:",
+      "vocabulary": "Vocabulary",
+      "summaries": "Summaries",
+      "visualSummary": "What is seen",
+      "spokenSummary": "What is said",
+      "rights": "Rights and source",
+      "rightsStatus": "Rights",
+      "rightsValue": {
+        "embed_only": "Embedding only, in YouTube's player",
+        "licensed": "Licensed or permitted in writing",
+        "unverified": "Not established yet",
+        "not_permitted": "Not permitted"
+      },
+      "rightsNotes": "Notes",
+      "officialReference": "In an official document",
+      "transcript": "Transcript",
+      "transcriptValue": {
+        "not_stored": "Not stored",
+        "stored_with_permission": "Stored with permission",
+        "own_recording": "Our own recording"
+      },
+      "source": "Source",
+      "newTab": "(opens in a new tab)",
+      "sets": "The clip's sets",
+      "noSets": "This clip has no active sets.",
+      "otherVersions": "{count, plural, one {One other version of a set} other {# other versions of sets}}"
+    },
+    "set": {
+      "setNo": "Set {no}",
+      "setKind": {
+        "1": "Basic understanding",
+        "2": "Understanding and interpretation"
+      },
+      "version": "Version {n}",
+      "sensitive": "Personal topic: in practice a student may ask for another set",
+      "asHeard": "As the student hears it",
+      "keywords": "Keywords in a simulation:",
+      "answerKey": "Answer key (for assessment only)",
+      "noAnswerKey": "No answer key.",
+      "forQuestion": "Question {n}",
+      "open": "Open: any reasoned position",
+      "playFrom": "Play from",
+      "alternatives": "Also right:",
+      "notes": "Notes for assessment:",
+      "guidance": "Guidance for assessment",
+      "support": "The help in practice",
+      "simpler": "The questions in simpler words",
+      "ideas": "Directions an answer could take",
+      "language": "Words and sentence openers",
+      "publishWithClip": "A set of a clip that is not published yet goes out with the clip.",
+      "retry": "Try again",
+      "notLoaded": "The set did not load.",
+      "toClip": "To the clip's page",
+      "ofClip": "This set belongs to the clip:",
+      "clipMissing": "This set's clip was not found."
+    }
+  }
 }

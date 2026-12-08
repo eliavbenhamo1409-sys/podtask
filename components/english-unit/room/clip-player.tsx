@@ -38,9 +38,11 @@ const STUCK_MS = 2500;
 /** The player has this long to say it is ready, or YouTube cannot be reached from here. */
 const READY_MS = 15_000;
 
-/** What the room may do to the clip from outside: pause it before the microphone opens or Aria speaks. */
+/** What the page may do to the clip from outside: pause it before the microphone opens or Aria speaks, or play it from a moment. */
 export interface ClipHandle {
   pause(): void;
+  /** Plays from `at`, in seconds of the provider's video, kept inside the range. */
+  seek(at: number): void;
 }
 
 /** The clip cannot be played, and what the student may do about it: the room says so in its own words. */
@@ -67,6 +69,7 @@ export function ClipPlayer({
   silence,
   onPlaying,
   onTrouble,
+  onFailed,
   onSkip,
 }: {
   clip: ClipView;
@@ -92,8 +95,10 @@ export function ClipPlayer({
   onPlaying(playing: boolean): void;
   /** The clip cannot be played (null: it can, or it is gone from the screen). */
   onTrouble(trouble: ClipTrouble | null): void;
-  /** The student chose to go on without the clip; `detail` is a code. */
-  onSkip(detail: string): Promise<unknown>;
+  /** Each failure, with its code (`yt_error_<n>` for YouTube's own answer). */
+  onFailed?(detail: string): void;
+  /** The student chose to go on without the clip; `detail` is a code. Left out, going on is not offered. */
+  onSkip?(detail: string): Promise<unknown>;
 }) {
   const t = useTranslations("euSession.clip");
   const shell = useTranslations("euShell");
@@ -176,15 +181,30 @@ export function ClipPlayer({
     player.current = null;
     ended.current = false;
     clearStuck();
-    setProblem({ kind: clipProblem(reason), detail: clipFailureDetail(reason) });
+    const detail = clipFailureDetail(reason);
+    setProblem({ kind: clipProblem(reason), detail });
     setFailures((count) => count + 1);
     onPlaying(false);
+    onFailed?.(detail);
+  }
+
+  function seek(to: number) {
+    const p = player.current;
+    if (!p || locked) return;
+    const latest = clip.end !== null ? Math.max(clip.start, clip.end - 1) : Number.POSITIVE_INFINITY;
+    const from = Math.min(Math.max(to, clip.start), latest);
+    silence();
+    ended.current = false;
+    p.seekTo(from, true);
+    setAt(from - clip.start);
+    p.playVideo();
+    armStuck();
   }
 
   // The latest versions, for YouTube's callbacks and timers that outlive a render.
-  const events = useRef({ ready, changed, finish, failed });
+  const events = useRef({ ready, changed, finish, failed, seek });
   useEffect(() => {
-    events.current = { ready, changed, finish, failed };
+    events.current = { ready, changed, finish, failed, seek };
   });
 
   // ------------------------------ the player ------------------------------
@@ -268,7 +288,7 @@ export function ClipPlayer({
   }, [locked, hush]);
 
   useEffect(() => {
-    handle.current = { pause: () => player.current?.pauseVideo() };
+    handle.current = { pause: () => player.current?.pauseVideo(), seek: (to) => events.current.seek(to) };
     return () => {
       handle.current = null;
     };
@@ -329,7 +349,7 @@ export function ClipPlayer({
   }
 
   async function skip() {
-    if (!problem) return;
+    if (!problem || !onSkip) return;
     await onSkip(problem.detail);
     setSkipOpen(false);
   }
@@ -392,7 +412,7 @@ export function ClipPlayer({
                 </Button>
               ) : null}
               {/* Going on closes this clip's answers for good: offered only after trying again did not help, and never done by itself. */}
-              {failures >= 2 ? (
+              {onSkip && failures >= 2 ? (
                 <Button tone="quiet" size="small" onClick={() => setSkipOpen(true)} disabled={busy}>
                   {t("failed.skip")}
                 </Button>
@@ -417,24 +437,26 @@ export function ClipPlayer({
         </p>
       </div>
 
-      <Dialog
-        open={skipOpen}
-        onClose={() => setSkipOpen(false)}
-        title={t("skip.title")}
-        closeLabel={shell("close")}
-        footer={
-          <>
-            <Button tone="quiet" onClick={() => setSkipOpen(false)}>
-              {t("skip.stay")}
-            </Button>
-            <Button onClick={skip} pending={skipping} disabled={busy && !skipping}>
-              {t("skip.confirm")}
-            </Button>
-          </>
-        }
-      >
-        <p>{t("skip.body")}</p>
-      </Dialog>
+      {onSkip ? (
+        <Dialog
+          open={skipOpen}
+          onClose={() => setSkipOpen(false)}
+          title={t("skip.title")}
+          closeLabel={shell("close")}
+          footer={
+            <>
+              <Button tone="quiet" onClick={() => setSkipOpen(false)}>
+                {t("skip.stay")}
+              </Button>
+              <Button onClick={skip} pending={skipping} disabled={busy && !skipping}>
+                {t("skip.confirm")}
+              </Button>
+            </>
+          }
+        >
+          <p>{t("skip.body")}</p>
+        </Dialog>
+      ) : null}
     </div>
   );
 }

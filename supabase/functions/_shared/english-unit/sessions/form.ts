@@ -13,7 +13,10 @@
  *   a simulation is all four slots
  *
  * Selection is deterministic: content the student has not had before comes
- * first, then what she had longest ago, then by key. In learning and
+ * first, then what she had longest ago, then by key. In exam mode content a
+ * person approved comes before all of that: a simulation counts as a full
+ * one only when every piece behind it was approved (`results.ts`), and it
+ * may use Part A and Part B sets that are only published. In learning and
  * practice she may ask for a topic (Part A) or a clip (Part C); in exam mode
  * what she asks for is ignored and the server chooses.
  */
@@ -58,6 +61,11 @@ function byNovelty<T>(items: readonly T[], lastUsed: (item: T) => IsoTime | null
 
 export function rankSets(sets: readonly EuQuestionSetRow[], usage: SetUsage): EuQuestionSetRow[] {
   return byNovelty(sets, (set) => usage.get(set.id) ?? null, (set) => set.key);
+}
+
+/** Approved sets first, each group in the order it had (the sort is stable). */
+export function approvedFirst(sets: readonly EuQuestionSetRow[]): EuQuestionSetRow[] {
+  return [...sets].sort((a, b) => Number(isApproved(b)) - Number(isApproved(a)));
 }
 
 export function rankClips(clips: readonly UsableClip[], usage: SetUsage): UsableClip[] {
@@ -106,8 +114,10 @@ export async function buildPartSlots(store: EuStore, part: ExamPart, request: Fo
   const { level, mode } = request;
   // "as_in_exam": the student chooses nothing but one of the two Part A sets.
   const free = modePolicy(mode).choice === "free";
+  // In exam mode approved content first: Part C has nothing else (`questionSetUsable`).
+  const rank = (sets: EuQuestionSetRow[]) => (free ? rankSets(sets, usage) : approvedFirst(rankSets(sets, usage)));
   if (part === "A") {
-    const ranked = rankSets(await usableSets(store, { part: "A", level, mode }), usage);
+    const ranked = rank(await usableSets(store, { part: "A", level, mode }));
     const offered = offerPartA(ranked, free ? request.topic : undefined);
     if (offered.length === 0) throw conflict(free ? "no_published_sets" : "no_part_a_sets");
     // The exam offers two sets on different topics, always.
@@ -115,7 +125,7 @@ export async function buildPartSlots(store: EuStore, part: ExamPart, request: Fo
     return [slotA(offered)];
   }
   if (part === "B") {
-    const [set] = rankSets(await usableSets(store, { part: "B", level, mode }), usage);
+    const [set] = rank(await usableSets(store, { part: "B", level, mode }));
     if (!set) throw conflict(free ? "no_published_sets" : "no_part_b_set");
     return [slotB(set)];
   }

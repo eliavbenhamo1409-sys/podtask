@@ -127,7 +127,19 @@ of the question's own words, in its order (`content/keywords.ts`).
 Until step 4, Aria is told only the clip's title and is instructed never to
 say or guess what is in it (`voice/instructions.ts`). A simulation needs two
 Part A sets on different topics, one Part B set, and one clip approved
-together with both of its sets (`content-select.ts`).
+together with both of its sets (`content-select.ts`). It counts as a full
+one only when its Part A and Part B sets were approved too
+(QUESTION-TAXONOMY.md, "What each mode may use").
+
+Steps 2 to 4 are done on the content screens, open to the roles
+`content_admin` and `eu_admin`: `/englishunit/content` (the library: whether a
+simulation can be built at each level and whether it would be full, the
+clips, the sets by part), `/englishunit/content/videos/<id>` (one clip: the
+player exactly as a student gets it, in practice or in a simulation; the
+playback check; review and publication; the analysis, with buttons that
+play each event; the clip's two sets) and `/englishunit/content/sets/<id>`
+(one set). An approval asks the person to tick the checklist below, item by
+item; a rejection asks why, and the note is kept in the review log.
 
 The installer refreshes a built-in row from the code only while nobody has
 acted on it. Once a person played, published, reviewed or edited a row, it
@@ -162,11 +174,12 @@ The clip:
 
 Each set:
 
-- The questions are clear when heard, and set 1 can be answered from the
-  clip alone.
+- The questions are clear when heard. Set 1 can be answered from the clip
+  alone; each question of set 2 is tied to the clip.
 - Every element the clip establishes is shown or said at its time; the
   alternatives are fair; the notes are right.
-- The help of set 1 points to where to look or listen, and gives no answer.
+- The help of set 1 points to where to look or listen, and gives no answer;
+  the help of set 2 gives directions, never an answer.
 - Nothing in the questions or the help touches politics, religion, the
   military or a sensitive personal detail. The validator checks the wording;
   a person checks the meaning.
@@ -252,3 +265,9 @@ Each set:
   clip was checked.
 - Keeping captions off relies on a method that is not in YouTube's IFrame
   API reference (section 7).
+- In a simulation YouTube's own title and its "Watch on YouTube" link stay
+  on the player (section 7). They open the video on youtube.com, where
+  captions and a transcript can be shown. The room cannot hide them without
+  putting something over the player, which YouTube's terms do not allow. A
+  simulation is practice, not a supervised exam; if leaving the page should
+  count against an answer, that needs a design of its own.

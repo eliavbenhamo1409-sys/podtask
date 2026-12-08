@@ -10,29 +10,18 @@
  */
 import { Suspense, type ReactNode } from "react";
 import Image from "next/image";
-import { useLinkStatus } from "next/link";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { Link, usePathname } from "@/lib/i18n/navigation";
 import { useEuQuery, type EuPrefetched } from "@/lib/english-unit/client/provider";
 import { euRoutes } from "@/lib/english-unit/client/routes";
-import { GlobeIcon } from "@/components/podtask/icons";
-import { En, Pill, Skeleton, Spinner } from "@/components/english-unit/ui/ui";
+import { En, Pill, Skeleton } from "@/components/english-unit/ui/ui";
+import { LanguageSwitch, TabLabel } from "./shell-parts";
 import styles from "./shell.module.css";
 
 type WhoAmI = Promise<EuPrefetched<"account.whoami">>;
 
 /** The tabs of the student's area. A tab is listed only when its page exists. */
 const TABS: ReadonlyArray<{ key: "overview" | "project" | "progress"; href: string; exact: boolean }> = [{ key: "overview", href: euRoutes.home(), exact: true }];
-
-function TabLabel({ children }: { children: ReactNode }) {
-  const { pending } = useLinkStatus();
-  return (
-    <>
-      {children}
-      {pending ? <Spinner /> : null}
-    </>
-  );
-}
 
 function StudentNav() {
   const t = useTranslations("euShell.nav");
@@ -72,19 +61,6 @@ function Account({ whoami }: { whoami: WhoAmI }) {
         </>
       ) : null}
     </div>
-  );
-}
-
-function LanguageSwitch() {
-  const t = useTranslations("euShell.language");
-  const locale = useLocale();
-  const pathname = usePathname();
-  const other = locale === "he" ? "en" : "he";
-  return (
-    <Link href={pathname} locale={other} className={styles.lang} lang={other} aria-label={`${t("label")}: ${t("switch")}`}>
-      <GlobeIcon size={16} aria-hidden />
-      {t("switch")}
-    </Link>
   );
 }
 

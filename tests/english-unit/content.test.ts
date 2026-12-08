@@ -183,6 +183,12 @@ test("a clip is written as a draft and goes out once its player was checked, tog
   assert.deepEqual(draft.status.publish_blockers, ["playback_not_verified"]);
   assert.deepEqual(draft.status.simulation_blockers, ["not_published", "not_approved_by_a_person"]);
   assert.deepEqual(draft.reviews, []);
+  assert.deepEqual(draft.offered, [clip.set1, clip.set2], "the clip offers both of its sets");
+  // The content screen plays what a student's player gets, field by field, and nothing of the analysis.
+  const v = draft.video;
+  const player = { video_id: v.id, provider: v.provider, provider_ref: v.provider_ref, title: v.title, creator: v.creator, source_url: v.source_url, start: v.playback_start, end: v.playback_end };
+  assert.deepEqual(draft.clip, player);
+  assert.deepEqual((await setView(w, clip.set2)).clip, player, "a Part C set carries its clip's player");
 
   // A set of a clip that is not out yet goes out with its clip, never on its own.
   assert.deepEqual((await setView(w, clip.set1)).status.publish_blockers, ["clip_not_published"]);
@@ -309,6 +315,7 @@ test("a corrected set of a clip in use goes out on its own, in place of the set 
 
   // One draft per piece of content: a second change goes to that draft.
   await refused(go(w, EDITOR, "content.set_save", { set_id: clip.set1, updated_at: seen.set.updated_at, fields: { intro: "QUESTION-MARK Yet another wording." } }), "draft_version_exists");
+  assert.deepEqual((await videoView(w, clip.videoId)).offered, [fixed, clip.set2], "the clip offers the corrected set, which goes out in place of the one in use");
 
   assert.deepEqual(await publish(w, "set", fixed), { published: true, blockers: [] });
   assert.equal((await setView(w, clip.set1)).set.publication_status, "disabled");
@@ -436,12 +443,14 @@ test("a simulation can be built only once a person stood behind a clip and both 
   await go(w, PEOPLE.admin, "content.install_builtin", {});
   const clip = await publishedClip(w);
   const level5 = async () => (await go(w, EDITOR, "content.home", {})).simulation.find((entry) => entry.level === 5);
-  assert.deepEqual(await level5(), { level: 5, ready: false, blockers: ["no_approved_clip"] });
+  // The built-in Part A and Part B sets are published, not approved: a simulation may use them, and would not count as a full one.
+  const unapproved = ["part_a_not_approved", "part_b_not_approved"];
+  assert.deepEqual(await level5(), { level: 5, ready: false, blockers: ["no_approved_clip"], full_blockers: unapproved });
   await review(w, "video", clip.videoId, "approved");
   await review(w, "set", clip.set1, "approved");
   assert.deepEqual((await level5())?.blockers, ["no_approved_clip"], "one approved set is not enough");
   await review(w, "set", clip.set2, "approved");
-  assert.deepEqual(await level5(), { level: 5, ready: true, blockers: [] });
+  assert.deepEqual(await level5(), { level: 5, ready: true, blockers: [], full_blockers: unapproved });
   assert.deepEqual(await served(w, "exam"), [clip]);
 
   await review(w, "set", clip.set2, "rejected", "Question 2 gives the answer away.");
@@ -453,6 +462,43 @@ test("a simulation can be built only once a person stood behind a clip and both 
   assert.equal((await go(w, EDITOR, "content.home", {})).videos.find((video) => video.id === clip.videoId)?.sets, 1);
 });
 
+test("a simulation takes the sets a person approved first, and counts as a full one as soon as each part has enough of them", async () => {
+  const w = await makeWorld({ aiConsent: true });
+  await go(w, PEOPLE.admin, "content.install_builtin", {});
+  const clip = await publishedClip(w);
+  await review(w, "video", clip.videoId, "approved");
+  await review(w, "set", clip.set1, "approved");
+  await review(w, "set", clip.set2, "approved");
+  const level5 = async () => (await go(w, EDITOR, "content.home", {})).simulation.find((entry) => entry.level === 5);
+  assert.deepEqual((await level5())?.full_blockers, ["part_a_not_approved", "part_b_not_approved"]);
+
+  // The last sets in key order: what a student has not had comes first, then key order, so novelty alone would never reach them.
+  const at5 = (part: "A" | "B") => BUILTIN_QUESTION_SETS.filter((set) => set.part === part && set.levels.includes(5)).sort((a, b) => (a.key < b.key ? -1 : 1));
+  const partA = at5("A");
+  const partB = at5("B");
+  const lastA = partA[partA.length - 1];
+  const otherA = [...partA].reverse().find((set) => set.topic !== lastA.topic);
+  const lastB = partB[partB.length - 1];
+  assert.ok(otherA && lastA.key !== partA[0].key && lastB.key !== partB[0].key);
+  await review(w, "set", lastA.id, "approved");
+  assert.deepEqual((await level5())?.full_blockers, ["part_a_not_approved", "part_b_not_approved"], "one approved Part A set is not enough: the exam offers two, on different topics");
+  await review(w, "set", otherA.id, "approved");
+  assert.deepEqual((await level5())?.full_blockers, ["part_b_not_approved"]);
+  await review(w, "set", lastB.id, "approved");
+  assert.deepEqual(await level5(), { level: 5, ready: true, blockers: [], full_blockers: [] });
+
+  const exam = await go(w, PEOPLE.noa, "student.session_start", { kind: "simulation", mode: "exam" });
+  const form = (await w.store.get("eu_sessions", exam.session_id))?.form ?? [];
+  const slot = (response: string) => form.find((entry) => entry.response === response);
+  assert.deepEqual(slot("A")?.offered.map((ref) => ref.question_set_id).sort(), [lastA.id, otherA.id].sort());
+  assert.equal(slot("B")?.chosen?.question_set_id, lastB.id);
+
+  // Practice goes by novelty alone: a set nobody approved comes first if she has not had it.
+  const practice = await go(w, PEOPLE.lior, "student.session_start", { kind: "part", mode: "practice", part: "B" });
+  const practised = (await w.store.get("eu_sessions", practice.session_id))?.form ?? [];
+  assert.equal(practised.find((entry) => entry.response === "B")?.chosen?.question_set_id, partB[0].id);
+});
+
 test("a confidential set goes out only once a person approved it, and never reaches practice", async () => {
   const w = await makeWorld();
   await go(w, PEOPLE.admin, "content.install_builtin", {});
@@ -462,7 +508,9 @@ test("a confidential set goes out only once a person approved it, and never reac
   assert.deepEqual(await publish(w, "set", set_id), { published: false, blockers: ["not_approved_by_a_person"] });
   await review(w, "set", set_id, "approved");
   assert.deepEqual(await publish(w, "set", set_id), { published: true, blockers: [] });
-  const row = (await setView(w, set_id)).set;
+  const view = await setView(w, set_id);
+  assert.equal(view.clip, null, "a Part A set has no clip");
+  const row = view.set;
   assert.deepEqual([questionSetUsable(row, "learning"), questionSetUsable(row, "practice"), questionSetUsable(row, "exam")], [false, false, true]);
 });
 

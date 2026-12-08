@@ -652,8 +652,12 @@ export interface ContentHomeView {
   videos: Array<ContentStatusView & { id: Uuid; key: string; title: string; creator: string; seconds: number | null; levels: UnitLevel[]; bank: string; sets: number; content_version: number }>;
   sets: Array<ContentStatusView & { id: Uuid; key: string; part: ExamPart; set_no: 1 | 2 | null; video_id: Uuid | null; levels: UnitLevel[]; topic: string; bank: string; origin: string; content_version: number }>;
   builtin: { available: number; installed: number; outdated: number };
-  /** Whether a full simulation can be built for each level, and what is missing. */
-  simulation: Array<{ level: UnitLevel; ready: boolean; blockers: string[] }>;
+  /**
+   * For each level: whether a simulation can be built (`blockers`: what is
+   * missing), and whether one built now would count as a full one
+   * (`full_blockers`: the parts without enough approved content).
+   */
+  simulation: Array<{ level: UnitLevel; ready: boolean; blockers: string[]; full_blockers: string[] }>;
   /** Automatic video analysis is configured. */
   analysis_available: boolean;
 }
@@ -668,8 +672,12 @@ export interface ContentReviewEntry {
 
 export interface ContentVideoView {
   video: EuVideoRow;
+  /** The clip as a student's player gets it, built as a session builds it: the content screen plays exactly that. */
+  clip: ClipView;
   /** Every set that describes this video row, all versions, by set number. */
   sets: EuQuestionSetRow[];
+  /** The sets the clip offers, in order: for each key its latest version that is neither disabled nor rejected. They go out with the clip. */
+  offered: Uuid[];
   status: ContentStatusView;
   reviews: ContentReviewEntry[];
 }
@@ -677,6 +685,8 @@ export interface ContentVideoView {
 export interface ContentSetView {
   set: EuQuestionSetRow;
   video: Pick<EuVideoRow, "id" | "title" | "provider" | "provider_ref" | "playback_start" | "playback_end"> | null;
+  /** A Part C set: its clip as a student's player gets it. Null for Parts A and B, and when the clip does not exist. */
+  clip: ClipView | null;
   status: ContentStatusView;
   reviews: ContentReviewEntry[];
 }

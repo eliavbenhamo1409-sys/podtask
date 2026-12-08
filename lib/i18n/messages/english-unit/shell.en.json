@@ -38,7 +38,8 @@
       },
       "noAccess": {
         "title": "This account has no access to this area",
-        "body": "If this is a mistake, talk to your teacher or the school's English coordinator."
+        "body": "If this is a mistake, talk to your teacher or the school's English coordinator.",
+        "action": "Go to home"
       },
       "error": {
         "title": "Something did not load",

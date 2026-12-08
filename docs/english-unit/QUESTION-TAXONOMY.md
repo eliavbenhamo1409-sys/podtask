@@ -332,7 +332,10 @@ Items are written in English only, in American spelling.
   material.
 - A simulation may use Part A and Part B sets once they are published, but
   its result counts as a full simulation only when every piece of content
-  behind it was approved.
+  behind it was approved. So it takes approved sets first, and novelty only
+  within each group (`sessions/form.ts`); the content library says for each
+  level whether a simulation built now would be full
+  (`fullSimulationBlockers`).
 
 **Ids, keys and versions.**
 

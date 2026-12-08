@@ -29,7 +29,7 @@ import { actorOf } from "../api/scope.ts";
 import type { ContentHomeView, ContentReviewEntry, ContentSetView, ContentStatusView, ContentVideoView, SetFields, VideoFields } from "../api/types.ts";
 import * as v from "../api/validate.ts";
 import { simulationUseBlockers } from "../content-rules.ts";
-import { simulationBlockers } from "../content-select.ts";
+import { fullSimulationBlockers, simulationBlockers } from "../content-select.ts";
 import { builtinStatus, installBuiltinContent } from "../content/install.ts";
 import { clipPlan, disableContent, publishChangedAnything, publishClip, publishSet, setBlockers, type ClipRows, type PublishOutcome } from "../content/publish.ts";
 import { validateQuestionSet } from "../content/validate-sets.ts";
@@ -38,6 +38,7 @@ import { clipSetsOnOffer, loadSet, loadVideo, sameContent, saveSetChange, saveVi
 import { brokenUniqueRule, conflict, invalid, type EuStore } from "../store.ts";
 import type { EuQuestionSetRow, EuVideoRow, VideoAnalysisMeta } from "../tables.ts";
 import { UNIT_LEVELS } from "../types.ts";
+import { clipView } from "../sessions/view.ts";
 import { readSetFields, readVideoFields } from "./content-input.ts";
 
 type Ctx = ActionContext;
@@ -282,7 +283,7 @@ export const CONTENT_ACTIONS: RegisteredAction[] = [
       const simulation: ContentHomeView["simulation"] = [];
       for (const level of UNIT_LEVELS) {
         const blockers = await simulationBlockers(store, level);
-        simulation.push({ level, ready: blockers.length === 0, blockers });
+        simulation.push({ level, ready: blockers.length === 0, blockers, full_blockers: await fullSimulationBlockers(store, level) });
       }
       return {
         videos: [...videos].sort(byKeyThenNewest).map((video) => {
@@ -342,7 +343,14 @@ export const CONTENT_ACTIONS: RegisteredAction[] = [
     handler: async (ctx, _input, video): Promise<ContentVideoView> => {
       const clip = await clipRows(ctx.store, video);
       const sets = [...clip.sets].sort((a, b) => (a.set_no ?? 0) - (b.set_no ?? 0) || byKeyThenNewest(a, b));
-      return { video, sets, status: videoStatus(clip), reviews: await reviewHistory(ctx.store, "video", video.id) };
+      return {
+        video,
+        clip: clipView(video),
+        sets,
+        offered: clipSetsOnOffer(clip.sets).map((set) => set.id),
+        status: videoStatus(clip),
+        reviews: await reviewHistory(ctx.store, "video", video.id),
+      };
     },
   }),
 
@@ -354,7 +362,7 @@ export const CONTENT_ACTIONS: RegisteredAction[] = [
       const video = clip
         ? { id: clip.video.id, title: clip.video.title, provider: clip.video.provider, provider_ref: clip.video.provider_ref, playback_start: clip.video.playback_start, playback_end: clip.video.playback_end }
         : null;
-      return { set, video, status: setStatus(set, clip), reviews: await reviewHistory(ctx.store, "set", set.id) };
+      return { set, video, clip: clip ? clipView(clip.video) : null, status: setStatus(set, clip), reviews: await reviewHistory(ctx.store, "set", set.id) };
     },
   }),
 

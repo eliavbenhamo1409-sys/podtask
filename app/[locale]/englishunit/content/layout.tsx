@@ -8,7 +8,8 @@ export default async function ContentLayout({ children, params }: { children: Re
   const { locale } = await params;
   setRequestLocale(locale);
   return (
-    <EuMessages locale={locale} areas={["shell", "content"]}>
+    // "session": the clip page plays the clip in the room's own player, with its words.
+    <EuMessages locale={locale} areas={["shell", "content", "session"]}>
       <ContentShell whoami={euPrefetch("account.whoami", {})}>{children}</ContentShell>
     </EuMessages>
   );

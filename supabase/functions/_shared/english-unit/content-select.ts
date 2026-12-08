@@ -4,7 +4,7 @@
  * screens (is this part available?) and the content screens (can a
  * simulation be built yet?).
  */
-import { questionSetUsable, videoUsable } from "./content-rules.ts";
+import { isApproved, questionSetUsable, videoUsable } from "./content-rules.ts";
 import type { EuStore } from "./store.ts";
 import type { EuQuestionSetRow, EuVideoRow } from "./tables.ts";
 import type { ExamPart, SessionMode, UnitLevel } from "./types.ts";
@@ -50,9 +50,29 @@ export async function partBlockers(store: EuStore, part: ExamPart, level: UnitLe
  */
 export async function simulationBlockers(store: EuStore, level: UnitLevel): Promise<string[]> {
   const blockers: string[] = [];
-  const a = await usableSets(store, { part: "A", level, mode: "exam" });
-  if (a.length < 2 || new Set(a.map((set) => set.topic)).size < 2) blockers.push("no_part_a_sets");
+  if (!enoughForPartA(await usableSets(store, { part: "A", level, mode: "exam" }))) blockers.push("no_part_a_sets");
   if ((await usableSets(store, { part: "B", level, mode: "exam" })).length < 1) blockers.push("no_part_b_set");
   if ((await usableClips(store, { level, mode: "exam" })).length < 1) blockers.push("no_approved_clip");
+  return blockers;
+}
+
+/** Two Part A sets on different topics. */
+function enoughForPartA(sets: readonly EuQuestionSetRow[]): boolean {
+  return sets.length >= 2 && new Set(sets.map((set) => set.topic)).size >= 2;
+}
+
+/**
+ * Why a simulation built now at this level would not count as a full one.
+ * Its result is full only when a person approved every piece of content
+ * behind it (`results.ts`), and a simulation may use Part A and Part B sets
+ * that are published but not approved. The builder takes approved sets
+ * first (`sessions/form.ts`), so it is full as soon as each part has enough
+ * of them. Part C is approved already, or there is no simulation at all
+ * (`simulationBlockers`). Empty means it would be full.
+ */
+export async function fullSimulationBlockers(store: EuStore, level: UnitLevel): Promise<string[]> {
+  const blockers: string[] = [];
+  if (!enoughForPartA((await usableSets(store, { part: "A", level, mode: "exam" })).filter(isApproved))) blockers.push("part_a_not_approved");
+  if (!(await usableSets(store, { part: "B", level, mode: "exam" })).some(isApproved)) blockers.push("part_b_not_approved");
   return blockers;
 }
