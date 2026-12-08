@@ -17,7 +17,7 @@
  * the owner's live run with a real microphone checks them).
  */
 import assert from "node:assert/strict";
-import test from "node:test";
+import test, { type TestContext } from "node:test";
 import { VOICE_NOTE_MAX_CHARS, VOICE_NOTE_PREFIX } from "../../supabase/functions/_shared/english-unit/voice/notes.ts";
 import type { HelpAction } from "../../supabase/functions/_shared/english-unit/tables.ts";
 import {
@@ -347,16 +347,16 @@ function roomVoice(now?: () => number) {
 
 const STEP_A = stepNote({ kind: "choose", response: "A" }, true);
 
-test("the first connection waits for the first step to settle, so Aria never greets under the screen's reading", () => {
+test("Aria joins as soon as the room wants her: the connection opens before the first step is read, and hears where the room is once the step has settled", () => {
   const { room, voices, latest } = roomVoice();
   room.want(true);
-  assert.equal(voices.length, 0, "nothing opens while the step is still being read");
-  room.stepSettled(STEP_A);
-  assert.equal(voices.length, 1);
+  assert.equal(voices.length, 1, "she is on her way before anything is read");
   assert.equal(latest().connects, 1);
   assert.equal(room.getSnapshot().status, "connecting");
   latest().set({ status: "live" });
-  assert.deepEqual(latest().notes, [STEP_A], "a new connection is told where the room is");
+  assert.deepEqual(latest().notes, [], "nothing has been read yet: her hello stands alone");
+  room.stepSettled(STEP_A);
+  assert.deepEqual(latest().notes, [STEP_A], "the step was read: she is told where the room is");
   latest().set({ status: "reconnecting" });
   latest().set({ status: "live" });
   assert.deepEqual(latest().notes, [STEP_A, STEP_A], "and so is every connection after a drop");
@@ -365,25 +365,45 @@ test("the first connection waits for the first step to settle, so Aria never gre
   assert.equal(latest().closed, true);
   assert.equal(room.getSnapshot(), LIVE_OFF);
   room.want(true);
-  assert.equal(voices.length, 2, "switched on again: a new connection at once, the step has settled");
+  assert.equal(voices.length, 2, "switched on again: a new connection at once");
+  latest().set({ status: "live" });
+  assert.deepEqual(latest().notes, [STEP_A], "a connection opened in the middle of a step hears the step as it goes live");
 });
 
-test("hushes and the student's hearing outlive a connection; a voice opened mid-reading starts silent", () => {
-  const { room, latest } = roomVoice();
+test("a voice never opens while the screen reads, a clip plays or an answer is recorded; hushes and the student's hearing reach the voice that is open", () => {
+  const { room, voices, latest } = roomVoice();
   room.hush("reading", true);
-  room.hush("recording", true, { input: false });
   room.setHearing(false);
   assert.equal(room.getSnapshot().deaf, true, "her switch shows even before a voice is open");
   room.want(true);
+  assert.equal(voices.length, 0, "the screen is reading: her first words would be lost");
   room.stepSettled(STEP_A);
+  assert.equal(voices.length, 0);
+  room.hush("recording", true, { input: false });
+  room.hush("reading", false);
+  assert.equal(voices.length, 0, "an answer is being recorded");
+  room.hush("recording", false);
+  assert.equal(voices.length, 1, "the floor is free: she joins");
   const voice = latest();
+  assert.equal(voice.hearing, false, "the new voice starts with her switch as she left it");
+
+  room.hush("reading", true);
+  room.hush("recording", true, { input: false });
   assert.deepEqual([...voice.hushes.entries()], [["reading", { input: true }], ["recording", { input: false }]]);
-  assert.equal(voice.hearing, false);
   room.hush("reading", false);
   assert.deepEqual([...voice.hushes.keys()], ["recording"]);
   room.setHearing(true);
   assert.equal(voice.hearing, true);
   assert.equal(room.getSnapshot().deaf, false);
+
+  // Trying again while an answer is recorded: the old voice closes now, the new one waits for the floor.
+  voice.set({ status: "failed", problem: "connection_failed" });
+  room.retry();
+  assert.equal(voice.closed, true);
+  assert.equal(voices.length, 1);
+  room.hush("recording", false);
+  assert.equal(voices.length, 2);
+  assert.deepEqual([...latest().hushes.keys()], [], "it opens with nothing hushed");
 });
 
 test("notes go to a live voice only; the step's note is kept for the next connection", () => {
@@ -462,6 +482,193 @@ test("the screen reads once Aria has had her turn: at once while she is quiet, a
   t.mock.timers.tick(200);
   await Promise.resolve();
   assert.equal(patient, true);
+});
+
+/** Whether a promise has resolved yet, for a test on mocked timers. */
+function watch(promise: Promise<void>): { done: boolean } {
+  const state = { done: false };
+  void promise.then(() => {
+    state.done = true;
+  });
+  return state;
+}
+
+/** Lets mocked time pass in the room's own small steps, so that a wait that looks again every 100 ms sees every moment on the way. */
+async function elapse(t: TestContext, ms: number): Promise<void> {
+  for (let left = ms; left > 0; left -= 100) {
+    t.mock.timers.tick(Math.min(100, left));
+    await Promise.resolve();
+  }
+  await Promise.resolve();
+}
+
+test("the first reading waits for Aria's hello: until she has joined and said it, and never longer than her time", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  const after = (ms: number) => elapse(t, ms);
+
+  // She joins and says hello: the screen reads when she has finished.
+  {
+    const { room, latest } = roomVoice(() => Date.now());
+    room.expect(true);
+    const reading = watch(room.quiet());
+    await after(500);
+    assert.equal(reading.done, false, "a voice is on its way: the screen waits before it is even opened");
+    room.want(true);
+    await after(1500);
+    assert.equal(reading.done, false, "connecting");
+    latest().set({ status: "live" });
+    await after(1200);
+    assert.equal(reading.done, false, "joined, her first word has not come yet");
+    latest().set({ speaking: true });
+    await after(3000);
+    assert.equal(reading.done, false, "she is saying hello");
+    latest().set({ speaking: false });
+    await after(200);
+    assert.equal(reading.done, true, "her hello is over: the screen reads");
+    const next = watch(room.quiet());
+    await after(0);
+    assert.equal(next.done, true, "she has been heard: later readings wait only while she speaks");
+  }
+
+  // The microphone is still being asked for: no voice opens, and the screen does not wait for ever.
+  {
+    const { room, voices } = roomVoice(() => Date.now());
+    room.expect(true);
+    const reading = watch(room.quiet());
+    await after(7900);
+    assert.equal(reading.done, false);
+    await after(200);
+    assert.equal(reading.done, true, "her time to join has passed");
+    assert.equal(voices.length, 0);
+    const next = watch(room.quiet());
+    await after(0);
+    assert.equal(next.done, true, "and the next step is not held again for a voice that never opened");
+  }
+
+  // She is slow to join: the screen reads without her hello.
+  {
+    const { room } = roomVoice(() => Date.now());
+    room.expect(true);
+    room.want(true);
+    const reading = watch(room.quiet());
+    await after(7900);
+    assert.equal(reading.done, false);
+    await after(200);
+    assert.equal(reading.done, true);
+  }
+
+  // She joins and says nothing: a few seconds for her first word, no more.
+  {
+    const { room, latest } = roomVoice(() => Date.now());
+    room.expect(true);
+    room.want(true);
+    const reading = watch(room.quiet());
+    await after(6000);
+    latest().set({ status: "live" });
+    await after(3900);
+    assert.equal(reading.done, false, "joined late: her first word still has its own time");
+    await after(200);
+    assert.equal(reading.done, true);
+  }
+
+  // She talks on and on: the screen's patience starts when her hello does.
+  {
+    const { room, latest } = roomVoice(() => Date.now());
+    room.expect(true);
+    room.want(true);
+    const reading = watch(room.quiet());
+    await after(7000);
+    latest().set({ status: "live" });
+    await after(1000);
+    latest().set({ speaking: true });
+    await after(11_800);
+    assert.equal(reading.done, false);
+    await after(400);
+    assert.equal(reading.done, true, "never past the patience limit");
+  }
+
+  // The voice cannot be opened, or the room no longer expects one: the screen reads at once.
+  {
+    const { room, latest } = roomVoice(() => Date.now());
+    room.expect(true);
+    room.want(true);
+    const reading = watch(room.quiet());
+    await after(1000);
+    assert.equal(reading.done, false);
+    latest().set({ status: "failed", problem: "too_many_grants" });
+    await after(100);
+    assert.equal(reading.done, true, "no hello is coming from a voice that failed");
+
+    const other = roomVoice(() => Date.now());
+    other.room.expect(true);
+    const held = watch(other.room.quiet());
+    await after(1000);
+    assert.equal(held.done, false);
+    other.room.expect(false);
+    await after(100);
+    assert.equal(held.done, true, "the microphone was refused, or she switched the voice off");
+  }
+
+  // Nothing is on its way (an exam, no consent, the switch off): the screen never waits.
+  {
+    const { room } = roomVoice(() => Date.now());
+    const reading = watch(room.quiet());
+    await after(0);
+    assert.equal(reading.done, true);
+  }
+});
+
+test("every new connection has its first words waited for: after a retry, after the room was left and entered again", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  const after = (ms: number) => elapse(t, ms);
+  const { room, voices, latest } = roomVoice(() => Date.now());
+  room.expect(true);
+  room.want(true);
+  latest().set({ status: "live", speaking: true });
+  latest().set({ speaking: false });
+  const settled = watch(room.quiet());
+  await after(0);
+  assert.equal(settled.done, true, "she said hello");
+
+  // The voice failed and the student tries again: the new connection's first words are waited for.
+  latest().set({ status: "failed", problem: "connection_failed" });
+  room.retry();
+  assert.equal(voices.length, 2);
+  const again = watch(room.quiet());
+  await after(2000);
+  assert.equal(again.done, false);
+  latest().set({ status: "live", speaking: true });
+  await after(1000);
+  latest().set({ speaking: false });
+  await after(200);
+  assert.equal(again.done, true);
+
+  // A hush that begins while she is still joining: the screen (or a recording) has the floor, nothing waits for her.
+  latest().set({ status: "failed", problem: "connection_failed" });
+  room.retry();
+  room.hush("recording", true);
+  const during = watch(room.quiet());
+  await after(0);
+  assert.equal(during.done, true);
+  room.hush("recording", false);
+
+  // Leaving the room and entering it again (React's strict mode does exactly this): a fresh start.
+  room.close();
+  assert.equal(latest().closed, true);
+  const left = watch(room.quiet());
+  await after(0);
+  assert.equal(left.done, true, "nothing is on its way after the room was left");
+  await after(20_000);
+  room.expect(true);
+  const back = watch(room.quiet());
+  await after(7900);
+  assert.equal(back.done, false, "her time to join is counted from the return");
+  room.want(true);
+  assert.equal(voices.length, 4);
+  latest().set({ status: "live", speaking: true });
+  latest().set({ speaking: false });
+  await after(200);
+  assert.equal(back.done, true);
 });
 
 test("at the end Aria says goodbye, then the voice closes by itself; a new attempt keeps it; nothing new opens for a goodbye", (t) => {

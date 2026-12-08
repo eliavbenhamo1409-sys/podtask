@@ -249,6 +249,8 @@ export class LiveVoice {
     const pc = new RTCPeerConnection();
     this.pc = pc;
     const track = source.clone();
+    // Silent from its first sample while the room has her microphone muted to Aria (a practice answer being recorded, the screen reading).
+    track.enabled = !this.inputHushed();
     this.track = track;
     pc.addTrack(track, new MediaStream([track]));
 
@@ -294,6 +296,8 @@ export class LiveVoice {
     const offer = await pc.createOffer();
     await pc.setLocalDescription(offer);
     await waitForIce(pc);
+    // Closed while the offer was made (the room was left, or React's strict mode left and came back): nothing is asked of the server.
+    if (generation !== this.generation || this.closed) return;
     const sdp = pc.localDescription?.sdp;
     if (!sdp) throw new Error("no_offer");
 
@@ -475,8 +479,13 @@ export class LiveVoice {
     if (this.audio) this.audio.muted = this.outputMuted();
   }
 
+  /** Her microphone is muted to Aria: by her own choice, or while the room has the floor. */
+  private inputHushed(): boolean {
+    return this.deaf || [...this.hushes.values()].some((hush) => hush.input);
+  }
+
   private applyInput(): void {
-    const muted = this.deaf || [...this.hushes.values()].some((hush) => hush.input);
+    const muted = this.inputHushed();
     this.inputMuted = muted;
     // The copy of the microphone sends silence, and the session is told to ignore it (once it can be told).
     if (this.track) this.track.enabled = !muted;

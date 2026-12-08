@@ -179,6 +179,8 @@ export class MicRecorder {
   private startedAt = 0;
   private flushed: (() => void) | null = null;
   private opening: Promise<void> | null = null;
+  /** The room was left while the microphone was still being asked for: when it arrives, it is let go at once. */
+  private abandoned = false;
 
   /** Tells the listener when the microphone goes away while it is open (unplugged, taken by a call, the tab's audio suspended). Returns the way to stop listening. */
   onInterrupted(listener: (reason: MicInterruption) => void): () => void {
@@ -224,6 +226,8 @@ export class MicRecorder {
     if (this.isOpen && this.stream?.getAudioTracks().some((track) => track.readyState === "live")) return this.resume();
     // The device went away (unplugged, taken by another app): let go of what is left and ask again.
     if (this.isOpen && !this.recording) this.close();
+    // Asked for (again): a microphone on its way is kept when it arrives.
+    this.abandoned = false;
     this.opening ??= this.doOpen().finally(() => {
       this.opening = null;
     });
@@ -248,6 +252,10 @@ export class MicRecorder {
       stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false });
     } catch (error) {
       throw micError(error);
+    }
+    if (this.abandoned) {
+      for (const track of stream.getTracks()) track.stop();
+      throw new MicError("failed");
     }
     try {
       const context = new Context({ latencyHint: "interactive" });
@@ -287,6 +295,10 @@ export class MicRecorder {
         if (this.context === context && this.recording && context.state !== "running") this.interrupted("suspended");
       });
 
+      if (this.abandoned) {
+        void context.close().catch(() => {});
+        throw new MicError("failed");
+      }
       this.stream = stream;
       this.context = context;
       this.source = source;
@@ -378,6 +390,8 @@ export class MicRecorder {
 
   /** Lets go of the microphone (the browser's recording indicator goes off). */
   close(): void {
+    // A microphone still being asked for must not stay open once it is granted.
+    this.abandoned = this.opening !== null;
     this.cancel();
     this.level = 0;
     try {

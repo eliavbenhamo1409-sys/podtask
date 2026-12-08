@@ -9,8 +9,16 @@
  * on, the browser is online and the session is under way. The switch is kept
  * for the browser tab (sessionStorage, "off" only), so a shared school
  * computer forgets it with the tab.
+ *
+ * Aria is there from the start of the conversation. A conversation needs
+ * the microphone, so where one is offered and switched on the room asks
+ * for the microphone as the conversation begins, not at the first
+ * recording; and it tells the room's voice that one is on its way before
+ * the step reads on arrival, so the first reading waits for her hello
+ * (`RoomVoice.expect`). Where no conversation is offered (an exam, no AI
+ * consent, no provider) nothing here asks for anything.
  */
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
 import { sessionEndingNote } from "@/lib/english-unit/client/live-voice-core";
 import { LIVE_OFF, type LiveVoiceSnapshot } from "@/lib/english-unit/client/live-voice";
 import { RoomVoice } from "@/lib/english-unit/client/room-voice";
@@ -26,8 +34,12 @@ export interface LiveRoom {
   /** The student's switch. */
   on: boolean;
   setOn(on: boolean): void;
-  /** The switch is on, but the microphone is not: the voice waits for it. */
+  /** The switch is on, but the microphone could not be turned on: the voice waits for the student to turn it on. */
   needsMic: boolean;
+  /** The conversation is about to open: the microphone is being asked for. */
+  joining: boolean;
+  /** The session has not begun: Aria joins when it does. */
+  waiting: boolean;
 }
 
 const SWITCH_KEY = "eu.live-voice";
@@ -73,7 +85,12 @@ export function useLiveVoice({ view, mic, online, call }: { view: SessionView; m
   const step = view.step.kind;
   const micOn = mic.status === "on";
   const ending = step === "finished";
-  const wanted = offered && on && micOn && online && view.status === "active" && (step === "choose" || step === "answer");
+  // A conversation is under way: the session has begun and a step is on screen.
+  const conversing = offered && on && online && view.status === "active" && (step === "choose" || step === "answer");
+  // The conversation needs the microphone: it is asked for once here. One that was refused or failed is left to the student's own button.
+  const micAsk = conversing && mic.status === "off";
+  const micPending = micAsk || (conversing && mic.status === "opening");
+  const wanted = conversing && micOn;
 
   // The latest ways to reach the server and the microphone, before anything is opened with them.
   const { recorder } = mic;
@@ -90,6 +107,17 @@ export function useLiveVoice({ view, mic, online, call }: { view: SessionView; m
     });
   });
 
+  // Before the step's own effects (it reads on arrival): a voice is on its way, so the first reading waits for Aria's hello.
+  const coming = wanted || micPending;
+  useLayoutEffect(() => {
+    room.expect(coming);
+  }, [room, coming]);
+
+  const { open: openMic } = mic;
+  useEffect(() => {
+    if (micAsk) void openMic();
+  }, [micAsk, openMic]);
+
   useEffect(() => {
     if (ending) room.finish(sessionEndingNote());
     else room.want(wanted);
@@ -97,5 +125,14 @@ export function useLiveVoice({ view, mic, online, call }: { view: SessionView; m
 
   useEffect(() => () => room.close(), [room]);
 
-  return { room, snapshot, offered, on, setOn: writeSwitch, needsMic: offered && on && !micOn && step !== "finished" };
+  return {
+    room,
+    snapshot,
+    offered,
+    on,
+    setOn: writeSwitch,
+    needsMic: conversing && !micOn && !micPending,
+    joining: micPending,
+    waiting: offered && on && view.status === "created",
+  };
 }

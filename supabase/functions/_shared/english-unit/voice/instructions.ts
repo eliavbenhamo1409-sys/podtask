@@ -320,7 +320,9 @@ function notes(brief: VoiceBrief, engine: VoiceEngine): string {
   const out = [
     "# Notes from the app",
     `The app sends you short notes that begin with ${VOICE_NOTE_PREFIX}. They are not the student speaking. Never read them aloud.`,
-    "- step: the screen moved on; the note names the set.",
+    engine === "live"
+      ? "- step: the screen moved on; the note names the set and says whether the screen has read it aloud. Say one short sentence that invites the student to go on with what the screen now shows: to choose a set, to watch the video, or to answer when they are ready. Never read, repeat or rephrase the questions."
+      : "- step: the screen moved on; the note names the set.",
     "- answer_started: the student started recording an answer. Stay silent and listen until answer_submitted, however long they pause.",
     brief.mode === "practice"
       ? "- answer_submitted: the answer was submitted. Say one short sentence and go on with what the screen shows. Never say whether it was good, complete or correct."

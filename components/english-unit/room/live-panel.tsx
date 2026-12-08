@@ -34,7 +34,7 @@ export function LiveAriaStage({ live, state, size }: { live: LiveRoom; state: Ar
 
 export function LivePanel({ live, mic, noticeNeeded, onNotice, compact, finished }: { live: LiveRoom; mic: Mic; noticeNeeded: boolean; onNotice(): void; compact: boolean; finished: boolean }) {
   const t = useTranslations("euSession.live");
-  const { snapshot, on, offered, needsMic, room } = live;
+  const { snapshot, on, offered, needsMic, joining, waiting, room } = live;
 
   if (noticeNeeded) {
     return (
@@ -55,9 +55,10 @@ export function LivePanel({ live, mic, noticeNeeded, onNotice, compact, finished
 
   let line: string | null = null;
   if (!on) line = null;
+  else if (waiting) line = t("willJoin");
   else if (needsMic) line = t("needsMic");
   else if (problem) line = t(`problem.${problem}`);
-  else if (snapshot.status === "connecting") line = t("connecting");
+  else if (joining || snapshot.status === "connecting") line = t("connecting");
   else if (snapshot.status === "reconnecting") line = t("reconnecting");
   else if (connected) line = snapshot.deaf ? t("deaf") : t("talk");
 

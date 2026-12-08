@@ -55,6 +55,7 @@
       "readNotice": "Read the notice",
       "needsMic": "A live conversation needs the microphone on.",
       "micOn": "Turn on the microphone",
+      "willJoin": "Aria will join the conversation when you begin.",
       "connecting": "Connecting the live conversation…",
       "reconnecting": "The connection dropped. Connecting again…",
       "talk": "You can talk with Aria in English.",

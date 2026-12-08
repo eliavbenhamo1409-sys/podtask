@@ -5,13 +5,18 @@
  *
  * What the room has told it outlives each connection: the hushes, whether
  * Aria may hear the student, and the step on screen. So a voice opened in
- * the middle of a step starts from where the room is, and the step's note
- * reaches every new connection.
+ * the middle of a step starts from where the room is, and the settled
+ * step's note reaches every new connection.
  *
- * The first connection waits for the first step to settle (its lines read,
- * or only written), so Aria's greeting never plays under the screen's
- * reading. At the end of the session she is given a short while to say
- * goodbye (`finish`), then the voice closes by itself.
+ * Aria is there from the start: a connection opens as soon as the room
+ * wants a voice, and the screen's next reading waits a short while for her
+ * first words on it (`expect`, `quiet`): her hello on the session's first
+ * connection, a word that she is back on a later one. So she greets the
+ * student before anything is read. A voice is never opened while the screen
+ * reads, a clip plays or an answer is recorded: its first words would play
+ * unheard, so it opens when that ends. At the end of the session she is
+ * given a short while to say goodbye (`finish`), then the voice closes by
+ * itself.
  *
  * Help that the model behind the voice asks for goes through the step on
  * screen (`handleHelp`): the step does what its own button does, with the
@@ -48,8 +53,13 @@ export interface RoomVoiceDeps {
  *  - the screen never waits longer than this for her to finish (longer
  *    right after a submitted answer, when she may talk about it);
  *  - at the end, she has this long for a word about the last answer and
- *    her goodbye, unless the student leaves first.
+ *    her goodbye, unless the student leaves first;
+ *  - when a voice is opening, the screen's next reading waits this long for
+ *    Aria to join, and then this long for her first word, before it goes on
+ *    without them.
  */
+const OPENING_MS = 8000;
+const HELLO_MS = 4000;
 const REPLY_GRACE_MS = 8000;
 const PATIENCE_MS = 12_000;
 const PATIENCE_AFTER_ANSWER_MS = 30_000;
@@ -86,6 +96,13 @@ export class RoomVoice {
   /** Until when (performance.now) a reply to a submitted answer is expected, and whether it came. */
   private replyDue = 0;
   private replied = true;
+  /** The room says a voice is on its way, and since when. */
+  private expecting = false;
+  private expectedAt: number | null = null;
+  /** The voice that is open: when it was opened, when it first went live, and whether Aria has been heard on it. */
+  private voiceAt: number | null = null;
+  private liveAt: number | null = null;
+  private greeted = false;
 
   private snapshot: LiveVoiceSnapshot = LIVE_OFF;
   private readonly listeners = new Set<() => void>();
@@ -120,7 +137,11 @@ export class RoomVoice {
 
   private publish(next: LiveVoiceSnapshot): void {
     const merged = next.deaf === !this.hearing ? next : { ...next, deaf: !this.hearing };
-    if (merged.speaking && !this.snapshot.speaking) this.replied = true;
+    if (merged.speaking && !this.snapshot.speaking) {
+      this.replied = true;
+      this.greeted = true;
+    }
+    if (merged.status === "live" && this.liveAt === null) this.liveAt = this.now();
     if (sameSnapshot(merged, this.snapshot)) return;
     this.snapshot = merged;
     for (const listener of [...this.listeners]) listener();
@@ -139,12 +160,22 @@ export class RoomVoice {
 
   /* ------------------------------ opening and closing ------------------------------ */
 
+  /**
+   * The room says whether a live voice is on its way: wanted, or waiting
+   * only for the microphone. Said before a step reads on arrival, so that
+   * the reading can wait for Aria's first words (`quiet`).
+   */
+  expect(on: boolean): void {
+    if (on && !this.expecting) this.expectedAt = this.now();
+    this.expecting = on;
+  }
+
   /** Whether the room wants a live voice now. A voice saying goodbye is left to finish. */
   want(on: boolean): void {
     this.wanted = on;
     if (on) {
       this.cancelGoodbye();
-      if (!this.voice && this.step !== null) this.start();
+      this.startWhenClear();
     } else if (this.goodbye === null) {
       this.stop();
     }
@@ -154,7 +185,12 @@ export class RoomVoice {
   retry(): void {
     if (!this.wanted) return;
     this.stop();
-    if (this.step !== null) this.start();
+    this.startWhenClear();
+  }
+
+  /** Opens a voice when the room wants one, has none, and nothing has the floor: first words spoken into a reading, a clip or a recording would be lost. */
+  private startWhenClear(): void {
+    if (this.wanted && !this.voice && this.hushes.size === 0) this.start();
   }
 
   /** The session is over: Aria says goodbye, then the voice closes. Nothing new is opened for it. */
@@ -172,9 +208,11 @@ export class RoomVoice {
     }, GOODBYE_MS);
   }
 
-  /** Leaving the room: the voice closes now. (React's strict mode leaves and comes back: `want` opens it again.) */
+  /** Leaving the room: the voice closes now, and nothing is on its way. (React's strict mode leaves and comes back: `expect` and `want` open it again.) */
   close(): void {
     this.wanted = false;
+    this.expecting = false;
+    this.expectedAt = null;
     this.cancelGoodbye();
     this.stop();
   }
@@ -197,7 +235,10 @@ export class RoomVoice {
       onMetric: (metric) => latest().onMetric(metric),
     });
     this.voice = voice;
-    for (const [reason, options] of this.hushes) voice.hush(reason, true, options);
+    this.voiceAt = this.now();
+    this.liveAt = null;
+    this.greeted = false;
+    // No hush is on here (`startWhenClear`); one that begins later reaches the voice through `hush`.
     voice.setHearing(this.hearing);
     let live = false;
     this.detach = [
@@ -219,17 +260,19 @@ export class RoomVoice {
     this.detach = [];
     this.voice?.close();
     this.voice = null;
+    this.voiceAt = null;
+    this.liveAt = null;
     this.publish(LIVE_OFF);
     this.publishLevel(0);
   }
 
   /* ------------------------------ what the room tells Aria ------------------------------ */
 
-  /** The step on screen settled (its lines read, or only written): Aria is told, and a first connection may open. */
+  /** The step on screen settled (its lines read, or only written): Aria is told, and a voice that waited for the reading to end may open. */
   stepSettled(note: string): void {
     this.step = note;
     if (this.voice) this.voice.note(note);
-    else if (this.wanted) this.start();
+    else this.startWhenClear();
   }
 
   /** A room note (`live-voice-core.ts`); dropped while no voice is live. */
@@ -245,17 +288,49 @@ export class RoomVoice {
   }
 
   /**
-   * Resolves when the screen may read aloud without talking over Aria: at
-   * once while no voice is live; otherwise once she is neither speaking nor
-   * working, and, right after a submitted answer, once she has replied or
-   * had her moment to. Never later than the patience limit.
+   * A voice is on its way and Aria has not been heard on it yet: before
+   * her hello, or before her word that she is back. It ends when she
+   * speaks, when the voice fails, when the room stops expecting one, or
+   * when she has had her time: to join, and then to say her first word.
+   * Nothing waits while the screen, a clip or a recording has the floor:
+   * no voice opens then.
+   */
+  private awaitingHello(now: number): boolean {
+    if (!this.expecting || this.hushes.size > 0) return false;
+    // Not opened yet: the microphone is being asked for, or the room is about to ask for the voice.
+    if (!this.voice) return this.expectedAt !== null && now - this.expectedAt < OPENING_MS;
+    if (this.greeted) return false;
+    const { status } = this.snapshot;
+    if (status === "failed") return false;
+    if (status === "live" && this.liveAt !== null) return now - this.liveAt < HELLO_MS;
+    return this.voiceAt !== null && now - this.voiceAt < OPENING_MS;
+  }
+
+  /**
+   * Resolves when the screen may read aloud without talking over Aria.
+   * While a voice is opening it first waits for her to join and say her
+   * first words, for a short while. After that: at once while no voice is
+   * live; otherwise once she is neither speaking nor working, and, right
+   * after a submitted answer, once she has replied or had her moment to.
+   * Never later than the patience limit.
    */
   quiet(): Promise<void> {
-    const started = this.now();
+    let started = this.now();
+    let held = false;
     const patience = this.replied ? PATIENCE_MS : PATIENCE_AFTER_ANSWER_MS;
     return new Promise((resolve) => {
       const check = () => {
         const now = this.now();
+        if (this.awaitingHello(now)) {
+          held = true;
+          setTimeout(check, QUIET_POLL_MS);
+          return;
+        }
+        // Her first words have their own time: the patience for them starts when the wait for them ends.
+        if (held) {
+          held = false;
+          started = now;
+        }
         const { status, speaking, working } = this.snapshot;
         const live = status === "live";
         const waiting = live && !this.replied && now < this.replyDue;
@@ -277,6 +352,8 @@ export class RoomVoice {
     if (on) this.hushes.set(reason, options);
     else this.hushes.delete(reason);
     this.voice?.hush(reason, on, options);
+    // The floor is free again: a voice that waited for it may open.
+    if (!on) this.startWhenClear();
   }
 
   /** The student's own switch: Aria hears her, or not. */
