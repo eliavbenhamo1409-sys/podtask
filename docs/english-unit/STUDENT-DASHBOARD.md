@@ -83,7 +83,7 @@ order:
 | Onboarding | Two short choices, and we start | A form: her grade, her level (4 or 5), and a class code if she has one. A wrong code never blocks her. |
 | Read the notice | One minute on what is recorded and who can listen | Read and continue (the notice in a dialog) |
 | Resume | She stopped in the middle of a part, or a simulation is open and its clock is running | Continue where I stopped |
-| Meet Aria | Offered by the server only when a live voice is available for her. The room has no screen for this meeting yet, so the home offers a first practice instead. | |
+| Meet Aria | Not offered yet. The room has no screen for a first meeting, so the server leaves this step out (`FIRST_MEETING_SCREEN` in `views/cards.ts`): with or without a live voice, the next step is the next practice. The rule for the day it has a screen (once, and only when Aria can speak for her) is written and tested. | |
 | Practice | Today's part, or the goal of the next practice when there is evidence for one ("Our goal today: …") | Start with Aria |
 
 The estimate is a product estimate (`SESSION_MINUTES`): Part A 4 minutes,
@@ -215,7 +215,8 @@ she reads, and the form (name, relation, approve or not) with a
 confirmation. It explains when a link is not valid or was already used.
 
 **Not built.** The screen for a first meeting with Aria (the engine has
-the `intro` session kind and its prompts). The live voice in the room is
+the `intro` session kind and its prompts, and the home does not offer the
+meeting until a screen can hold it). The live voice in the room is
 built: in learning and practice, for a student with AI consent who read the
 current notice, where the provider's key is set. Without it the room runs
 with the device's voice and written support, as before.

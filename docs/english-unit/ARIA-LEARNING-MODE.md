@@ -92,8 +92,10 @@ explains the three parts of the exam, asks a few easy questions about her
 life one at a time, avoids sensitive subjects, and suggests where to start.
 It has no sets and no help tool.
 
-Open: the spec's initial pedagogical snapshot from this meeting is not
-built. The intro creates no evidence for the learning profile.
+Open: no screen holds this meeting yet, so the home does not offer it
+(`STUDENT-DASHBOARD.md`, section 3). The spec's initial pedagogical
+snapshot from this meeting is not built. The intro creates no evidence for
+the learning profile.
 
 ## Tests
 

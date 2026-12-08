@@ -86,8 +86,9 @@ tests exist; for the others the services do not.
 ## 4. Not built
 
 - The screen for a first meeting with Aria (the engine has the `intro`
-  session kind and its prompts; the home offers a first practice instead),
-  and the first pedagogical snapshot it was meant to give.
+  session kind and its prompts; the home does not offer the meeting until
+  a screen can hold it, and goes on to the next practice), and the first
+  pedagogical snapshot it was meant to give.
 - A live voice or a natural reading voice in a simulation: by decision an
   exam has no generative voice, and its fixed lines are read by the
   device's voice (section 7, item 11).

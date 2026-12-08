@@ -74,9 +74,19 @@ export async function partCards(
 }
 
 /**
+ * Whether a screen can hold the first meeting with Aria. The engine has the
+ * meeting (a session kind and its prompts); the room has no screen for it
+ * yet. While this is false the home never offers it: a step that no screen
+ * can do would stay the next step for ever, in place of the practice her
+ * evidence asks for.
+ */
+export const FIRST_MEETING_SCREEN: boolean = false;
+
+/**
  * The one thing the home screen asks for. In order: finish joining, read the
- * notice, go back to a session that is running, meet Aria (once, and only
- * when she can speak), then the next practice.
+ * notice, go back to a session that is running, meet Aria (once, only when
+ * she can speak, and only where a screen can hold the meeting), then the
+ * next practice.
  */
 export function nextStep(input: {
   onboarded: boolean;
@@ -86,6 +96,8 @@ export function nextStep(input: {
   voice: LiveVoiceView;
   goal: SessionGoal | null;
   parts: readonly PartCardView[];
+  /** Whether the first meeting may be offered; left out, `FIRST_MEETING_SCREEN` decides. */
+  firstMeeting?: boolean;
 }): NextStepView {
   if (!input.onboarded) return { kind: "onboard" };
   if (!input.consent.notice) return { kind: "read_notice" };
@@ -97,8 +109,10 @@ export function nextStep(input: {
     return { kind: "resume", session_id: running.id, part, mode: running.mode, minutes };
   }
 
-  const metAria = input.sessions.some((session) => session.kind === "intro" && session.status !== "created");
-  if (!metAria && input.voice.available) return { kind: "meet_aria", minutes: SESSION_MINUTES.intro };
+  if (input.firstMeeting ?? FIRST_MEETING_SCREEN) {
+    const metAria = input.sessions.some((session) => session.kind === "intro" && session.status !== "created");
+    if (!metAria && input.voice.available) return { kind: "meet_aria", minutes: SESSION_MINUTES.intro };
+  }
 
   const open = input.parts.filter((card) => card.available);
   const candidates = open.length > 0 ? open : input.parts;

@@ -199,8 +199,8 @@ function Home({ view, onView }: { view: HomeView; onView(view: HomeView): void }
     titleRef.current?.focus();
   }, [next.kind]);
 
-  // Aria speaks live only where a voice service is connected. Until this screen has a room for that
-  // conversation, the first meeting is offered as a first practice.
+  // The server leaves the first meeting out while no screen can hold it (`FIRST_MEETING_SCREEN`), and
+  // the next practice comes from her evidence. Should a server offer it anyway, it is shown as a first practice.
   const practice: { part: ExamPart; mode: "learning" | "practice"; minutes: number } | null =
     next.kind === "practice"
       ? { part: next.part, mode: next.mode, minutes: next.minutes }

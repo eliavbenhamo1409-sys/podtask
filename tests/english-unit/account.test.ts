@@ -26,6 +26,7 @@ import { builtinStatus, installBuiltinContent } from "../../supabase/functions/_
 import { synthRecording } from "../../supabase/functions/_shared/english-unit/evaluation/mock-provider.ts";
 import { chooseGoal, estimateSkill, EVIDENCE_RULES, partLevel } from "../../supabase/functions/_shared/english-unit/memory/profile.ts";
 import { addContent, addStudent, makeWorld, PEOPLE, SCHOOL_1, type TestWorld } from "../../supabase/functions/_shared/english-unit/testing/world.ts";
+import { FIRST_MEETING_SCREEN, nextStep } from "../../supabase/functions/_shared/english-unit/views/cards.ts";
 
 function go<N extends EuActionName>(w: TestWorld, user: string | null, name: N, input: EuInput<N>): Promise<EuOutput<N>> {
   return call(EU_REGISTRY, w.as(user), name, input);
@@ -179,21 +180,48 @@ test("the goal on the home screen comes from the learning profile, and the next 
   assert.deepEqual(progress.skills.filter((s) => s.level !== null).map((s) => [s.skill, s.level, s.sessions]), [["retell_clip", "building", 4], ["interpret_clip", "strong", 4], ["speak_fluently", "steady", 4]]);
 });
 
-test("meeting Aria is offered once, and only when she can speak for this student", async () => {
+test("the first meeting with Aria has no screen yet: nobody is offered it, and a live voice changes nothing about the next practice", async () => {
   const voice = { engine: "realtime" as const, mint: async () => ({ engine: "realtime" as const, model: "test", client_secret: "x", expires_at: "2026-12-07T01:00:00.000Z" }) };
   const w = await makeWorld({ aiConsent: true, services: { voice } });
   await addContent(w.store);
-  assert.deepEqual((await go(w, PEOPLE.noa, "student.home", {})).next, { kind: "meet_aria", minutes: 6 });
-  assert.equal((await go(w, PEOPLE.noa, "student.home", {})).voice.available, true);
-  // Dana has no AI consent: she is taken straight to practice, with nothing lost.
-  assert.equal((await go(w, PEOPLE.dana, "student.home", {})).next.kind, "practice");
-  assert.deepEqual((await go(w, PEOPLE.dana, "student.home", {})).voice, { available: false, reason: "no_ai_consent", engine: "realtime" });
-  // After she withdraws consent Aria no longer speaks for Noa either.
+  assert.equal(FIRST_MEETING_SCREEN, false, "when the room gets that screen, this test and the home change with it");
+  const home = await go(w, PEOPLE.noa, "student.home", {});
+  assert.equal(home.voice.available, true);
+  assert.deepEqual(home.next, { kind: "practice", part: "A", mode: "practice", skill: null, minutes: 4 }, "Aria can speak for her, and the next step is still her next practice");
+  // Dana has no AI consent: the same next practice, with nothing lost.
+  const dana = await go(w, PEOPLE.dana, "student.home", {});
+  assert.deepEqual(dana.voice, { available: false, reason: "no_ai_consent", engine: "realtime" });
+  assert.deepEqual(dana.next, home.next);
+
+  // With a live voice the next practice still follows her evidence (it used to be replaced by a meeting no screen could hold).
+  const estimate = (value: number): SkillEstimate => ({ estimate: value, support: 3, sessions: 4, updated_at: "2026-12-01T00:00:00.000Z" });
+  await w.store.insert("eu_learning_profiles", { student_id: PEOPLE.noa, skills: { retell_clip: estimate(0.4) }, goal: goalFor("retell_clip"), updated_at: "2026-12-01T00:00:00.000Z" });
+  assert.deepEqual((await go(w, PEOPLE.noa, "student.home", {})).next, { kind: "practice", part: "C", mode: "practice", skill: "retell_clip", minutes: 8 });
+
+  // After she withdraws consent Aria no longer speaks for Noa.
   assert.equal((await go(w, PEOPLE.noa, "student.ai_consent_withdraw", {})).ai, "withdrawn");
-  assert.equal((await go(w, PEOPLE.noa, "student.home", {})).next.kind, "practice");
+  assert.equal((await go(w, PEOPLE.noa, "student.home", {})).voice.available, false);
   assert.equal((await w.store.find("eu_audit_log", { where: { action: "consent.withdraw" } })).length, 1);
   await go(w, PEOPLE.noa, "student.ai_consent_withdraw", {});
   assert.equal((await w.store.find("eu_consents", { where: { student_id: PEOPLE.noa, decision: "withdrawn" } })).length, 1, "withdrawing twice records it once");
+});
+
+test("the rule for the first meeting, for the day it has a screen: offered once, and only when Aria can speak for this student", async () => {
+  const voice = { engine: "realtime" as const, mint: async () => ({ engine: "realtime" as const, model: "test", client_secret: "x", expires_at: "2026-12-07T01:00:00.000Z" }) };
+  const w = await makeWorld({ aiConsent: true, services: { voice } });
+  await addContent(w.store);
+  const home = await go(w, PEOPLE.noa, "student.home", {});
+  const input = { onboarded: true, consent: home.consent, voice: home.voice, goal: home.goal, parts: home.parts, firstMeeting: true };
+  assert.deepEqual(nextStep({ ...input, sessions: [] }), { kind: "meet_aria", minutes: 6 });
+  assert.equal(nextStep({ ...input, sessions: [], voice: { available: false, reason: "no_ai_consent", engine: "realtime" } }).kind, "practice", "no live voice: straight to practice");
+
+  // A meeting that was only made is not a meeting; one she began is, and it is not offered twice.
+  const { session_id } = await go(w, PEOPLE.noa, "student.session_start", { kind: "intro", mode: "learning" });
+  const rows = () => w.store.find("eu_sessions", { where: { student_id: PEOPLE.noa, kind: "intro" } });
+  assert.equal((await rows())[0].status, "created");
+  assert.deepEqual(nextStep({ ...input, sessions: await rows() }), { kind: "meet_aria", minutes: 6 });
+  await w.store.update("eu_sessions", session_id, { status: "completed" });
+  assert.equal(nextStep({ ...input, sessions: await rows() }).kind, "practice");
 });
 
 /* ------------------------------ notice and consent ------------------------------ */

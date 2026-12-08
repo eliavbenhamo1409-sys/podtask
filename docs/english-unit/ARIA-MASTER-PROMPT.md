@@ -254,7 +254,8 @@ kept for a later accessibility setting.
   provider: no key was set where they were built. A live run with a real
   microphone comes before students do.
 - **The first meeting's room.** The `intro` session has its prompts and no
-  screen (`IMPLEMENTATION-STATUS.md`, section 4).
+  screen, and the home does not offer it (`IMPLEMENTATION-STATUS.md`,
+  section 4; `STUDENT-DASHBOARD.md`, section 3).
 - **An address form for Hebrew.** The main product asks the student how Aria
   should address her. The unit has no such choice yet, so Aria uses Hebrew
   forms that assume neither.
