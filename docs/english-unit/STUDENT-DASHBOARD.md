@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Status | Built: the home, a practice page for each part, the room, results, the simulation page, the project page, the progress page, settings and the guardian's page. Checked by hand in a desktop browser on the local development world (`EU_DEV_GATEWAY=memory`), in Hebrew and English, at full width and at 375 px, on 2026-12-08; the bar and the home, reorganised the same day (sections 1 and 3), were checked again at 1440, 1280, 1081, 1080, 768, 375 and 360 px. **Not deployed.** In a production build every student page says the unit is not connected yet, until the `eu` function and the migration exist (`IMPLEMENTATION-STATUS.md`). Not built: the live voice in the room, and the screen for a first meeting with Aria (section 9). |
+| Status | Built: the home, a practice page for each part, the room, results, the simulation page, the project page, the progress page, settings and the guardian's page. Checked by hand in a desktop browser on the local development world (`EU_DEV_GATEWAY=memory`), in Hebrew and English, at full width and at 375 px, on 2026-12-08; the bar and the home, reorganised the same day (sections 1 and 3), were checked again at 1440, 1280, 1081, 1080, 768, 375 and 360 px. **Not deployed.** In a production build every student page says the unit is not connected yet, until the `eu` function and the migration exist (`IMPLEMENTATION-STATUS.md`). The live voice in the room is built and has not been run against its provider, so its panel was never seen with a real voice (`AUDIO-VISUAL-CONTRACTS.md`, section 6). Not built: the screen for a first meeting with Aria (section 9). |
 | Verified against | The code at commit 57f71f1 (the student screens last changed in fa15799), with the bar and the home as the commit that changed this row left them; the hand checks recorded for steps 8 to 10 and for that reorganisation, on 2026-12-08 |
 | Code described | `app/[locale]/englishunit/(student)/`, `(room)/` and `(public)/`; `components/english-unit/student/`, `shell/student-shell.tsx`, `room/`, `legal/`; the views in `supabase/functions/_shared/english-unit/views/cards.ts`, `usecases/student-account.ts` and `usecases/student-sessions.ts` |
 | Open items | Section 10 |
@@ -83,7 +83,7 @@ order:
 | Onboarding | Two short choices, and we start | A form: her grade, her level (4 or 5), and a class code if she has one. A wrong code never blocks her. |
 | Read the notice | One minute on what is recorded and who can listen | Read and continue (the notice in a dialog) |
 | Resume | She stopped in the middle of a part, or a simulation is open and its clock is running | Continue where I stopped |
-| Meet Aria | Offered only when a live voice is available for her. No voice is connected, and the room has no screen for this meeting yet, so the home offers a first practice instead. | |
+| Meet Aria | Offered by the server only when a live voice is available for her. The room has no screen for this meeting yet, so the home offers a first practice instead. | |
 | Practice | Today's part, or the goal of the next practice when there is evidence for one ("Our goal today: …") | Start with Aria |
 
 The estimate is a product estimate (`SESSION_MINUTES`): Part A 4 minutes,
@@ -214,14 +214,16 @@ It shows the student's first name, what the approval allows, the full notice
 she reads, and the form (name, relation, approve or not) with a
 confirmation. It explains when a link is not valid or was already used.
 
-**Not built.** The live voice client in the room (no screen asks for a voice
-grant, and no voice provider is connected: the room runs with the device's
-voice and written support), and the screen for a first meeting with Aria
-(the engine has the `intro` session kind).
+**Not built.** The screen for a first meeting with Aria (the engine has
+the `intro` session kind and its prompts). The live voice in the room is
+built: in learning and practice, for a student with AI consent who read the
+current notice, where the provider's key is set. Without it the room runs
+with the device's voice and written support, as before.
 
 ## 10. Open items
 
-1. The live voice client and the first-meeting screen (section 9).
+1. A first run of the live voice against its provider, with a real
+   microphone; the first-meeting screen (section 9).
 2. Her list of simulations shows a score with no standing next to it; the
    results page has it. To fix before any release.
 3. Every unit page has the same browser title ("English Unit · Podtask").

@@ -5,24 +5,44 @@
 Aria's reply starts within 1.5 seconds of the end of the student's turn, at
 the 50th and the 95th percentile (the spec, sections 07 and 22).
 
-**Nothing is measured yet.** No provider adapter and no session screen with
-a live voice exist, so the target is unverified. The measures below are the
-contract the client will report against.
+**Nothing is measured yet.** The live voice is built (GPT-Live,
+`AUDIO-VISUAL-CONTRACTS.md`, section 6) and the room reports the measures
+below, but it has not been run against the provider, so the target is
+unverified.
 
 ## The measures (`student.voice_metric`)
 
+The room's browser takes them (`VoiceTimings` in
+`lib/english-unit/client/live-voice-core.ts`). GPT-Live reports no turns,
+so the browser finds speech from audio levels: Aria's from her voice as it
+plays, the student's from her microphone, each with a threshold and a hold,
+timed from where the level crossed rather than where the hold ran out.
+
 | Metric | From | To |
 | --- | --- | --- |
-| `connect_ms` | The screen asks for a grant | The provider session is connected |
-| `first_audio_ms` | Connected | Aria's first audio is heard |
-| `response_start_ms` | The end of the student's turn, as the provider reports it | The first audio of Aria's reply. This is the 1.5 second measure. |
-| `reconnects` | | The reconnections of the session so far, reported when it ends |
+| `connect_ms` | The room starts a connection (before its WebRTC offer is made) | The data channel is open and the peer connected. It includes the offer, the server's check, the provider's session and the network. |
+| `first_audio_ms` | Connected | Aria's first sound that the student can hear |
+| `response_start_ms` | The end of the student's speech, where her microphone's level fell, while Aria could hear her | The first sound of Aria's reply. This is the 1.5 second measure. |
+| `reconnects` | | How many times the voice was opened again after a drop (at most twice in a row), reported when it closes, only when there were any |
 
-"Patient" turn-taking (ARIA-MASTER-PROMPT.md) waits through pauses before
-it decides that a turn ended. That wait is not in `response_start_ms`,
-which starts at the provider's end-of-turn event. What the student
-perceives is the wait plus the response start. Both are reported when the
-target is reviewed.
+A reply is timed only when Aria starts within 10 seconds of the student's
+silence; the student speaking again first, the screen reading aloud, a clip
+or a recording cancels the wait, since nothing Aria says then answers her.
+At most 60 replies are timed per connection, far under the server's 500
+rows per session.
+
+"Patient" turn-taking (`ARIA-MASTER-PROMPT.md`) waits through pauses before
+it decides that a turn ended. That wait **is** in `response_start_ms`,
+because the measure starts where her voice stopped, not at a provider's
+end-of-turn event (Live has none). It is what the student perceives. When
+she stops and Aria waits to be sure she has finished, that wait is in the
+sample, so a long sample can be patience rather than slowness; the samples
+are reviewed with that in mind. A pause after which she goes on is not a
+sample.
+
+The natural reading of fixed lines reports no timings: a clip that does not
+arrive within 8 seconds hands the line to the device's voice
+(`AUDIO-VISUAL-CONTRACTS.md`, section 3).
 
 ## What is stored
 
@@ -66,12 +86,23 @@ first pilot).
   the middle of a turn.
 - **A bounded text.** At most 40,000 characters, and most sessions far
   less.
-- **One call.** The grant is checked, built and minted in one request; the
-  screen can ask for it while she reads the first step.
+- **One call.** The grant is checked, built and minted in one request, with
+  the browser's offer: the server opens the provider's session and returns
+  its answer, so no second round trip is needed.
+- **The first connection opens once the first step has been read**, so her
+  greeting never plays under the screen's reading. The student meets
+  `connect_ms` there, once per visit; a reconnection is not greeted again.
+- **A quick handover.** The reasoning model behind the voice runs at a low
+  effort and is asked for short answers.
 - **The exam does not wait on a model.** Its lines are read by the device.
 
 ## Open
 
-- Measure on real devices and networks in the pilot, per engine.
+- A first run against the provider with a real microphone, then measures
+  on real devices and networks in the pilot, per engine.
 - Decide the sample size behind a p95.
 - Nothing reads these numbers yet: no dashboard, no alert.
+- The speech models behind the natural reading are retired on 2027-01-06;
+  the reading falls back to the device's voice, and the lasting choice
+  (clips rendered in advance, another model, or the device alone) is the
+  owner's (`AUDIO-VISUAL-CONTRACTS.md`, section 8).

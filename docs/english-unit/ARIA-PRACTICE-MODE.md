@@ -8,7 +8,7 @@ parts of Aria's instructions are in ARIA-MASTER-PROMPT.md.
 | Rule | Practice |
 | --- | --- |
 | Session kinds | part, focus |
-| A live voice | Yes, with AI consent on record and a provider |
+| A live voice | Yes, with AI consent on record, the current notice read and a provider configured |
 | Help | repeat_question, explain_question, help, retry, each recorded on the answer |
 | Written support | Only what she asked for, on the answer she asked on |
 | A new attempt | Yes, with the help she already had on that set |
@@ -48,12 +48,28 @@ give example answers or correct mistakes, except with the help the student
 asked for. After an answer, one short sentence, never whether it was good,
 complete or correct. English only.
 
-- **Help.** When the student asks, Aria calls `use_help` and waits for the
-  `help_used` note, then helps with what it gives and nothing more.
+- **Help.** When the student asks, the help is recorded first and Aria
+  helps with what it gives and nothing more. On GPT-Live the voice hands
+  the request to the model behind it, which calls `use_help`; the room does
+  what the step's own button does, with the same guards, and returns what
+  the screen shows now. A "retry" asked by voice only opens the step's own
+  confirmation: Aria never discards an answer.
 - **Her material** is the same as the screen's at the same step: the sets,
   the clip's title, and the support revealed on the open answer. No answer
   key and nothing of the clip's analysis. Her instructions are rebuilt at
   every grant, so what she knows follows what the screen has shown.
+
+## In the room, with her live voice
+
+- The screen reads each set aloud, word for word, in a natural voice (the
+  device's voice when that fails); Aria never reads a set herself
+  (`AUDIO-VISUAL-CONTRACTS.md`, sections 3 and 6).
+- **Aria does not hear the answer the student records.** Her microphone is
+  muted to Aria before the recorder starts and until the recording ends,
+  and Aria's own sound is off meanwhile, so the recording holds the student
+  alone. Between answers they talk.
+- After an answer is submitted Aria says one short sentence, and the screen
+  waits for it before it reads on.
 
 ## The limit of a prompt
 

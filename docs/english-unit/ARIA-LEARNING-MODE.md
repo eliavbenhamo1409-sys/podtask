@@ -8,7 +8,7 @@ parts of Aria's instructions are in ARIA-MASTER-PROMPT.md.
 | Rule | Learning |
 | --- | --- |
 | Session kinds | intro, part, focus |
-| A live voice | Yes, with AI consent on record and a provider |
+| A live voice | Yes, with AI consent on record, the current notice read and a provider configured |
 | Help | repeat_question, explain_question, help, retry |
 | Written support | Shown when she asks for it |
 | A new attempt | Yes |
@@ -51,6 +51,18 @@ instructions say so in those words.
 - **Pronunciation.** Only when a word could not be understood. An accent is
   not a mistake.
 
+## In the room, with her live voice
+
+- The screen reads each set aloud, word for word, in a natural voice (the
+  device's voice when that fails); Aria never reads a set herself and never
+  changes its wording (`AUDIO-VISUAL-CONTRACTS.md`, sections 3 and 6).
+- **Aria hears the answer the student records**, so that she can talk about
+  it afterwards. She stays silent while it is recorded.
+- After an answer is submitted the screen waits for her reply before it
+  reads on.
+- Help the student asks for by voice goes through the step on screen, with
+  the same record and the same guards as its buttons.
+
 ## Language
 
 English, with a few words of Hebrew when the student is stuck, then back to
@@ -86,9 +98,10 @@ where a person approved it, nothing of a clip's sets beside a clip nobody
 approved, the clip's content only for an approved clip, the intro, the
 rules of the mode, and the builder applying the mode rules on its own.
 
-What this opens: everything in the instructions reaches the student's
-browser, and a simulation may draw the same practice-bank sets that
-learning taught (`content-rules.ts`). Learning already gave the elements;
+What this opens: Aria may say aloud anything her instructions hold (on
+GPT-Live the instructions themselves stay on the server,
+`PRIVACY-AND-SECURITY.md`, section 7), and a simulation may draw the same
+practice-bank sets that learning taught (`content-rules.ts`). Learning already gave the elements;
 the alternatives add other wordings of the same ideas. Whether a simulation
 should leave out the sets a student learned with is a product decision,
 still open.

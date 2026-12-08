@@ -52,9 +52,9 @@ a student could have.
 
 ## 4. How far the build is from the vision
 
-| The vision | Today (commit 57f71f1) |
+| The vision | Today (commit 1442ff1) |
 | --- | --- |
-| Aria talks with the student live | Aria's presence and states are built. The live voice is a contract with no provider and no client, so Aria reads fixed lines in the device's voice and helps in writing (`AUDIO-VISUAL-CONTRACTS.md`, section 6). |
+| Aria talks with the student live | Built in code for learning and practice, on GPT-Live: Aria talks with the student, the screen reads the questions word for word in a natural voice, and her states follow her real audio (`AUDIO-VISUAL-CONTRACTS.md`, section 6). It has not been run against the provider or heard by a student, and it is on no deployment. A simulation has no live voice: its fixed lines are read by the device's voice. The first meeting with Aria has no screen yet. |
 | A trustworthy assessment at the end | The scoring rules are code and tested. With no AI evaluator connected, an answer is measured by code (its length and audio) and waits for a teacher's assessment. No score has been calibrated against human raters; every score is a practice or preliminary assessment (`PILOT-AND-VALIDATION.md`). |
 | She knows her next step | Built: the next practice is chosen from evidence, and a level is named only after enough sessions (`STUDENT-DASHBOARD.md`, section 8). |
 | The teacher sees a true picture | Built: classes, the review queue, decisions with their history, a student's page and a printable report (`TEACHER-DASHBOARD.md`). |

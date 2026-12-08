@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Status | The state of the unit on 2026-12-08, at commit d7e2059, which added this file. The commits after it changed only this file, until the one that changed this sentence reorganised the bars and the student's home (`STUDENT-DASHBOARD.md`, sections 1 and 3; `DESIGN-SYSTEM.md`, section 4). **Nothing of the unit is deployed**: its commits are on the local `test` branch and have not been pushed, the migration is not applied, and the `eu` edge function is not deployed. |
+| Status | The state of the unit on 2026-12-08, at commit d7e2059, which added this file. The commits after it changed only this file, until one reorganised the bars and the student's home (`STUDENT-DASHBOARD.md`, sections 1 and 3; `DESIGN-SYSTEM.md`, section 4), and 1442ff1 connected Aria's live voice and a natural reading voice in code (section 3). **Nothing of the unit is deployed**: its commits are on the local `test` branch and have not been pushed, the migration is not applied, and the `eu` edge function is not deployed. |
 | Verified against | The code, the test runs and the hand checks named in each section, and the other documents of this folder (section 9) |
 | Code described | Everything the unit adds: `supabase/functions/_shared/english-unit/`, `supabase/functions/eu/`, `supabase/migrations/20261207000001_english_unit.sql`, `app/[locale]/englishunit/`, `app/api/eu-dev/`, `components/english-unit/`, `lib/english-unit/`, `lib/i18n/messages/english-unit/`, `public/english-unit/`, `tests/english-unit/` |
 | Open items | Sections 3 to 7 |
@@ -37,6 +37,12 @@ can be practised with them (AI drafts nobody has reviewed); Part C and
 simulations stay closed until people review and publish content
 (`QUESTION-BANK.md`, section 3); a project is described by hand.
 
+**With the unit's own voice secret set as well** (`EU_OPENAI_API_KEY` on the
+`eu` function), a student with AI consent who read the current notice gets,
+in learning and practice only, Aria's live voice and the questions read in
+a natural voice (`AUDIO-VISUAL-CONTRACTS.md`, sections 3 and 6). Everything
+else stays as above, and a simulation is unchanged.
+
 ## 2. Built
 
 The engine and the views each screen reads are covered by automated tests
@@ -56,19 +62,22 @@ synthetic tone stood in for the microphone.
 | Teacher area | Classes and join codes, the school's consent, the review queue and the answer page, decisions with their history, a student's and a session's page, accommodations, the school's own assessment, a printable Hebrew report | e1d404e, 4ca94d3, 96bdffb, 5a2b85d, 6fbe84b, dbf26d0 |
 | Content area | The library, a clip's and a set's page, playing, publishing and approving, editing with versions, a new clip from its YouTube address | 042b3cd, 614ec78, cd209a3 |
 | Learning profile | Evidence from assessed answers, levels named only after enough sessions, the next goal | 8921122 |
-| Consent and privacy | The notice (version 2026.12.2), AI consent by a guardian or the school, the guardian link, deletion, the audit log | 317c761, 819a4a9, b795c49 |
+| Consent and privacy | The notice (version 2026.12.3, which names the voice's provider), AI consent by a guardian or the school, the guardian link, deletion, the audit log | 317c761, 819a4a9, b795c49, 1442ff1 |
 | Database | 19 tables, the purge function and two private buckets, tested on Postgres | 3551e77 |
 | The server door | The `eu` edge function: token check, roles, scopes, service role | ba36344 |
 | Aria's presence | The neural mind in the room and on the home, with its six states | 1213be1, fa15799 |
+| Aria's live voice | In learning and practice, on GPT-Live: the server adapter, the room's connection, the turns between the screen and Aria, help by voice, captions, the student's switch, the timings; the fixed lines read in a natural voice, with the device's voice behind it; a voice in the development world with the developer's own key. Tested against stubs, never run against the provider (sections 3 and 6) | dadf3c8, a6e1a4c, 1442ff1 |
 
-## 3. Built, but no provider connected
+## 3. Built, but no provider connected or never run
 
-In `supabase/functions/eu/index.ts` every AI service is null. The contracts,
-the checks around them and their tests exist; the services do not.
+In `supabase/functions/eu/index.ts` every AI service is null except Aria's
+voice, which is wired only when the function's own secret
+`EU_OPENAI_API_KEY` is set. The contracts, the checks around them and their
+tests exist; for the others the services do not.
 
-| Service | Contract built in | What is missing | What the user meets meanwhile |
+| Service | Built in | What is missing | What the user meets meanwhile |
 | --- | --- | --- | --- |
-| Live voice (Aria speaks and listens) | dadf3c8, a6e1a4c | A provider adapter, and the client in the room (section 4) | The device's voice reads fixed lines; help is written |
+| Live voice (Aria speaks and listens) and the natural reading of fixed lines | dadf3c8, a6e1a4c, 1442ff1 | The secret, after the provider's terms and agreement; before that, a first run against the provider with a real microphone (it has never run: no key was set where it was built) | The device's voice reads fixed lines; help is written |
 | Transcription and assessment | 90b49db, 317c761 | Adapters for speech and the assessor, and their prompts | Answers measured by code; a teacher assesses |
 | Written feedback | 8cb0939 | A feedback writer (what it writes is already checked by code before she sees it) | No written feedback |
 | Project reading | 95ca8dd | A reading provider (planned to wrap the main product's document loader) | Upload is closed; she describes her project by hand |
@@ -76,11 +85,12 @@ the checks around them and their tests exist; the services do not.
 
 ## 4. Not built
 
-- The live voice client in the room: no screen asks for a voice grant.
 - The screen for a first meeting with Aria (the engine has the `intro`
-  session kind; the home offers a first practice instead), and the first
-  pedagogical snapshot it was meant to give.
-- The builder of the room notes Aria would receive during a live session.
+  session kind and its prompts; the home offers a first practice instead),
+  and the first pedagogical snapshot it was meant to give.
+- A live voice or a natural reading voice in a simulation: by decision an
+  exam has no generative voice, and its fixed lines are read by the
+  device's voice (section 7, item 11).
 - A report on a whole class (the report is per student).
 - A screen for the audit log, and any export for research.
 - The calibration bench and a place to keep calibration reports
@@ -100,6 +110,12 @@ project is the production one (`DATABASE-CONTRACTS.md`, section 8):
 4. Deploying the `eu` function with every `_shared/english-unit` file it
    imports, and setting `EU_ALLOWED_ORIGINS` to the web app's addresses
    (the other values it reads are the ones Supabase gives every function).
+   Aria's live voice and the natural reading stay off until the secret
+   `EU_OPENAI_API_KEY` is set on the function: a separate step, only after
+   a run in the development world with a real microphone and after the
+   provider's terms and agreement (step 8). It is the unit's own key; the
+   main product's are never read, but the same provider account's limits
+   may be shared with it.
 5. Granting the first unit administrator: a row in `eu_staff` with the role
    `eu_admin`, which only the service role can write. No screen does it.
 6. That administrator installs the built-in bank (`QUESTION-BANK.md`,
@@ -113,6 +129,14 @@ project is the production one (`DATABASE-CONTRACTS.md`, section 8):
 ## 6. Never verified
 
 - Any real speech, assessment, feedback, voice or analysis model.
+- Aria's live voice against GPT-Live, and the natural reading against the
+  speech service: the request as the provider takes it, the WebRTC
+  connection, the events on its data channel, how Aria behaves in each
+  mode, whether she waits, what she says. All of it is built from the main
+  product's verified Live session and tested against stubs only.
+- The live voice's panel on screen (the switch, the captions, its messages,
+  focus and screen-reader behaviour): it is drawn only where a voice is
+  offered, and no key was ever set.
 - The voice targets (`VOICE-PERFORMANCE.md`): nothing is measured.
 - Speed on a production build; every timing so far was on the development
   server.
@@ -161,6 +185,17 @@ project is the production one (`DATABASE-CONTRACTS.md`, section 8):
       name the teacher who gave it;
     - an accommodation does not record which approval it rests on;
     - the second clip's played range (1:35 to 4:33) is a proposal.
+11. Whether a simulation's fixed lines may be read by a natural voice
+    (clips rendered in advance, the same for every student) instead of the
+    device's voice. Today no provider voice takes part in an exam, and
+    nothing of this is built (`ARIA-EXAM-MODE.md`).
+12. The natural reading voice after 2027-01-06, when the provider retires
+    its current speech models: clips rendered and checked in advance,
+    another model, or the device's voice alone
+    (`AUDIO-VISUAL-CONTRACTS.md`, section 8).
+13. Before the voice secret is set anywhere: the provider's terms and a
+    written agreement (`PRIVACY-AND-SECURITY.md`, section 13, item 2), and
+    whether the unit's key shares rate limits with the main product's.
 
 ## 8. Gates and running it locally
 
@@ -219,22 +254,22 @@ added by the documentation commit of 2026-12-08.
 | `SCORING-EXAMPLES.md` | Printed by the engine at 317c761; the two full examples reproduce the Ministry's calculator |
 | `CALIBRATION-PROTOCOL.md` | A protocol; nothing carried out (its state section is of 2026-12-07) |
 | `EVALUATION-ARCHITECTURE.md` | Describes the pipeline as built on 2026-12-07; sections 14 (not built yet) and 15 (gaps: four fixed, one partly) updated on 2026-12-08 |
-| `ARIA-MASTER-PROMPT.md` | Written with its code (last at 819a4a9); describes instructions no live provider has used yet |
-| `ARIA-LEARNING-MODE.md` | Written with its code (last at a6e1a4c) |
-| `ARIA-PRACTICE-MODE.md` | Written with its code (last at dadf3c8) |
-| `ARIA-EXAM-MODE.md` | Written with its code (last at 9a78ba1) |
+| `ARIA-MASTER-PROMPT.md` | Written with its code; updated for GPT-Live after 1442ff1; describes prompts no live provider has used yet |
+| `ARIA-LEARNING-MODE.md` | Written with its code; updated for the live voice after 1442ff1 |
+| `ARIA-PRACTICE-MODE.md` | Written with its code; updated for the live voice after 1442ff1 |
+| `ARIA-EXAM-MODE.md` | Written with its code; updated after 1442ff1 (an exam is unchanged by the live voice) |
 | `QUESTION-TAXONOMY.md` | A product design, implemented and tested; no teacher or inspector has reviewed it |
 | `QUESTION-BANK.md` | New; every number printed by `tests/english-unit/bank-report.ts` |
 | `PROJECT-INTELLIGENCE.md` | Written with its code (last at 819a4a9); no reading provider exists |
-| `AUDIO-VISUAL-CONTRACTS.md` | New; partly built (no live voice) |
+| `AUDIO-VISUAL-CONTRACTS.md` | Partly built; the live voice and the natural reading are built and were never run against the provider |
 | `STUDENT-DASHBOARD.md` | New; built and checked by hand on the development world |
 | `TEACHER-DASHBOARD.md` | Written with its code (last at 819a4a9) |
 | `DESIGN-SYSTEM.md` | New; three contrast pairs to fix before release |
-| `NEURAL-INTERFACE.md` | New; built for the room's real states |
-| `VOICE-PERFORMANCE.md` | Targets and measures; nothing measured |
+| `NEURAL-INTERFACE.md` | Built for the room's real states, the live voice's included; never seen with a live voice |
+| `VOICE-PERFORMANCE.md` | Targets and the measures the room reports; nothing measured |
 | `DATABASE-CONTRACTS.md` | New; tested on Postgres, not applied |
 | `PRIVACY-AND-SECURITY.md` | New; no legal review |
-| `ACCEPTANCE-TESTS.md` | New; no test covers a real model, the live voice, or a browser end to end |
+| `ACCEPTANCE-TESTS.md` | No test covers a real model, a live voice against its provider, or a browser end to end |
 | `PILOT-AND-VALIDATION.md` | New; a plan, nothing carried out |
 | `IMPLEMENTATION-STATUS.md` | This file |
 | `VIDEO-LIBRARY.md` (extra) | The clips and their review; written with its code (last at 6c7c2ca) |

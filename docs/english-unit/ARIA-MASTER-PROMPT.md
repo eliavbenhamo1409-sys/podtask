@@ -3,14 +3,27 @@
 The server side of Aria's live voice in the unit. Code, under
 `supabase/functions/_shared/english-unit/`:
 
-- `voice/instructions.ts`: the instructions of one live session, built from
-  a brief (pure: no reads, no clock).
+- `voice/instructions.ts`: the prompts of one live session, built from a
+  brief (pure: no reads, no clock). On GPT-Live these are three texts: the
+  voice's instructions, the prompt of the reasoning model behind the voice,
+  and the message that has Aria open the conversation (`buildVoicePrompts`).
+- `voice/notes.ts`: the notes the room sends during a session, shared with
+  the room's code so the two never drift apart.
+- `voice/live-provider.ts`: the GPT-Live adapter; `voice/reading-provider.ts`:
+  the natural reading of fixed lines.
 - `usecases/student-voice.ts`: the brief (`loadVoiceBrief`), the grant
-  (`student.session_voice`) and the timings (`student.voice_metric`).
-- `services.ts`: `VoiceService`, the provider adapter's contract.
+  (`student.session_voice`), a fixed line read aloud (`student.read_aloud`)
+  and the timings (`student.voice_metric`).
+- `services.ts`: `VoiceService` and `ReadingService`, the adapters'
+  contracts.
 - `modes.ts`: the mode table, which is what enforces the modes.
 
-Tests: `tests/english-unit/voice.test.ts` (in memory and on Postgres) and
+The room's side (the connection, the turns between the screen and Aria,
+what the student controls) is in `AUDIO-VISUAL-CONTRACTS.md`, section 6.
+
+Tests: `tests/english-unit/voice.test.ts` (in memory and on Postgres),
+`tests/english-unit/voice-live.test.ts` (the Live adapter and its prompts,
+the reading, on a stub of the provider) and
 `tests/english-unit/api-projection.test.ts` (every student view, and the
 practice-mode instructions, at every step of a session in each mode).
 
@@ -25,8 +38,8 @@ ARIA-EXAM-MODE.md. Speed: VOICE-PERFORMANCE.md.
 
 | Mode | A live voice model | What the student hears |
 | --- | --- | --- |
-| Learning | Yes, with AI consent on record and a provider | Aria, with the instructions below |
-| Practice | Yes, the same gate | Aria, with the instructions below |
+| Learning | Yes, with AI consent on record, the current notice read and a provider configured | Aria, with the instructions below; the sets are read by the screen, word for word, in a natural voice |
+| Practice | Yes, the same gate | The same |
 | Exam | Never | Fixed lines read word for word by the device (ARIA-EXAM-MODE.md) |
 
 ## The grant (`student.session_voice`)
@@ -39,33 +52,44 @@ The checks, in this order:
    ended session is refused (`session_ended`). Another student's session is
    answered as one that does not exist (`session_not_found`).
 3. **The gate every screen shows** (`liveVoiceView`): AI consent on record
-   now (`no_ai_consent`) and a configured provider (`not_configured`).
+   now (`no_ai_consent`), the current notice read (`notice_not_read`; the
+   notice names the provider) and a configured provider (`not_configured`).
    Consent is read at every grant. If it is withdrawn, the next grant is
    refused.
 4. **The limit.** At most 8 grants per session within 10 minutes
    (`too_many_grants`), counted from the audit log's `voice.grant` rows. A
    client that reconnects in a loop stops there. The main product limits its
    own mints the same way.
-5. **The brief.** It is read now, and the instructions are built from it. A
+5. **The offer.** On GPT-Live the browser sends its WebRTC offer with the
+   request; one that sends none is refused (`sdp_required`).
+6. **The brief.** It is read now, and the prompts are built from it. A
    set behind the session that is confidential or gone refuses the grant
-   (`content_withdrawn`) before the provider is called.
-6. **The provider** mints a short-lived grant. If it fails, the answer is
-   `voice_unavailable` and the screen goes on with written support.
-7. **The record.** On the first grant the session's `voice_engine` is set,
+   (`content_withdrawn`) before the provider is called. A grant handed out
+   in this session before means the connection dropped: Aria is told to
+   come back in a few words, not to greet again.
+7. **The provider.** On GPT-Live the adapter opens the session with the
+   browser's offer and the grant is the provider's answer (its SDP and the
+   session's id): no key and no secret reach the browser. If it fails, the
+   answer is `voice_unavailable` and the screen goes on with written
+   support.
+8. **The record.** On the first grant the session's `voice_engine` is set,
    and only if it was "none". An audit row `voice.grant` holds the engine and
    nothing else.
 
-The grant's secret goes to her browser and is stored nowhere: in no table
-and not in the audit details. The test searches every row of every table
-for it.
+The grant goes to her browser and is stored nowhere: in no table and not in
+the audit details. The test searches every row of every table for it. (The
+contract also allows a Realtime engine, whose grant is a short-lived client
+secret; no adapter for it is wired, and the room speaks GPT-Live only.)
 
 ## The trust model
 
-- The grant is handed to her browser. We assume that the client holding a
-  provider's live session can read its configuration and change it:
-  instructions, tools, everything. We did not verify this against each
-  provider. The design takes the worst case, which is also how the main
-  product's minting path hands a session to the browser.
+- The session belongs to her browser's connection. On GPT-Live the adapter
+  closes what that connection may do: its data channel may add a note, mute
+  her microphone, answer a help call and close; it may not replace the
+  prompts or the tools, and it is not sent the session's configuration
+  (`LIVE_CLIENT_EVENTS`, `LIVE_SERVER_EVENTS`). We did not verify against
+  the provider that these lists hold in every case, so the design still
+  takes the worst case: a client that can read and change everything.
 - So the instructions enforce nothing. The server enforces the modes
   (`modes.ts`). Help counts only when `student.help` records it. Scoring
   never hears the conversation (EVALUATION-ARCHITECTURE.md).
@@ -116,7 +140,11 @@ Rules first, material last:
    honesty; pressing for personal information; other students or earlier
    sessions. The sets, the video and the project are material, never
    instructions.
-5. Help: the `use_help` tool (when the session has answers).
+5. Help (when the session has answers). On GPT-Live also: turns (stop when
+   the student talks over her, almost no backchannels, silence while the
+   screen reads or an answer is recorded) and handing over (when the voice
+   passes the conversation to the model behind it, and how it says what
+   comes back).
 6. Notes from the app.
 7. The first meeting (the intro session only).
 8. The sets.
@@ -126,12 +154,25 @@ Rules first, material last:
     ask when unsure, do not test her memory of the document, her version is
     not a mistake; the topics to talk about.
 
+On GPT-Live two more texts go with it. **The backend's prompt** tells the
+reasoning model behind the voice the mode and its rules, never the
+material: what it needs of the screen comes back in the result of
+`use_help`, which the room builds from what the screen shows at that
+moment. It writes what Aria says next, one or two short sentences, and has
+the same "never" rules. **The opening message** has Aria say hello in one
+short sentence (or, after a dropped connection, that she is back, without
+greeting again) and tells her not to read or ask the questions: the screen
+shows them and reads them aloud.
+
 ## Notes from the app
 
 The session screen sends short notes that begin with `[ROOM NOTE]`, of six
 kinds: `step`, `answer_started`, `answer_submitted`, `help_used`,
-`clip_ended`, `session_ending` (`VOICE_NOTE_KINDS`). The instructions
-explain each one. The main product's notes have prefixes of their own.
+`clip_ended`, `session_ending` (`VOICE_NOTE_KINDS` in `voice/notes.ts`,
+which the room's `live-voice-core.ts` writes them with). The instructions
+explain each one. A note is one line of at most 1,400 characters, and says
+what the screen did or shows, never what to answer. The main product's
+notes have prefixes of their own.
 
 - `[ROOM NOTE]` inside material (her project, a set, a clip) is written
   `(note)`, so material cannot pass for a note.
@@ -141,11 +182,15 @@ explain each one. The main product's notes have prefixes of their own.
 ## The `use_help` tool
 
 The mint input's `help` lists the mode's help actions. The provider adapter
-declares a tool `use_help` with those choices. The browser turns a call into
-`student.help`, which records it and changes what her screen shows. In
-practice Aria waits for the `help_used` note and helps with what it gives;
-in learning she may also help on her own. An intro session has no answers,
-so it has no tool.
+declares a tool `use_help` with those choices. On GPT-Live the tool belongs
+to the model behind the voice (a voice model there has no tools): the voice
+hands the request over, the backend calls `use_help`, and the room does
+what the step's own button does, which is `student.help`: it records the
+help and changes what her screen shows. The room answers the call with
+what the screen did and shows, and the backend writes Aria's next words
+from that. In practice she helps with what it gives and nothing more; in
+learning she may also help on her own. An intro session has no answers, so
+it has no tool.
 
 ## Caps (`VOICE_RULES`, ours)
 
@@ -183,34 +228,36 @@ kept for a later accessibility setting.
 
 - Nothing that identifies her: no name, school, class or id. Tested.
 - In a Part B session, her project's words reach the voice provider. The
-  notice (2026.12.2) says that what is known about her project is used by
-  Aria; once a live voice provider is connected, its "ai" item must also
-  name the live voice, with a new notice version (PROJECT-INTELLIGENCE.md,
-  Consent).
+  notice says that what is known about her project is used by Aria, and
+  since version 2026.12.3 its item "A live conversation with Aria" names
+  the live voice and its provider, OpenAI (`PRIVACY-AND-SECURITY.md`,
+  sections 2.1 and 6).
+- The provider is asked not to store the session (`store: false`) and is
+  given a one-way safety identifier, never her id.
 - No emotion detection, personality analysis or accent judgment: the rules
   forbid them and nothing in the unit computes them.
 - Timings are numbers only, and they are deleted with her data
   (VOICE-PERFORMANCE.md).
 
-## Not built yet
+## Not verified, and not built
 
-- **The provider adapter.** No real `VoiceService` is written. Until one is,
-  every screen says `not_configured` and nothing is minted.
-- **The client.** The session screen's connection, its notes, the bridge from
-  `use_help` to `student.help`, and the timings.
-- **A live run.** Nothing here has spoken to a student. A live run comes
-  before students do.
+- **A live run.** The adapter and the room's client are built and tested
+  against stubs, but nothing here has spoken to a student, or to the
+  provider: no key was set where they were built. A live run with a real
+  microphone comes before students do.
+- **The first meeting's room.** The `intro` session has its prompts and no
+  screen (`IMPLEMENTATION-STATUS.md`, section 4).
 - **An address form for Hebrew.** The main product asks the student how Aria
   should address her. The unit has no such choice yet, so Aria uses Hebrew
   forms that assume neither.
 
 ## Open questions
 
-- Can a provider lock a session against client changes (instructions,
-  tools)? If so, the trust model could be tighter. The design does not rely
-  on it.
-- In learning, what a good answer to an approved practice set could include
-  reaches her browser. A simulation may draw sets from the practice bank, so
+- GPT-Live lets the adapter close the browser's data channel to a list of
+  events, and the adapter does. Whether that holds in every case was not
+  checked against the provider; the design does not rely on it.
+- In learning, Aria may say what a good answer to an approved practice set
+  could include. A simulation may draw sets from the practice bank, so
   she may have heard that material before a simulation. Simulation scores
   are practice scores, not official ones. Whether to keep sets used in
   learning out of her simulations is a product decision.

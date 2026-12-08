@@ -8,7 +8,8 @@ rephrase a question, add one, hint or comment.
 | Rule | Exam |
 | --- | --- |
 | Session kinds | simulation only |
-| A live voice | Never: `student.session_voice` answers `exam_mode`, also after the exam ended, and never calls the provider; timings are refused |
+| A live voice | Never: `student.session_voice` answers `exam_mode`, also after the exam ended, and never calls the provider; timings are refused. The room shows no conversation switch |
+| A natural reading voice | Never: `student.read_aloud` answers `exam_mode` and never calls the provider; the room gives an exam no natural source |
 | Help | None: every help action is refused (`help_not_in_this_mode`) |
 | Written support | Never |
 | A new attempt, another set | Never |
@@ -31,6 +32,15 @@ official exam.
 The device reads them word for word with its own English voice
 (`lib/english-unit/client/speech.ts`). When it cannot, the screen shows the
 wording and reports it (`student.prompt_fallback`), which the teacher sees.
+
+Connecting Aria's live voice (GPT-Live) and the natural reading voice to
+learning and practice changed nothing here: an exam's room asks for
+neither, and the server refuses both before any provider is called
+(`voice-live.test.ts`). Whether an exam's fixed lines may be read by a
+natural voice instead of the device's (clips rendered in advance, the same
+for every student, still with no generative model in the room) is the
+owner's decision; nothing of it is built (`AUDIO-VISUAL-CONTRACTS.md`,
+section 8).
 
 ## What her screens hold
 

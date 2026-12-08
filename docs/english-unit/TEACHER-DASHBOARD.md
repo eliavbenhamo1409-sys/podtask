@@ -259,7 +259,7 @@ The limits (`TEACHER_LIST_LIMITS`, product decisions):
 
 ## What the student is told
 
-The privacy notice (version 2026.12.2, items "listen" and "teacher") tells
+The privacy notice (version 2026.12.3, items "listen" and "teacher") tells
 her that her class's teacher can listen to her recordings, that every
 listen is logged, and that the teacher sees when she practised, her scores
 and feedback, what she said (when there is a transcript), the help she

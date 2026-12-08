@@ -129,7 +129,7 @@ topics are marked in the list below. Their evaluator guidance says that an
 answer in general terms is a full answer (`SENSITIVE_TOPIC_GUIDANCE`). The
 live voice's instructions tell Aria that the student may choose another set
 on the screen (`voice/instructions.ts`). The live voice runs only in
-learning and practice, and no provider is connected
+learning and practice, and only where its provider's key is set
 (`AUDIO-VISUAL-CONTRACTS.md`, section 6).
 
 The full list, in file order. The number is the set's place in

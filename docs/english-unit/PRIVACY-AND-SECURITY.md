@@ -3,8 +3,8 @@
 | | |
 | --- | --- |
 | Status | Built and tested in code. **Not deployed and not applied**: no student's data has been collected anywhere. **No legal review has been done.** The required review of the Ministry of Education's guidelines, privacy law, the AI providers' terms and the approvals a school needs has not been carried out. The consent rules are a product decision that waits for that review (`consent.ts`). |
-| Verified against | The code at commit 57f71f1, and the notice the student reads, version 2026.12.2 (`lib/i18n/messages/english-unit/legal.{he,en}.json`), read on 2026-12-08. The tests named in each section pass at 57f71f1. |
-| Code described | `supabase/functions/_shared/english-unit/`: `consent.ts`, `usecases/student-account.ts`, `usecases/teacher.ts`, `usecases/teacher-classes.ts`, `usecases/student-project.ts`, `usecases/student-voice.ts`, `usecases/student-sessions.ts`, `api/` (roles, scopes, audit), `http/handle.ts`, `voice/instructions.ts`, `project/facts.ts`, `review/decide.ts`; the migration `supabase/migrations/20261207000001_english_unit.sql`; `components/english-unit/legal/`. |
+| Verified against | The code at commit 1442ff1, and the notice the student reads, version 2026.12.3 (`lib/i18n/messages/english-unit/legal.{he,en}.json`), read on 2026-12-08. The tests named in each section pass at 1442ff1. |
+| Code described | `supabase/functions/_shared/english-unit/`: `consent.ts`, `usecases/student-account.ts`, `usecases/teacher.ts`, `usecases/teacher-classes.ts`, `usecases/student-project.ts`, `usecases/student-voice.ts`, `usecases/student-sessions.ts`, `api/` (roles, scopes, audit), `http/handle.ts`, `voice/` (`instructions.ts`, `notes.ts`, `live-provider.ts`, `reading-provider.ts`), `project/facts.ts`, `review/decide.ts`; `supabase/functions/eu/index.ts`; the migration `supabase/migrations/20261207000001_english_unit.sql`; `components/english-unit/legal/`; the room's live voice (`lib/english-unit/client/live-voice.ts`, `room-voice.ts`; `components/english-unit/room/use-live-voice.ts`). |
 | Open items | Section 13 |
 
 The students are 15 to 18 years old (grades 10 to 12). Privacy and security
@@ -29,11 +29,12 @@ everything below:
 | Consents: the notice she read, the AI decisions, a guardian's name and relation, the school's reference | `eu_consents` (append-only) | She sees the state; her teacher sees the state | Delete everything; account deletion |
 | Recordings of her answers (WAV, 16 kHz, mono), at most two per answer | Private bucket `eu-recordings` | Her teacher, through a link valid for 5 minutes, logged before it is handed over | Delete recordings; delete everything; account deletion |
 | Signal measures of each recording (length, levels, clipping) | `eu_responses` | Her teacher | Cleared with the recordings |
-| Transcripts, AI assessments, written feedback | `eu_evaluations`, `eu_feedback` (append-only) | She and her teacher | Delete everything. **None exist yet**: no provider is connected (section 7). |
+| Transcripts, AI assessments, written feedback | `eu_evaluations`, `eu_feedback` (append-only) | She and her teacher | Delete everything. **None exist yet**: no provider is connected (section 6). |
 | Her teacher's decisions and the school's own assessments | `eu_reviews` (append-only), `eu_school_assessments` | She and her teacher | Delete everything (section 13, item 4) |
 | What Aria remembers: practised skills and how they went | `eu_learning_profiles`, `eu_skill_evidence` (append-only) | She and her teacher | Delete everything |
 | Her project: the details she wrote, her document, the facts read from it, her corrections | `eu_projects`, private bucket `eu-documents` (PDF, DOCX or TXT, up to 12 MiB) | She, and the AI models when she has AI consent. **Her teacher sees nothing of it.** | Delete the project; delete everything |
-| Live voice timings (connect, first audio, response start, reconnects) | `eu_voice_metrics` (append-only, at most 500 per session) | Nobody on a screen | Delete everything. **None exist yet**: no voice provider. |
+| A live conversation with Aria | **Not kept.** No audio and no words of it are stored, by the unit or, as far as a request can ask it, by the provider (`store: false`). The audit log records that a connection was granted (`voice.grant`, with the engine), never the grant | | |
+| Live voice timings (connect, first audio, response start, reconnects) | `eu_voice_metrics` (append-only, at most 500 per session) | Nobody on a screen | Delete everything. **None exist yet**: the voice has not run anywhere. |
 | What was done, by whom, when | `eu_audit_log` (append-only) | Nobody on a screen | Stays (section 10) |
 
 What the unit never collects: video or a camera image (the recorder asks
@@ -47,17 +48,28 @@ There are two separate consents (`consent.ts`).
 ### 2.1 The notice
 
 Before her first recording the student reads a notice and confirms it
-(`student.notice_ack`). It is her own act. Version 2026.12.2 says: what is
+(`student.notice_ack`). It is her own act. Version 2026.12.3 says: what is
 recorded (her voice; no camera and no video); who can listen; what her
 teacher sees; how AI is used and that it needs a parent or the school;
-what Aria remembers and why; what happens to her project; what the unit
-never does; how long things are kept and what each deletion removes; and
-that this is a practice environment and not the official Bagrut exam.
+the live conversation with Aria and the natural reading voice, and that
+both come from OpenAI's service; what Aria remembers and why; what happens
+to her project; what the unit never does; how long things are kept and
+what each deletion removes; and that this is a practice environment and not
+the official Bagrut exam.
 
 The notice is versioned (`CONSENT_NOTICE_VERSION`). A changed notice has to
 be read again before the next recording. 2026.12.2 added what a teacher
-sees, what Aria remembers, the project, and what each deletion leaves, so
-everyone who read an earlier version reads it once more. The settings
+sees, what Aria remembers, the project, and what each deletion leaves.
+2026.12.3 added the item "A live conversation with Aria": in learning and
+practice, with approval for AI, Aria talks live and the questions are read
+in a natural voice, both through OpenAI's service; her voice goes to it
+during the conversation; for the reading only the question's text is sent;
+the conversation is not kept, only technical timings; in practice Aria does
+not hear the answer she records, in learning she does; she can turn the
+conversation off; a simulation has none. The guardian page says the same.
+So everyone who read an earlier version reads it once more, and until she
+does, the live voice and the natural reading are not offered
+(`notice_not_read`). The settings
 screen says which version she read, and she can open it there at any time.
 
 ### 2.2 AI processing
@@ -206,36 +218,79 @@ was erased, never what it contained.
 
 ## 6. Model training and AI providers
 
-No AI provider is connected in any build (`supabase/functions/eu/index.ts`:
-`speech`, `assessor`, `feedback`, `voice`, `projectAnalysis` and
-`videoAnalysis` are all null). So today nothing of a student's leaves the
-unit's own database and storage.
+Only Aria's voice can be connected. When the `eu` function's own secret
+`EU_OPENAI_API_KEY` is set, the live voice (OpenAI's GPT-Live, with a
+reasoning model behind it) and the natural reading of fixed lines (an
+OpenAI speech synthesis) are wired (`supabase/functions/eu/index.ts`);
+`speech`, `assessor`, `feedback`, `projectAnalysis` and `videoAnalysis`
+stay null in every build, and the main product's OpenAI secrets are never
+read. The function is not deployed and the secret is not set, so today
+nothing of a student's leaves the unit's own database and storage. In the
+local development world a developer's own key does the same
+(`EU_DEV_OPENAI_API_KEY`, never in a production build).
 
 The notice and the guardian page promise that recordings are not used to
 train models. No code can keep that promise: it depends on the terms of the
-provider that receives them. Before any provider is connected, its terms
-must be checked for training, retention and location of data, and agreed in
-writing as the law requires (section 13, item 2).
+provider that receives them. Before the secret is set in production,
+OpenAI's terms must be checked for training, retention and location of
+data, and agreed in writing as the law requires (section 13, item 2).
 
-What would be sent, once a provider is connected, and only with AI consent:
+What is sent when the secret is set: only in learning and practice, never
+in an exam or a simulation, only for a student with AI consent on record
+who read the current notice (`student-voice.ts`):
+
+- to the live voice: the session's prompts, built on the server
+  (`voice/instructions.ts`): the session's sets, her goal and, for Part B,
+  what is known about her project, never her name, school, id, scores,
+  skill levels, or anything from another session or another student; her
+  microphone's sound during the conversation; the room's notes, which say
+  what the screen did and shows (`voice/notes.ts`); and a safety
+  identifier, a one-way hash of her id that tells the provider nothing
+  about who she is. The request asks the provider not to store the session
+  (`store: false`). Her microphone is muted to Aria while the screen reads
+  aloud or a clip plays, and while she records an answer in practice; in
+  learning Aria hears her recorded answer, as the notice says. She can stop
+  Aria hearing her, or turn the conversation off, at any time;
+- to the natural reading: the text of one fixed line of the step on her
+  screen, taken from the server's own copy, and nothing about her or the
+  session.
+
+What would be sent, once other providers are connected, and only with AI
+consent:
 
 - to transcription and assessment: the recording and the set it answers;
-- to the live voice (learning and practice only, never a simulation): the
-  session's sets, her goal and, for Part B, what is known about her project.
-  Never her name, school, id, scores, skill levels, or anything from another
-  session or another student (`voice/instructions.ts`);
 - to project reading: her project document.
 
 Clip analysis sends no student data.
 
+Nothing of the conversation is stored (section 1). The key stays on the
+server: the browser sends its WebRTC offer, the server opens the session
+and returns only the provider's answer. An adapter's error carries a short
+code and the provider's status, never the provider's reply or the key, and
+the adapters log nothing (the development world prints a provider's refusal
+to the developer's terminal, with anything that looks like a key removed).
+The switch that turns the conversation off is kept only
+for the browser tab (`sessionStorage`, the value "off"), so a shared school
+computer forgets it with the tab.
+
+Tests: `voice-live.test.ts` (what the request carries and never carries, a
+failure's code, the gate on Live, the reading's line and gate),
+`voice.test.ts` (the contract), `live-voice-core.test.ts` (the room's notes
+carry nothing a student could smuggle in; the hushes).
+
 ## 7. What reaches the browser in learning
 
-The live voice works like this: the server opens a provider session with
-Aria's instructions and gives the student's browser a short-lived secret for
-it. With that secret the session's configuration, the instructions
-included, can be read and changed from her browser. So the instructions
-enforce nothing (the actions and `modes.ts` do), and they hold only what
-she may see in that mode:
+The live voice works like this: the student's browser sends its WebRTC
+offer, and the server opens a provider session with Aria's instructions
+and returns only the provider's answer. On GPT-Live no secret reaches the
+browser, and its data channel may add a note but never read or change the
+session's configuration (`LIVE_CLIENT_EVENTS`, `LIVE_SERVER_EVENTS` in
+`voice/live-provider.ts`). The contract also allows a Realtime engine,
+which would hand the browser a short-lived secret with which the
+configuration can be read and changed; none is wired. Either way the
+instructions are written as if she could read them: they enforce nothing
+(the actions and `modes.ts` do), she can ask Aria about them, and they hold
+only what she may see in that mode:
 
 - in practice: the sets as she sees them, and only the support she asked
   for on this answer;
@@ -250,8 +305,8 @@ student could meet that set again in a simulation knowing it. The options:
 leave out of a student's simulations the sets she learned with (this needs
 enough approved content), or accept it, since learning teaches the same
 ideas aloud anyway. The answer key's notes and evaluator guidance never
-reach Aria, and the confidential bank never reaches learning. Today no voice
-provider is connected, so none of this reaches any browser.
+reach Aria, and the confidential bank never reaches learning. Today the
+voice runs nowhere, so none of this reaches any browser or provider.
 
 ## 8. Human review and appeal
 
@@ -338,9 +393,10 @@ connected.
    must not be used with real students.
 2. **Providers.** Before connecting any AI service: its terms on training,
    retention and data location, and a written agreement. The notice's
-   promise that recordings are not used to train models depends on it. The
-   notice must also name the live voice provider once one is connected,
-   which is a new notice version.
+   promise that recordings are not used to train models depends on it.
+   For the voice this is OpenAI, which the notice names since 2026.12.3:
+   its terms and an agreement are needed before `EU_OPENAI_API_KEY` is set
+   in production.
 3. **Retention.** There is no retention period. Whether a school or the law
    requires one, and how long, is undecided.
 4. **"Delete everything"** removes her teacher's decisions, the school's
