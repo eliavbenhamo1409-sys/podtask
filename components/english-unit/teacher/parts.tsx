@@ -9,18 +9,23 @@ import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 
 import { useFormatter, useTranslations } from "next-intl";
 import type { EuClientError } from "@/lib/english-unit/client/errors";
 import type { Grade, UnitLevel } from "@/lib/english-unit/types";
-import { Button, Dialog, Notice, SrOnly, type ButtonTone } from "@/components/english-unit/ui/ui";
+import { Button, Dialog, Notice, SrOnly, focusInView, type ButtonTone } from "@/components/english-unit/ui/ui";
 import styles from "./teacher.module.css";
 
-/** Every view of the teacher's area: a change of hers can make any of them out of date. */
-export const TEACHER_VIEWS = (action: string): boolean => action.startsWith("teacher.");
+/**
+ * Every view of the teacher's area: a change of hers can make any of them out
+ * of date. Not one answer's page (`teacher.response_view`): reading it hands
+ * over her student's recording and is written to the access log, so it is
+ * read only when that page asks (`review.tsx`), never as a side effect.
+ */
+export const TEACHER_VIEWS = (action: string): boolean => action.startsWith("teacher.") && action !== "teacher.response_view";
 
 /**
- * Refusals that mean the screen no longer shows the class as it is (another
- * tab, another person). They are said in words, as information, and the
- * page reads the class again.
+ * Refusals that mean the screen no longer shows the class or the answer as
+ * it is (another tab, another person, a new assessment). They are said in
+ * words, as information, and the page reads it again.
  */
-export const STALE_REFUSALS: ReadonlySet<string> = new Set(["class_archived", "class_changed", "class_not_found", "student_not_found", "student_changed"]);
+export const STALE_REFUSALS: ReadonlySet<string> = new Set(["class_archived", "class_changed", "class_not_found", "student_not_found", "student_changed", "evaluation_changed", "evaluation_running", "attempt_superseded"]);
 
 /** Of those, the ones after which the dialog has nothing left to act on: it closes, and the page says why. */
 export const GONE_REFUSALS: ReadonlySet<string> = new Set(["class_archived", "class_not_found", "student_not_found"]);
@@ -127,7 +132,7 @@ export function JoinCodePanel({ code, onDone }: { code: string; onDone(): void }
   const codeRef = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
     // After the frame: a dialog that made the code gives focus back to its opener as it closes, first.
-    const frame = requestAnimationFrame(() => titleRef.current?.focus());
+    const frame = requestAnimationFrame(() => focusInView(titleRef.current));
     return () => cancelAnimationFrame(frame);
   }, []);
 

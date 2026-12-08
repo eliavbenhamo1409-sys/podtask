@@ -5,10 +5,10 @@
  */
 export const dynamic = "force-dynamic";
 
-export async function POST(): Promise<Response> {
+export async function POST(request: Request): Promise<Response> {
   if (process.env.NODE_ENV === "development") {
     const dev = await import("@/lib/english-unit/server/dev-world");
-    return dev.handleReset();
+    return dev.handleReset(new URL(request.url).searchParams.get("seed"));
   }
   return new Response(null, { status: 404 });
 }

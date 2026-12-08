@@ -22,7 +22,7 @@ import type { TeacherClassView, TeacherStudentRow, UiLocale } from "@/lib/englis
 import { BackIcon } from "@/components/podtask/icons";
 import { TabLabel } from "@/components/english-unit/shell/shell-parts";
 import { ProblemState, StateScreen } from "@/components/english-unit/shell/states";
-import { Button, ButtonLink, Card, Eyebrow, Notice, Pill, flipInRtl } from "@/components/english-unit/ui/ui";
+import { Button, ButtonLink, Card, Eyebrow, Notice, Pill, flipInRtl, focusInView } from "@/components/english-unit/ui/ui";
 import { AccommodationsDialog, ConsentPanel, RemoveDialog, SettingsPanel, WithdrawDialog, type Tell } from "./class-actions";
 import { JoinCodePanel, useClassWords, useDay, useHandedJoinCode, useRefusalText } from "./parts";
 import { TeacherClassSkeleton } from "./skeletons";
@@ -90,7 +90,7 @@ function TeacherClass({ view, refresh }: { view: TeacherClassView; refresh(): Pr
     }));
   }, []);
   useEffect(() => {
-    if (said?.focus) saidRef.current?.focus();
+    if (said?.focus) focusInView(saidRef.current);
   }, [said]);
 
   const show = (kind: StudentDialog["kind"], student: TeacherStudentRow) =>
@@ -153,7 +153,7 @@ function TeacherClass({ view, refresh }: { view: TeacherClassView; refresh(): Pr
           code={code}
           onDone={() => {
             setCode(null);
-            titleRef.current?.focus();
+            focusInView(titleRef.current);
           }}
         />
       ) : null}
@@ -217,6 +217,11 @@ function Overview({ view }: { view: TeacherClassView }) {
           <dd className={styles.statValue}>{view.awaiting_review}</dd>
         </div>
       </dl>
+      {view.awaiting_review > 0 ? (
+        <Link href={euRoutes.teacherReviews()} className={styles.waitingLink}>
+          <TabLabel>{t("toQueue")}</TabLabel>
+        </Link>
+      ) : null}
     </section>
   );
 }

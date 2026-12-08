@@ -41,6 +41,55 @@ export function TeacherHomeSkeleton() {
   );
 }
 
+export function TeacherReviewsSkeleton() {
+  return (
+    <div className={styles.page} aria-busy>
+      <Head />
+      <Card className={styles.panel}>
+        <Skeleton width={180} height={22} />
+        {[0, 1, 2, 3].map((i) => (
+          <Skeleton key={i} height={52} />
+        ))}
+      </Card>
+    </div>
+  );
+}
+
+export function TeacherReviewSkeleton() {
+  return (
+    <div className={styles.page} aria-busy>
+      <Head back />
+      <div className={styles.twoCol}>
+        <Skeleton height={150} radius={20} />
+        <Skeleton height={150} radius={20} />
+      </div>
+      <div className={styles.reviewLayout}>
+        <div className={styles.reviewMain}>
+          <Card className={styles.panel}>
+            <Skeleton width={140} height={22} />
+            <Skeleton height={54} radius={27} />
+          </Card>
+          <Card className={styles.panel}>
+            <Skeleton width={120} height={22} />
+            {[0, 1, 2].map((i) => (
+              <Skeleton key={i} height={20} />
+            ))}
+          </Card>
+        </div>
+        <div className={styles.reviewSide}>
+          <Card className={styles.panel}>
+            <Skeleton width={150} height={22} />
+            {[0, 1, 2].map((i) => (
+              <Skeleton key={i} height={48} radius={12} />
+            ))}
+            <Skeleton width={170} height={52} radius={12} />
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function TeacherClassSkeleton() {
   return (
     <div className={styles.page} aria-busy>

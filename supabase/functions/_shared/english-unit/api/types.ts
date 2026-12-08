@@ -399,7 +399,8 @@ export interface ResponseResultView {
   transcript: TranscriptSegment[] | null;
   /** Whose score is in force. */
   source: "evaluation" | "teacher" | null;
-  teacher: { decision: EuReviewRow["decision"]; reason: string | null; at: IsoTime } | null;
+  /** A teacher's last word on the evaluation in force. Her reason is written for the record and is not sent to the student. */
+  teacher: { decision: EuReviewRow["decision"]; at: IsoTime } | null;
   assistance: ResponseResult["assistance"];
   review_requested: boolean;
   can_request_review: boolean;
@@ -618,7 +619,8 @@ export interface TeacherResponseView {
   /** Short-lived signed URLs. Asking for this view is recorded in the audit log. */
   recordings: Array<{ index: number; url: string; duration_ms: number }>;
   evaluation: EuEvaluationRow | null;
-  rubric: { id: string; level: UnitLevel; criteria: RubricCriterionView[] };
+  /** `zero_conditions`: the official conditions a teacher may confirm (an answer that meets one scores zero). */
+  rubric: { id: string; level: UnitLevel; criteria: RubricCriterionView[]; zero_conditions: ZeroConditionKey[] };
   in_force: ResponseResult | null;
   reviews: Array<EuReviewRow & { reviewer_name: string | null }>;
   /** The AI assessment can be run (again) for this response. */

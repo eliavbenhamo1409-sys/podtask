@@ -202,7 +202,7 @@ export async function buildResultsView(store: EuStore, session: EuSessionRow): P
           ? evaluation.transcript.map((segment) => ({ id: segment.id, from: segment.from, to: segment.to, text: segment.text }))
           : null,
       source: item.source,
-      teacher: review ? { decision: review.decision, reason: review.reason, at: review.created_at } : null,
+      teacher: review ? { decision: review.decision, at: review.created_at } : null,
       assistance: item.assistance,
       review_requested: row.review_requested !== null,
       can_request_review: row.current_evaluation_id !== null && row.review_requested === null,

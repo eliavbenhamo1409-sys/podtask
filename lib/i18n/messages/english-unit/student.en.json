@@ -236,6 +236,7 @@
         "significant": "You had quite a lot of help on this answer, and your progress takes that into account."
       },
       "teacherDecided": "Your teacher set the score for this answer.",
+      "teacherApproved": "Your teacher checked this answer and confirmed the score.",
       "transcript": "Transcript of the answer",
       "transcriptNote": "The transcript is automatic and may contain mistakes.",
       "feedback": {

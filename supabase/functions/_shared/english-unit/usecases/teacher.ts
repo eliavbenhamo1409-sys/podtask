@@ -115,6 +115,7 @@ function rubricView(rubricId: string): TeacherResponseView["rubric"] {
       weight: rubric.criteria[key].weightPercent,
       bands: BAND_KEYS.map((band) => ({ band, min: rubric.bands[band].min, max: rubric.bands[band].max, descriptor: [...rubric.criteria[key].descriptors[band].points] })),
     })),
+    zero_conditions: [...rubric.deductions.zeroConditions],
   };
 }
 

@@ -238,6 +238,7 @@ test("after an evaluation: feedback is written once, from findings that never sa
   await go(w, PEOPLE.tamar, "teacher.review_decide", { response_id: responseId, evaluation_id: view.evaluation.id, decision: "adjusted", criteria: { topic_development: 70, delivery: 80, vocabulary: 70, language: 60 }, reason: "The ideas were developed less than the draft says." });
   const after = await go(w, PEOPLE.noa, "student.results_view", { session_id: sessionId });
   assert.deepEqual([after.responses[0].feedback, after.responses[0].source, after.responses[0].teacher?.decision], [null, "teacher", "adjusted"]);
+  assert.equal(JSON.stringify(after).includes("developed less than the draft"), false, "her teacher's reason is written for the record, not sent to her");
 });
 
 test("without her AI consent the writer is never asked; once consent is recorded, it is", async () => {

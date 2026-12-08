@@ -11,11 +11,12 @@ import "server-only";
  * people below. `EU_DEV_SENTINEL` exists to prove that: after `next build`
  * the string must not appear anywhere in the output.
  */
-import { dispatch, errorBody } from "@/supabase/functions/_shared/english-unit/api/registry.ts";
+import { call, dispatch, errorBody } from "@/supabase/functions/_shared/english-unit/api/registry.ts";
 import { EU_HOOKS, EU_REGISTRY } from "@/supabase/functions/_shared/english-unit/api/actions.ts";
+import type { EuActionName, EuInput, EuOutput, SessionView } from "@/supabase/functions/_shared/english-unit/index.ts";
 import { CONSENT_NOTICE_VERSION } from "@/supabase/functions/_shared/english-unit/consent.ts";
 import { installBuiltinContent } from "@/supabase/functions/_shared/english-unit/content/install.ts";
-import { draft, scriptedAssessor, scriptedSpeech, type AssessorScript } from "@/supabase/functions/_shared/english-unit/evaluation/mock-provider.ts";
+import { draft, scriptedAssessor, scriptedSpeech, synthRecording, type AssessorScript } from "@/supabase/functions/_shared/english-unit/evaluation/mock-provider.ts";
 import { makeWorld, PEOPLE, type TestWorld } from "@/supabase/functions/_shared/english-unit/testing/world.ts";
 import { devGateOpen } from "./backend";
 
@@ -81,7 +82,61 @@ const DEV_SCRIPT: AssessorScript = {
   delivery: draft(74, "", { rationale: DEV_RATIONALE, audio_moments: [{ at: 6, note: "steady pace" }] }),
 };
 
-async function build(): Promise<DevWorld> {
+/* ------------------------------ answers to review (opt-in) ------------------------------ */
+
+function go<N extends EuActionName>(world: TestWorld, user: string, name: N, input: EuInput<N>): Promise<EuOutput<N>> {
+  return call(EU_REGISTRY, world.as(user), name, input);
+}
+
+/** Records one synthetic file and submits the answer in front of her, as the browser does. */
+async function answerStep(world: TestWorld, user: string, view: SessionView, seconds: number): Promise<string> {
+  if (view.step.kind !== "answer") throw new Error(`dev seed: expected an answer step, got ${view.step.kind}`);
+  const responseId = view.step.response_id;
+  const started = await go(world, user, "student.recording_start", { response_id: responseId });
+  const bytes = synthRecording({ seconds, speech: [[1, seconds - 1]] });
+  if (!world.services.recordings.fulfil(started.upload.url.split("/").pop() ?? "", bytes)) throw new Error("dev seed: the recording was not stored");
+  await go(world, user, "student.recording_commit", {
+    response_id: responseId,
+    path: started.upload.path,
+    bytes: bytes.byteLength,
+    duration_ms: seconds * 1000,
+    signal: { peak_dbfs: -10, rms_dbfs: -22, clipping_ratio: 0 },
+  });
+  await go(world, user, "student.answer_submit", { response_id: responseId, reason: "done" });
+  return responseId;
+}
+
+/** A practice answer to one part, submitted. */
+async function practiceAnswer(world: TestWorld, user: string, part: "A" | "B", seconds: number): Promise<string> {
+  const { session_id } = await go(world, user, "student.session_start", { kind: "part", mode: "practice", part });
+  let view = await go(world, user, "student.session_begin", { session_id });
+  // Part A starts with the choice of a topic.
+  if (view.step.kind === "choose") view = await go(world, user, "student.set_choose", { session_id, set_id: view.step.options[0].set_id });
+  return answerStep(world, user, view, seconds);
+}
+
+/**
+ * `POST /api/eu-dev/reset?seed=review`: answers waiting for Tamar, made
+ * through the students' own actions (the pane cannot record). Noa, with no
+ * AI consent: an answer no automatic assessment may score. Lior, with the
+ * school's consent: a scored answer she asked a person to look at, and an
+ * answer whose results page she never opened.
+ */
+async function seedReview(world: TestWorld): Promise<void> {
+  const noa = await practiceAnswer(world, PEOPLE.noa, "A", 75);
+  await go(world, PEOPLE.noa, "student.evaluate", { response_id: noa });
+
+  const scored = await practiceAnswer(world, PEOPLE.lior, "B", 80);
+  await go(world, PEOPLE.lior, "student.evaluate", { response_id: scored });
+  await go(world, PEOPLE.lior, "student.review_request", { response_id: scored, reason: "I think my examples were good, can my teacher listen?" });
+
+  const unopened = await practiceAnswer(world, PEOPLE.lior, "A", 65);
+  // Submitted ten minutes ago: long enough for the queue to know its assessment is not on its way.
+  const earlier = new Date(Date.now() - 10 * 60_000).toISOString();
+  await world.store.update("eu_responses", unopened, { submitted_at: earlier }, { status: "submitted" });
+}
+
+async function build(seed: "review" | null = null): Promise<DevWorld> {
   const world = await makeWorld({
     store: { realClock: true },
     hooks: EU_HOOKS,
@@ -110,6 +165,7 @@ async function build(): Promise<DevWorld> {
     evidence: { reference: "local development" },
     created_at: world.store.now(),
   });
+  if (seed === "review") await seedReview(world);
   return { world };
 }
 
@@ -191,8 +247,16 @@ export function handlePersonas(request: Request): Response {
   return json(200, { personas: DEV_PERSONAS.map(({ key, label }) => ({ key, label })), current });
 }
 
-export function handleReset(): Response {
+/** A new, empty world; with `seed=review`, one with answers waiting for the teacher. */
+export async function handleReset(seed: string | null): Promise<Response> {
   if (!devGateOpen()) return CLOSED();
-  slot.__euDevWorld = undefined;
+  slot.__euDevWorld = seed === "review" ? build("review") : undefined;
+  try {
+    await slot.__euDevWorld;
+  } catch (error) {
+    slot.__euDevWorld = undefined;
+    console.error("[eu-dev] the seed failed", error);
+    return json(500, { error: "seed_failed" });
+  }
   return json(200, { ok: true });
 }

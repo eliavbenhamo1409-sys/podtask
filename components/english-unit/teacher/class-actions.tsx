@@ -15,7 +15,7 @@ import { useTranslations } from "next-intl";
 import type { EuClientError } from "@/lib/english-unit/client/errors";
 import { useEuAction } from "@/lib/english-unit/client/provider";
 import type { TeacherClassView, TeacherStudentRow } from "@/lib/english-unit/types";
-import { Button, Card, Dialog, Field, TextInput } from "@/components/english-unit/ui/ui";
+import { Button, Card, Dialog, Field, TextInput, focusInView } from "@/components/english-unit/ui/ui";
 import { CheckField, ConfirmDialog, GONE_REFUSALS, TEACHER_VIEWS, TeacherError, useClassWords, useRefusalText, useStaleFollowUp } from "./parts";
 import styles from "./teacher.module.css";
 
@@ -69,7 +69,7 @@ export function AccommodationsDialog({ open, student, onClose, onDone, onGone, r
       const number = Number(value);
       if (!/^\d{1,3}$/.test(value) || number < 1 || number > 100) {
         setProblem(t("extraBad"));
-        document.getElementById(percentId)?.focus();
+        focusInView(document.getElementById(percentId));
         return;
       }
       percent = number;
@@ -326,15 +326,15 @@ function ConsentDialog({
     if (!attested) found.attest = t("attestMissing");
     setProblems(found);
     if (found.students) {
-      studentsRef.current?.querySelector<HTMLInputElement>("input")?.focus();
+      focusInView(studentsRef.current?.querySelector<HTMLInputElement>("input"));
       return;
     }
     if (found.reference) {
-      document.getElementById(referenceId)?.focus();
+      focusInView(document.getElementById(referenceId));
       return;
     }
     if (found.attest) {
-      attestRef.current?.querySelector<HTMLInputElement>("input")?.focus();
+      focusInView(attestRef.current?.querySelector<HTMLInputElement>("input"));
       return;
     }
     const out = await record.run({
@@ -501,7 +501,7 @@ export function SettingsPanel({ view, tell, refresh, onCode }: { view: TeacherCl
     const next = name.trim();
     if (!next) {
       setNameProblem(create("nameMissing"));
-      document.getElementById(nameId)?.focus();
+      focusInView(document.getElementById(nameId));
       return;
     }
     setNameProblem(null);

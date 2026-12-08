@@ -23,6 +23,18 @@ export function cx(...parts: Array<string | false | null | undefined>): string {
 /** For an arrow icon that means "forward" or "back": mirrored in a right-to-left page. */
 export const flipInRtl: string = styles.flip;
 
+/**
+ * Moves focus to an element and brings it into view below the sticky bar.
+ * A plain focus() leaves an element that is partly on screen where it is,
+ * even under the bar (WCAG 2.4.11); scrollIntoView keeps the shell's scroll
+ * margin, which leaves room for a field's label too.
+ */
+export function focusInView(element: HTMLElement | null | undefined): void {
+  if (!element) return;
+  element.focus({ preventScroll: true });
+  element.scrollIntoView({ block: "nearest" });
+}
+
 /* ------------------------------ buttons ------------------------------ */
 
 export type ButtonTone = "primary" | "secondary" | "quiet" | "onNavy" | "ghostOnNavy" | "text";
@@ -154,7 +166,12 @@ export function Skeleton({ width, height = 16, radius, onNavy, className, style 
 
 /* ------------------------------ forms ------------------------------ */
 
-export function Field({ label, hint, error, children, htmlFor }: { label: ReactNode; hint?: ReactNode; error?: ReactNode; children: ReactNode; htmlFor: string }) {
+/**
+ * A labelled field, its hint and its error (`${htmlFor}-hint`, `${htmlFor}-error`, for the control's
+ * `aria-describedby`). The error announces itself; a form that checks many fields at once and moves
+ * focus to the first wrong one passes `alert={false}`, so that several errors are not read together.
+ */
+export function Field({ label, hint, error, children, htmlFor, alert = true }: { label: ReactNode; hint?: ReactNode; error?: ReactNode; children: ReactNode; htmlFor: string; alert?: boolean }) {
   return (
     <div className={styles.field}>
       <label className={styles.fieldLabel} htmlFor={htmlFor}>
@@ -167,7 +184,7 @@ export function Field({ label, hint, error, children, htmlFor }: { label: ReactN
         </p>
       ) : null}
       {error ? (
-        <p className={styles.fieldError} id={`${htmlFor}-error`} role="alert">
+        <p className={styles.fieldError} id={`${htmlFor}-error`} role={alert ? "alert" : undefined}>
           {error}
         </p>
       ) : null}

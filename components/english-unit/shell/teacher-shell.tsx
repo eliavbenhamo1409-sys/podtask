@@ -21,7 +21,10 @@ import styles from "./shell.module.css";
 type WhoAmI = Promise<EuPrefetched<"account.whoami">>;
 
 /** The tabs of the area, in the order of spec §20. A tab is listed only when its page exists. */
-const TABS: ReadonlyArray<{ key: "classes" | "activity" | "reviews"; href: string; also?: string }> = [{ key: "classes", href: euRoutes.teacher(), also: `${euRoutes.teacher()}/classes` }];
+const TABS: ReadonlyArray<{ key: "classes" | "activity" | "reviews"; href: string; also?: string }> = [
+  { key: "classes", href: euRoutes.teacher(), also: `${euRoutes.teacher()}/classes` },
+  { key: "reviews", href: euRoutes.teacherReviews(), also: euRoutes.teacherReviews() },
+];
 
 function TeacherNav() {
   const t = useTranslations("euTeacher.nav");

@@ -18,7 +18,7 @@ import type { TeacherHomeView, UnitLevel } from "@/lib/english-unit/types";
 import { ArrowIcon } from "@/components/podtask/icons";
 import { TabLabel } from "@/components/english-unit/shell/shell-parts";
 import { ProblemState } from "@/components/english-unit/shell/states";
-import { Button, Card, Choices, Eyebrow, Field, Notice, Pill, TextInput, flipInRtl } from "@/components/english-unit/ui/ui";
+import { Button, Card, Choices, Eyebrow, Field, Notice, Pill, TextInput, flipInRtl, focusInView } from "@/components/english-unit/ui/ui";
 import { handJoinCode, TEACHER_VIEWS, TeacherError, useClassWords, useRefusalText } from "./parts";
 import { TeacherHomeSkeleton } from "./skeletons";
 import styles from "./teacher.module.css";
@@ -56,7 +56,11 @@ function TeacherHome({ view, onStale }: { view: TeacherHomeView; onStale(): Prom
           <h2 className={styles.groupTitle} id="eu-classes-title">
             {t("activeTitle")}
           </h2>
-          {view.awaiting_review > 0 ? <p className={styles.waiting}>{t("waiting", { count: view.awaiting_review })}</p> : null}
+          {view.awaiting_review > 0 ? (
+            <Link href={euRoutes.teacherReviews()} className={styles.waitingLink}>
+              <TabLabel>{t("waiting", { count: view.awaiting_review })}</TabLabel>
+            </Link>
+          ) : null}
           {active.length > 0 ? <ClassList classes={active} /> : <p className={styles.muted}>{school ? t("empty") : t("emptyNoSchool")}</p>}
           {archived.length > 0 ? (
             <details className={styles.archived}>
@@ -135,11 +139,11 @@ function CreateClass({ onStale }: { onStale(): Promise<void> }) {
     if (level === null) found.level = t("levelMissing");
     setProblems(found);
     if (found.name) {
-      document.getElementById(nameId)?.focus();
+      focusInView(document.getElementById(nameId));
       return;
     }
     if (found.level || level === null) {
-      levelsRef.current?.querySelector<HTMLInputElement>("input")?.focus();
+      focusInView(levelsRef.current?.querySelector<HTMLInputElement>("input"));
       return;
     }
     const out = await create.run({

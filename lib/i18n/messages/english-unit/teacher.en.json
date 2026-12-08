@@ -72,7 +72,8 @@
         "label": "The class in numbers",
         "students": "Students",
         "practised": "Practised at least once",
-        "awaiting": "Answers waiting for review"
+        "awaiting": "Answers waiting for review",
+        "toQueue": "Open the review queue"
       },
       "snapshot": {
         "title": "Snapshot by skill",
@@ -219,7 +220,408 @@
       "unknown": "Something went wrong. Try again.",
       "tooLong": "One of the fields is too long.",
       "tooShort": "One of the fields is too short.",
-      "badValue": "One of the fields has a value the server does not accept."
+      "badValue": "One of the fields has a value the server does not accept.",
+      "response_not_found": "The answer was not found. The student may no longer be in one of your classes.",
+      "session_not_found": "The session was not found. The student may no longer be in one of your classes.",
+      "evaluation_changed": "The answer's assessment changed in the meantime (a new assessment, or another teacher's decision). The page has been reloaded: check again before you decide.",
+      "evaluation_running": "A new assessment of this answer is running right now, so the previous one cannot be decided. The page has been reloaded.",
+      "attempt_superseded": "The student has since recorded a new attempt at this answer, and only the latest attempt is reviewed.",
+      "learning_is_never_scored": "An answer from learning mode is never scored.",
+      "no_recording_to_assess": "There is no recording, so the answer cannot be graded by listening.",
+      "evaluation_has_no_score": "This assessment has no score to approve or change: you can assess it yourself or return it.",
+      "evaluation_has_a_score": "This assessment already has a score: you can approve it, change it or return it.",
+      "zero_condition_both_ways": "A zero condition cannot be both confirmed and rejected.",
+      "zero_condition_unknown": "That zero condition is not part of this answer's rubric.",
+      "zero_condition_undecided": "Every zero condition the system proposed needs a decision: confirm or reject.",
+      "criteria_needed": "Each of the four criteria needs a grade.",
+      "questions_answered_needed": "Say how many of the questions were answered.",
+      "length_needed": "Enter the length of the answer in seconds.",
+      "review_incomplete": "Something is missing for the system to compute a score.",
+      "reason_too_short": "The reason is too short: at least 10 characters.",
+      "reason_too_long": "The reason is too long: at most 2,000 characters.",
+      "adjustment_needs_a_change": "A score change has to change something: a grade, a fact or a zero condition.",
+      "approved_takes_no_changes": "Approving does not include changes to grades or facts.",
+      "returned_takes_no_changes": "Returning does not include changes to grades or facts.",
+      "answer_not_submitted": "The answer has not been submitted yet."
+    },
+    "review": {
+      "queue": {
+        "eyebrow": "Teacher area",
+        "title": "Assessments and reports",
+        "lead": "The answers that need you wait here: listen to the recording, check the system's assessment and decide. Until a teacher decides, the system's assessment is a draft.",
+        "listTitle": "Waiting for review",
+        "caption": "{count, plural, =1 {One answer is waiting for review.} other {# answers are waiting for review, newest first.}}",
+        "student": "Student",
+        "class": "Class",
+        "answer": "Answer",
+        "submitted": "Submitted",
+        "why": "Why it is here",
+        "action": "Action",
+        "open": "Review",
+        "openFor": "Review the answer of {name}: {answer}",
+        "noClass": "No class",
+        "notSubmitted": "Not submitted",
+        "empty": "No answers are waiting for you. When an answer needs a teacher, or a student asks for a teacher to look, it will appear here."
+      },
+      "reason": {
+        "needs_review": "No score in force yet",
+        "student_requested": "The student asked for a teacher to look",
+        "simulation_awaiting_approval": "A finished simulation: the score awaits your approval",
+        "not_evaluated": "The assessment did not run",
+        "other": "Waiting for review"
+      },
+      "response": {
+        "A": "Part A",
+        "B": "Part B",
+        "C1": "Part C, answer 1",
+        "C2": "Part C, answer 2"
+      },
+      "kind": {
+        "part": "Practice",
+        "focus": "Focused practice",
+        "simulation": "Simulation",
+        "intro": "Introduction"
+      },
+      "mode": {
+        "learning": "Learning mode",
+        "practice": "Practice mode",
+        "exam": "Exam mode"
+      },
+      "answer": {
+        "back": "Back to the review queue",
+        "eyebrow": "Reviewing an answer",
+        "attempt": "Attempt {n}",
+        "submitted": "Submitted {date}",
+        "logged": "Opening this page is recorded in the access log, like every listen to a recording.",
+        "reload": "Reload",
+        "reloading": "Reloading the page…",
+        "notFound": {
+          "title": "Answer not found",
+          "body": "The student may no longer be in one of your classes, or the link is wrong.",
+          "action": "Back to the review queue"
+        }
+      },
+      "standing": {
+        "title": "In force now",
+        "outOf100": "out of 100",
+        "precise": "Exact value: {score} · {points} of {max} points",
+        "draft": "The system's assessment: a draft",
+        "draftBody": "No teacher has decided on it yet, so it is not final.",
+        "approved": "The system's assessment, approved by a teacher",
+        "teacher": "A teacher's score",
+        "systemWas": "The system's original score is kept: {score} out of 100.",
+        "systemHadNone": "The system had no score for this answer.",
+        "returned": "The assessment was returned: no score in force",
+        "returnedBody": "The answer is waiting for a new assessment or for yours.",
+        "none": "No score in force",
+        "noneBody": "The system did not set a score, and the answer is waiting for a teacher's decision.",
+        "pending": "The assessment has not finished yet",
+        "notRun": "The system has not assessed this answer",
+        "zero": "0, by a zero condition: {reasons}"
+      },
+      "request": {
+        "title": "The student asked for a teacher to look",
+        "when": "Sent on {date}.",
+        "words": "In her words:"
+      },
+      "set": {
+        "title": "The questions",
+        "topic": "Topic: {topic}",
+        "question": "Question {n}",
+        "clip": "The clip",
+        "creator": "Creator",
+        "range": "Segment: {start} to {end}",
+        "rangeToEnd": "Segment: {start} to the end",
+        "watch": "Watch the clip on YouTube (opens in a new tab)",
+        "key": "What the answer was expected to include",
+        "keyQuestion": "Question {n}",
+        "keyOr": "Or",
+        "keyGuidance": "Guidance for assessing"
+      },
+      "recording": {
+        "title": "The recording",
+        "file": "Recording {n} of {total}, {duration}",
+        "one": "The recording, {duration}",
+        "none": "There is no recording for this answer.",
+        "failed": "The recording did not load. Its link is valid for a short time only and may have expired. Reloading makes a new link, and is also recorded in the access log.",
+        "events": "What happened during the answer",
+        "event": {
+          "recording_started": "A recording started",
+          "upload_failed": "Uploading a recording failed",
+          "discarded": "A recording was deleted before submitting",
+          "clip_failed": "The clip did not play",
+          "skipped": "The student skipped the question",
+          "time_expired": "Time ran out",
+          "session_interrupted": "The session was interrupted",
+          "prompt_shown_in_writing": "The question was shown in writing, because the device could not play it"
+        },
+        "eventAt": "{time}: {event}",
+        "help": "Help the student received",
+        "helpNone": "The student used no help.",
+        "helpAction": {
+          "repeat_question": "Question repeated",
+          "explain_question": "Question explained",
+          "help": "Help",
+          "retry": "Another attempt"
+        }
+      },
+      "transcript": {
+        "title": "The transcript",
+        "auto": "An automatic transcript of the recording. It may contain errors: the recording is the source.",
+        "none": "There is no transcript for this answer.",
+        "at": "{from} to {to}"
+      },
+      "assessment": {
+        "title": "The system's assessment",
+        "draftPill": "Draft",
+        "draftNote": "Until a teacher decides on it, the system's assessment is a draft, not a final score.",
+        "none": "The system has not assessed the answer yet.",
+        "evaluating": "The assessment is running now. You can reload the page in a moment.",
+        "run": "Assessment no. {run}, from {date}",
+        "score": "The system's score: {score} out of 100",
+        "noScore": "The system did not set a score.",
+        "notAssessed": "The answer was not assessed.",
+        "criteria": "By criterion",
+        "criteriaCaption": "The grades the system proposed. The weights are the official rubric's and cannot be changed.",
+        "criterion": "Criterion",
+        "weight": "Weight",
+        "weightValue": "{weight}%",
+        "grade": "Grade",
+        "band": "Band",
+        "bandValue": "Band {n} ({min} to {max})",
+        "notGraded": "Not assessed",
+        "why": "Reasoning and evidence: {criterion}",
+        "rationale": "Reasoning",
+        "evidence": "Evidence from the answer",
+        "verified": "Found in the transcript",
+        "unverified": "Not found in the transcript, so it does not support a grade",
+        "uncertainty": "Uncertainty: {level}",
+        "uncertaintyLevel": {
+          "low": "low",
+          "medium": "medium",
+          "high": "high"
+        },
+        "basis": {
+          "audio": "Judged from the recording",
+          "transcript": "Judged from the transcript"
+        },
+        "moments": "Moments in the recording",
+        "descriptors": "What each band means: {criterion}",
+        "coverage": "Questions covered",
+        "addressed": "Question {n}: answered",
+        "notAddressed": "Question {n}: not answered",
+        "answered": "{count, plural, =0 {No question was answered} =1 {One question of {of} was answered} other {# questions of {of} were answered}}",
+        "answeredUnknown": "How many questions were answered was not established.",
+        "elementsMet": "Expected elements found in the answer",
+        "inaccuracies": "Things said that contradict the clip",
+        "deductions": "Deductions",
+        "noDeductions": "There were no deductions.",
+        "zero": "Zero conditions",
+        "zeroApplied": "The answer scored 0 by a zero condition: {reasons}",
+        "proposed": "The system suspects a zero condition: {reasons}. This is only a proposal: only a teacher confirms or rejects it.",
+        "flags": "What the system could not establish",
+        "notes": "Notes that do not change the score",
+        "second": "Second assessment",
+        "secondAgrees": "A second, independent assessment ran and agreed with the first.",
+        "secondDisagrees": "A second, independent assessment ran and did not agree with the first.",
+        "secondRan": "A second, independent assessment ran.",
+        "secondMissing": "A second assessment was needed, but it did not run.",
+        "secondWhy": "Why it was needed",
+        "secondGrades": "The second assessment's grades",
+        "audio": "The recording, as measured by code",
+        "quality": "Recording quality: {quality}",
+        "qualityLevel": {
+          "ok": "fine",
+          "poor": "poor",
+          "unusable": "unusable"
+        },
+        "recorded": "Recording length: {duration}",
+        "span": "Speech from {first} to {last}",
+        "noSpeech": "No speech was detected.",
+        "voiced": "Speaking time: {duration}",
+        "length": "The length the length rules were applied to: {seconds} seconds",
+        "lengthUnknown": "No length is vouched for, so the length rules were not applied.",
+        "languages": "Languages heard: {list}",
+        "language": "{code} ({share}%)",
+        "agreement": "Agreement between two transcripts: {percent}%",
+        "versions": "Technical details",
+        "versionsBody": "Rubric {rubric} · engine {engine} · prompt {prompt}",
+        "models": "Models: {list}"
+      },
+      "criterion": {
+        "topic_development": {
+          "name": "Topic Development",
+          "means": "How well the answer addresses both questions and develops them with explanations and examples."
+        },
+        "delivery": {
+          "name": "Delivery",
+          "means": "Fluency, pace and clarity of speech. Accent is not measured."
+        },
+        "vocabulary": {
+          "name": "Vocabulary",
+          "means": "Range of words and expressions, and how well they fit the topic."
+        },
+        "language": {
+          "name": "Language",
+          "means": "Accuracy of grammar and sentence structure."
+        }
+      },
+      "zero": {
+        "foul_language": "Offensive language",
+        "empty_file": "Empty recording",
+        "unintelligible": "Speech that cannot be understood",
+        "not_in_english": "The answer was not in English",
+        "under_minimum_length": "An answer shorter than 20 seconds"
+      },
+      "deduction": {
+        "one_question_answered": "Only one of the two questions was answered: {percent}% was deducted from Topic Development, by the exam rules.",
+        "part_b_length": "Part B speech lasted {seconds} seconds: {percent}% was deducted, by the exam rules."
+      },
+      "flag": {
+        "audio_poor": "The recording quality is poor.",
+        "little_speech_detected": "Little speech was detected in the recording.",
+        "speech_not_transcribed": "The speech in the recording was not transcribed.",
+        "transcript_unreliable": "Two transcripts of the recording did not match, so the transcript cannot be relied on.",
+        "no_signal": "There is no signal in the recording.",
+        "coverage_disputed": "The two assessments disagreed on how many questions were answered.",
+        "coverage_malformed": "The coverage check did not match the number of questions, so it was not counted.",
+        "coverage_unverified": "The coverage check rested on quotes not found in the transcript, so it was not counted.",
+        "delivery_needs_clear_audio": "Delivery can only be judged from a clear recording, so it was not assessed.",
+        "second_evaluation_required": "A second, independent assessment was needed.",
+        "second_evaluation_unavailable": "A second assessment was needed, but it did not run.",
+        "evaluators_disagree": "The two assessments disagreed on {criterion}.",
+        "evidence_unverified": "The grade for {criterion} rested on a quote not found in the transcript, so it was not counted.",
+        "assessment_unavailable": "The assessment service was not available.",
+        "awaiting_teacher_assessment": "No automatic assessment ran (for example, without consent to AI processing). The answer is waiting for your assessment.",
+        "transcription_unavailable": "The transcription service was not available.",
+        "length_near_threshold": "The answer's length is close to a limit of the length rules. Check it by listening.",
+        "content_unavailable": "The question's content was not available, so the answer was not assessed.",
+        "coverage_unknown": "How many questions were answered was not established.",
+        "length_unknown": "The answer's length was not established, so the length rules cannot be applied.",
+        "criterion_not_assessed": "{criterion} was not assessed.",
+        "proposed_zero": "The system proposes a zero condition: {condition}.",
+        "technical_failure": "A technical failure: there is nothing to assess, and it is not the student's fault.",
+        "unreadable_recording": "The recording file could not be read.",
+        "recording_not_loaded": "The recording did not load.",
+        "other": "To check: {code}"
+      },
+      "note": {
+        "part_b_over_two_minutes_no_deduction": "Part B lasted more than two minutes. By the exam rules, there is no deduction for that.",
+        "other": "Note: {code}"
+      },
+      "qualityReason": {
+        "empty_or_corrupt_file": "the file is empty or damaged",
+        "no_signal": "no signal in the recording",
+        "clipping": "distortion from a level that is too high",
+        "very_low_level": "a very low level",
+        "unreadable_recording": "the file could not be read",
+        "recording_not_loaded": "the recording did not load",
+        "other": "{code}"
+      },
+      "secondReason": {
+        "simulation": "in a simulation every answer is assessed twice",
+        "question_claimed_unanswered": "the first assessment found a question unanswered",
+        "coverage_undecided": "how many questions were answered was not decided",
+        "evidence_unverified": "the grade for {criterion} rested on a quote not found in the transcript",
+        "uncertain": "high uncertainty on {criterion}",
+        "near_band_boundary": "the grade for {criterion} is close to a band boundary",
+        "other": "{code}"
+      },
+      "history": {
+        "title": "Decision history",
+        "empty": "There are no decisions on this answer yet.",
+        "caption": "Every decision on the answer, oldest first. No decision is ever deleted, and the system's assessment is kept as it was.",
+        "when": "When",
+        "who": "Who",
+        "decision": "Decision",
+        "reason": "Reason",
+        "result": "Result",
+        "earlier": "On an earlier assessment",
+        "noReason": "No reason given",
+        "kept": "The system's score approved",
+        "none": "No score in force",
+        "score": "{score} out of 100",
+        "zero": "0, by a zero condition",
+        "decided": {
+          "approved": "Approved the system's assessment",
+          "adjusted": "Changed the score",
+          "assessed": "Assessed it herself",
+          "returned": "Returned the assessment"
+        },
+        "unnamed": "No name"
+      },
+      "decide": {
+        "title": "Your decision",
+        "intro": "Your decision is saved with your name and the time, next to the system's assessment, which is never deleted. You give grades per criterion and facts, and the system computes the score by the official rubric. The weights are fixed.",
+        "legend": "What do you decide?",
+        "option": {
+          "approved": {
+            "label": "Approve the score",
+            "hint": "The system's assessment stays as it is, and its score is approved."
+          },
+          "adjusted": {
+            "label": "Change the score",
+            "hint": "You change grades or facts after listening, with a reason. The score is computed by the same rules and weights."
+          },
+          "assessed": {
+            "label": "Your assessment",
+            "hint": "The system has no score for this answer. You give a grade for each criterion after listening, and the score is computed by the rubric."
+          },
+          "returned": {
+            "label": "Return",
+            "hint": "The system's assessment will not be in force, and the answer will wait for a new assessment or for yours. A reason is needed."
+          }
+        },
+        "choose": "Choose a decision.",
+        "grades": "A grade for each criterion: a whole number from 0 to 100",
+        "gradeHint": "Weight {weight}% · the system: {system}",
+        "gradeHintNone": "Weight {weight}% · the system gave no grade",
+        "gradeError": "A grade is a whole number from 0 to 100.",
+        "gradesMissing": "A grade is needed.",
+        "questions": "How many of the questions were answered?",
+        "questionsHint": "The system found: {count}.",
+        "questionsHintNone": "The system did not establish it.",
+        "questionsCount": "{count, plural, =0 {None} =1 {One} other {#}}",
+        "questionsError": "Choose how many of the questions were answered.",
+        "length": "Length of the answer in seconds",
+        "lengthHint": "The system has no length it vouches for. Enter the length as heard in the recording.",
+        "lengthError": "Enter a number of seconds, 0 or more.",
+        "zeroProposed": "Zero conditions the system proposed",
+        "zeroConfirm": "Confirm",
+        "zeroReject": "Reject",
+        "zeroError": "Decide: confirm or reject.",
+        "zeroMore": "Zero conditions you heard in the recording (optional)",
+        "zeroMoreHint": "A confirmed zero condition decides the answer on its own, by the exam rules, and then no grades are needed.",
+        "reason": "Reason",
+        "reasonNeeded": "At least 10 characters. The reason is kept in the history next to the decision.",
+        "reasonOptional": "Optional. The reason is kept in the history next to the decision.",
+        "reasonError": "The reason needs at least 10 characters.",
+        "noChange": "You did not change anything. To keep the score as it is, choose “Approve the score”.",
+        "submit": "Save the decision",
+        "saved": "The decision was saved. In force now: {score} out of 100.",
+        "savedZero": "The decision was saved. In force now: 0, by a zero condition.",
+        "savedNone": "The decision was saved. In force now: no score.",
+        "learning": "This answer is from learning mode. Such answers are never scored, so there is nothing to decide here.",
+        "notSubmitted": "The answer has not been submitted yet, so there is nothing to decide.",
+        "noEvaluation": "The system has not assessed the answer yet, so there is nothing to decide.",
+        "evaluating": "The assessment is running now. Once it finishes, you can decide.",
+        "noRecordingScored": "There is no recording, so the score cannot be changed by listening: you can approve or return it.",
+        "noRecordingUnscored": "There is no recording, so it cannot be graded by listening: you can return it.",
+        "lengthMeasured": "The system measured {seconds} seconds. You may correct it after listening (optional).",
+        "lengthNeeded": "Enter the length of the answer in seconds."
+      },
+      "rerun": {
+        "title": "Running the assessment",
+        "first": "Run the assessment",
+        "again": "Run the assessment again",
+        "firstBody": "The assessment of this answer did not run, or it was cut off. You can run it now. Without consent to AI processing, the system only measures the recording, and the answer waits for your assessment.",
+        "againBody": "A new assessment will replace the one in force, and a teacher's decision on it will no longer apply. The current assessment and every decision are kept in the history.",
+        "confirmTitle": "Run the assessment again?",
+        "confirm": "Run again",
+        "evaluated": "The assessment finished. The page has been reloaded.",
+        "busy": "The assessment is already running. You can reload the page in a moment.",
+        "skipped": "There is nothing to assess in this answer."
+      }
     }
   }
 }

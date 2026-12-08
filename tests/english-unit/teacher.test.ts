@@ -288,6 +288,7 @@ test("without AI consent an answer waits for its teacher: the queue, the evidenc
   assert.deepEqual(view.rubric.criteria.map((c) => [c.key, c.weight]), CRITERION_KEYS.map((key) => [key, rubric.criteria[key].weightPercent]));
   assert.equal(view.rubric.criteria.reduce((sum, c) => sum + c.weight, 0), 100);
   assert.deepEqual(view.rubric.criteria[0].bands.map((b) => [b.band, b.min, b.max]), [["band_1", 76, 100], ["band_2", 55, 75], ["band_3", 26, 54], ["band_4", 0, 25]]);
+  assert.deepEqual(view.rubric.zero_conditions, [...rubric.deductions.zeroConditions], "the conditions she may confirm are the rubric's own");
   const listens = await auditRows(w, "recording.access");
   assert.equal(listens.length, 1);
   assert.deepEqual([listens[0].actor_id, listens[0].target_id, listens[0].details], [PEOPLE.tamar, responseId, { student_id: PEOPLE.noa, files: 1, transcript: false }]);

@@ -5,6 +5,10 @@
   grid-template-rows: auto 1fr auto;
   min-block-size: 100dvh;
 }
+/* What takes focus, or is scrolled to, is never left under the sticky bar (WCAG 2.4.11), with room for a field's label above it. */
+.shell :where(main, main *) {
+  scroll-margin-block-start: 112px;
+}
 
 .skip {
   position: absolute;
@@ -186,6 +190,10 @@
 }
 
 @media (max-width: 640px) {
+  /* The bar takes two rows here. */
+  .shell :where(main, main *) {
+    scroll-margin-block-start: 144px;
+  }
   .barInner {
     min-block-size: 56px;
   }

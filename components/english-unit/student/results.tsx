@@ -150,6 +150,8 @@ function AnswerResult({ response }: { response: ResponseResultView }) {
   const format = useFormatter();
   const titleId = useId();
   const showPoints = response.display !== null && response.points !== null;
+  // Her teacher's grades are in force, or her teacher confirmed the system's. A returned evaluation gets no line: the state line already says a teacher will look.
+  const teacherLine = response.source === "teacher" ? "teacherDecided" : response.teacher?.decision === "approved" ? "teacherApproved" : null;
 
   return (
     <Card as="section" className={styles.answer} aria-labelledby={titleId}>
@@ -205,7 +207,7 @@ function AnswerResult({ response }: { response: ResponseResultView }) {
 
       {response.assistance !== "independent" ? <p className={styles.criterionWhy}>{t(`assistance.${response.assistance}`)}</p> : null}
 
-      {response.teacher ? <p className={styles.criterionWhy}>{t("teacherDecided")}</p> : null}
+      {teacherLine ? <p className={styles.criterionWhy}>{t(teacherLine)}</p> : null}
 
       <div className={styles.answerActions}>
         {response.transcript && response.transcript.length > 0 ? (
