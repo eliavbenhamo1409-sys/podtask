@@ -3,7 +3,7 @@
 | | |
 | --- | --- |
 | Status | Built and tested in code. **Not deployed and not applied**: no student's data has been collected anywhere. **No legal review has been done.** The required review of the Ministry of Education's guidelines, privacy law, the AI providers' terms and the approvals a school needs has not been carried out. The consent rules are a product decision that waits for that review (`consent.ts`). |
-| Verified against | The code at commit 1442ff1, and the notice the student reads, version 2026.12.3 (`lib/i18n/messages/english-unit/legal.{he,en}.json`), read on 2026-12-08. The tests named in each section pass at 1442ff1. |
+| Verified against | The code at commit c6c0733, and the notice the student reads, version 2026.12.3 (`lib/i18n/messages/english-unit/legal.{he,en}.json`), read on 2026-12-08. The tests named in each section pass at 1442ff1. |
 | Code described | `supabase/functions/_shared/english-unit/`: `consent.ts`, `usecases/student-account.ts`, `usecases/teacher.ts`, `usecases/teacher-classes.ts`, `usecases/student-project.ts`, `usecases/student-voice.ts`, `usecases/student-sessions.ts`, `api/` (roles, scopes, audit), `http/handle.ts`, `voice/` (`instructions.ts`, `notes.ts`, `live-provider.ts`, `reading-provider.ts`), `project/facts.ts`, `review/decide.ts`; `supabase/functions/eu/index.ts`; the migration `supabase/migrations/20261207000001_english_unit.sql`; `components/english-unit/legal/`; the room's live voice (`lib/english-unit/client/live-voice.ts`, `room-voice.ts`; `components/english-unit/room/use-live-voice.ts`). |
 | Open items | Section 13 |
 
@@ -247,8 +247,11 @@ who read the current notice (`student-voice.ts`):
   what the screen did and shows (`voice/notes.ts`); and a safety
   identifier, a one-way hash of her id that tells the provider nothing
   about who she is. The request asks the provider not to store the session
-  (`store: false`). Her microphone is muted to Aria while the screen reads
-  aloud or a clip plays, and while she records an answer in practice; in
+  (`store: false`). The room asks for her microphone as the conversation
+  begins, only where a live conversation is offered and switched on
+  (`AUDIO-VISUAL-CONTRACTS.md`, section 6). Her microphone is muted to Aria
+  while the screen reads aloud or a clip plays, and while she records an
+  answer in practice, from the first sample of the voice's copy of it; in
   learning Aria hears her recorded answer, as the notice says. She can stop
   Aria hearing her, or turn the conversation off, at any time;
 - to the natural reading: the text of one fixed line of the step on her

@@ -66,7 +66,7 @@ synthetic tone stood in for the microphone.
 | Database | 19 tables, the purge function and two private buckets, tested on Postgres | 3551e77 |
 | The server door | The `eu` edge function: token check, roles, scopes, service role | ba36344 |
 | Aria's presence | The neural mind in the room and on the home, with its six states | 1213be1, fa15799 |
-| Aria's live voice | In learning and practice, on GPT-Live: the server adapter, the room's connection, the turns between the screen and Aria, help by voice, captions, the student's switch, the timings; the fixed lines read in a natural voice, with the device's voice behind it; a voice in the development world with the developer's own key. Tested against stubs, never run against the provider (sections 3 and 6) | dadf3c8, a6e1a4c, 1442ff1 |
+| Aria's live voice | In learning and practice, on GPT-Live: the server adapter, the room's connection, the turns between the screen and Aria (she opens the conversation before anything is read), help by voice, captions, the student's switch, the timings; the fixed lines read in a natural voice, with the device's voice behind it; a voice in the development world with the developer's own key. Tested against stubs, never run against the provider (sections 3 and 6) | dadf3c8, a6e1a4c, 1442ff1, c6c0733 |
 
 ## 3. Built, but no provider connected or never run
 
@@ -77,7 +77,7 @@ tests exist; for the others the services do not.
 
 | Service | Built in | What is missing | What the user meets meanwhile |
 | --- | --- | --- | --- |
-| Live voice (Aria speaks and listens) and the natural reading of fixed lines | dadf3c8, a6e1a4c, 1442ff1 | The secret, after the provider's terms and agreement; before that, a first run against the provider with a real microphone (it has never run: no key was set where it was built) | The device's voice reads fixed lines; help is written |
+| Live voice (Aria speaks and listens) and the natural reading of fixed lines | dadf3c8, a6e1a4c, 1442ff1, c6c0733 | The secret, after the provider's terms and agreement; before that, a first run against the provider with a real microphone (it has never run: no key was set where it was built) | The device's voice reads fixed lines; help is written |
 | Transcription and assessment | 90b49db, 317c761 | Adapters for speech and the assessor, and their prompts | Answers measured by code; a teacher assesses |
 | Written feedback | 8cb0939 | A feedback writer (what it writes is already checked by code before she sees it) | No written feedback |
 | Project reading | 95ca8dd | A reading provider (planned to wrap the main product's document loader) | Upload is closed; she describes her project by hand |

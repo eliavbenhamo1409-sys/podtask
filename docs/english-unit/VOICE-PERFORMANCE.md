@@ -89,9 +89,13 @@ first pilot).
 - **One call.** The grant is checked, built and minted in one request, with
   the browser's offer: the server opens the provider's session and returns
   its answer, so no second round trip is needed.
-- **The first connection opens once the first step has been read**, so her
-  greeting never plays under the screen's reading. The student meets
-  `connect_ms` there, once per visit; a reconnection is not greeted again.
+- **The connection opens as the conversation begins**, before anything is
+  read, and the first reading waits for her hello: up to 8 seconds for her
+  to join and 4 more for her first word (`AUDIO-VISUAL-CONTRACTS.md`,
+  section 6). The student meets `connect_ms` and `first_audio_ms` there,
+  once per connection, as a pause before the first set is read aloud; the
+  set is on screen from the first moment. A connection opened again in the
+  same session is not greeted again: Aria says she is back.
 - **A quick handover.** The reasoning model behind the voice runs at a low
   effort and is asked for short answers.
 - **The exam does not wait on a model.** Its lines are read by the device.

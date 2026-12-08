@@ -61,6 +61,12 @@ complete or correct. English only.
 
 ## In the room, with her live voice
 
+- **Aria opens the conversation.** Her voice connects as the conversation
+  begins, her opening message asks for a hello in one short sentence, and
+  the screen's first reading waits for it. After each reading her
+  instructions ask for one short sentence that invites the student to go
+  on, with no hint about the answer (`AUDIO-VISUAL-CONTRACTS.md`,
+  section 6).
 - The screen reads each set aloud, word for word, in a natural voice (the
   device's voice when that fails); Aria never reads a set herself
   (`AUDIO-VISUAL-CONTRACTS.md`, sections 3 and 6).

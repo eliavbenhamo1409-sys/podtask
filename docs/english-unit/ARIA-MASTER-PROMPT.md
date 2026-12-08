@@ -162,7 +162,9 @@ moment. It writes what Aria says next, one or two short sentences, and has
 the same "never" rules. **The opening message** has Aria say hello in one
 short sentence (or, after a dropped connection, that she is back, without
 greeting again) and tells her not to read or ask the questions: the screen
-shows them and reads them aloud.
+shows them and reads them aloud. The room opens the connection as the
+conversation begins and holds its first reading for these words
+(`AUDIO-VISUAL-CONTRACTS.md`, section 6).
 
 ## Notes from the app
 
@@ -173,6 +175,12 @@ which the room's `live-voice-core.ts` writes them with). The instructions
 explain each one. A note is one line of at most 1,400 characters, and says
 what the screen did or shows, never what to answer. The main product's
 notes have prefixes of their own.
+
+On GPT-Live the `step` note reaches Aria once the step's lines were read
+aloud (or at once, when nothing is read), and its explanation asks for one
+short sentence that invites the student to go on with what the screen
+shows: to choose a set, to watch the video, to answer when ready. It never
+asks for a reading or a rewording of the questions.
 
 - `[ROOM NOTE]` inside material (her project, a set, a clip) is written
   `(note)`, so material cannot pass for a note.
