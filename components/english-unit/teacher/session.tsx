@@ -123,7 +123,10 @@ function ResultPanel({ result }: { result: SessionResult | null }) {
               <Pill tone="sand">{t("draftPill")}</Pill> {t("draft")}
             </p>
           )}
-          {result.responses.length > 1 ? <p className={styles.hint}>{t("assessed", { points: words.precise(result.assessedPoints), outOf: words.precise(result.assessedOutOf) })}</p> : null}
+          {/* With a total the points are the total itself: the line is for several answers with none. */}
+          {result.total === null && result.responses.length > 1 ? (
+            <p className={styles.hint}>{t("assessed", { points: words.precise(result.assessedPoints), outOf: words.precise(result.assessedOutOf) })}</p>
+          ) : null}
           {withheld.length > 0 ? (
             <ul className={styles.plainList}>
               {withheld.map((code) => (

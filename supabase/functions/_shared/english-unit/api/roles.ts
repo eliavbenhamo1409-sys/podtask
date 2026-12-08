@@ -77,6 +77,8 @@ export const ACTION_ROLES: Record<EuActionName, ActionRoles> = {
   "teacher.activity_view": TEACHER,
   "teacher.student_view": TEACHER,
   "teacher.session_view": TEACHER,
+  "teacher.student_report": TEACHER,
+  "teacher.report_index": TEACHER,
   "teacher.review_queue": TEACHER,
   "teacher.response_view": TEACHER,
   "teacher.review_decide": TEACHER,

@@ -82,6 +82,9 @@ function TeacherStudent({ view }: { view: TeacherStudentView }) {
             </Pill>
           ) : null}
         </span>
+        <ButtonLink size="small" tone="secondary" href={euRoutes.teacherStudentReport(row.student_id)}>
+          {t("report")}
+        </ButtonLink>
       </div>
 
       <section className={styles.group} aria-labelledby="eu-student-stats">

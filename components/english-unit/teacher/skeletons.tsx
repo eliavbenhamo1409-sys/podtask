@@ -133,6 +133,22 @@ export function TeacherStudentSkeleton() {
   );
 }
 
+export function TeacherReportSkeleton() {
+  return (
+    <div className={styles.page} aria-busy>
+      <Head back />
+      <Card className={styles.panel}>
+        <Skeleton width={160} height={14} />
+        <Skeleton width={260} height={30} />
+        <Skeleton height={64} radius={12} />
+        {[0, 1, 2, 3].map((i) => (
+          <Skeleton key={i} height={36} />
+        ))}
+      </Card>
+    </div>
+  );
+}
+
 export function TeacherSessionSkeleton() {
   return (
     <div className={styles.page} aria-busy>

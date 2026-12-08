@@ -320,7 +320,8 @@
         "noneBody": "The system did not set a score, and the answer is waiting for a teacher's decision.",
         "pending": "The assessment has not finished yet",
         "notRun": "The system has not assessed this answer",
-        "zero": "0, by a zero condition: {reasons}"
+        "zero": "0, by a zero condition: {reasons}",
+        "learning": "A learning session has no score"
       },
       "request": {
         "title": "The student asked for a teacher to look",
@@ -449,7 +450,8 @@
         "agreement": "Agreement between two transcripts: {percent}%",
         "versions": "Technical details",
         "versionsBody": "Rubric {rubric} · engine {engine} · prompt {prompt}",
-        "models": "Models: {list}"
+        "models": "Models: {list}",
+        "learning": "In a learning session the system does not assess answers."
       },
       "criterion": {
         "topic_development": {
@@ -624,6 +626,13 @@
         "evaluated": "The assessment finished. The page has been reloaded.",
         "busy": "The assessment is already running. You can reload the page in a moment.",
         "skipped": "There is nothing to assess in this answer."
+      },
+      "reports": {
+        "title": "Reports",
+        "lead": "A report in Hebrew on a student, to print or keep as a PDF: her progress by skill, her session history with the grades by criterion, and the school's own assessments. No recordings and no transcripts.",
+        "empty": "You have no students in an active class yet. When a student joins one of your classes, her report appears here.",
+        "noStudents": "No students in this class yet.",
+        "openFor": "{name}: printable report"
       }
     },
     "sessions": {
@@ -759,7 +768,8 @@
         "title": "We could not find this student",
         "body": "She may no longer be in one of your classes.",
         "action": "My classes"
-      }
+      },
+      "report": "Printable report"
     },
     "session": {
       "back": "{name}'s page",
@@ -831,6 +841,56 @@
         "maxNeeded": "The scale is a number from {min} to {max}.",
         "scoreNeeded": "The score is a number from 0 to {max}.",
         "scoreNeedsMax": "A score is needed, and a valid scale first."
+      }
+    },
+    "report": {
+      "bar": {
+        "back": "Back to {name}'s page",
+        "print": "Print or save as PDF",
+        "hint": "In the print window you can choose “Save as PDF” instead of a printer. The report itself is in Hebrew.",
+        "documentTitle": "English Unit report · {name} · {date}"
+      },
+      "eyebrow": "Student report · English Unit",
+      "facts": {
+        "level": "Level",
+        "class": "Class",
+        "by": "Produced by",
+        "at": "Produced on",
+        "nobody": "Unknown"
+      },
+      "notice": "A practice environment for the oral English exam. It is not the official Bagrut exam, and its scores are not Bagrut scores. The system's assessment is a draft until a teacher decides on it, and every score says what it rests on.",
+      "skillsCaption": "What her practice shows in each skill. These are levels, not a score.",
+      "history": {
+        "title": "Session history",
+        "lead": "{count, plural, =1 {One session that ended with an answer.} other {# sessions that ended with an answer, newest first.}}",
+        "empty": "She has no session that ended with an answer yet.",
+        "session": "{what} · {date}",
+        "answersCaption": "The answers: {what}, {date}",
+        "answer": "Answer",
+        "score": "Score in force",
+        "standing": "Source of the score",
+        "criteria": "By criterion",
+        "notes": "Deductions and zero conditions",
+        "outOf100": "{display} out of 100",
+        "points": "{points} of {max} points",
+        "criterionLine": "{name}: {score}",
+        "noCriteria": "No grades in force",
+        "noNotes": "None",
+        "zero": "Zero condition: {condition}"
+      },
+      "deduction": {
+        "one_question_answered": "Only one of the two questions was answered: {percent}% was taken from the Topic Development grade, by the exam's rules.",
+        "part_b_length": "The length of the Part B answer did not meet the exam's rules: {percent}% was taken from the grade.",
+        "other": "A deduction of {percent}% ({rule})."
+      },
+      "school": {
+        "empty": "She has no school assessments.",
+        "session": "{what}, {date}",
+        "olderSession": "A session not in this report"
+      },
+      "foot": {
+        "private": "The report holds no recordings, transcripts, quotes from her answers or the questions' text. They are in the teacher area, on each answer's page, and every opening is logged.",
+        "cut": "The report holds only her latest {count} sessions. Earlier sessions are not in it."
       }
     }
   }

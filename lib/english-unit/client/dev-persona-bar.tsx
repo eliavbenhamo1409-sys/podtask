@@ -55,6 +55,7 @@ export function DevPersonaBar() {
     <div
       dir="ltr"
       lang="en"
+      data-eu-dev-bar=""
       style={{
         position: "fixed",
         insetInlineStart: 8,
@@ -71,6 +72,8 @@ export function DevPersonaBar() {
         opacity: 0.92,
       }}
     >
+      {/* Not on paper: a printed page shows the page alone. */}
+      <style>{"@media print { [data-eu-dev-bar] { display: none !important; } }"}</style>
       <label htmlFor="eu-dev-persona">dev gate</label>
       <select id="eu-dev-persona" value={current} onChange={(event) => choose(event.target.value)} style={{ font: "inherit", color: "#203b50", borderRadius: 4, padding: "1px 4px" }}>
         {personas.map((persona) => (

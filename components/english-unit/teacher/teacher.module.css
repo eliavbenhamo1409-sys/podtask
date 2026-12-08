@@ -703,3 +703,132 @@
   align-items: center;
   min-block-size: 44px;
 }
+
+/* ------------------------------ the printable report ------------------------------ */
+
+/* The bar above the report: back to her page, and print. It is not printed. */
+.reportBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+}
+.reportBarActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+/* The report reads as a sheet of paper on the screen, and is one on paper. */
+.report {
+  display: grid;
+  gap: 28px;
+  padding: clamp(20px, 4vw, 44px);
+  border: 1px solid var(--eu-line);
+  border-radius: var(--eu-radius-card);
+  background: var(--eu-white);
+}
+.reportHead {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  padding-block-end: 20px;
+  border-block-end: 2px solid var(--eu-navy);
+}
+.reportFacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+}
+.reportFacts dt {
+  color: var(--eu-ink-2);
+  font-size: 13px;
+  font-weight: 700;
+}
+.reportFacts dd {
+  font-weight: 700;
+}
+.reportNotice {
+  max-inline-size: 76ch;
+  padding: 10px 14px;
+  border-inline-start: 4px solid var(--eu-sand);
+  border-radius: 4px;
+  background: var(--eu-sand-wash);
+  font-size: 14px;
+}
+.reportSection {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+}
+.reportSession {
+  display: grid;
+  gap: 8px;
+  padding-block-start: 16px;
+  border-block-start: 1px solid var(--eu-line);
+}
+.reportTotal {
+  color: var(--eu-navy);
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
+.lineList {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.reportFoot {
+  display: grid;
+  gap: 6px;
+  padding-block-start: 16px;
+  border-block-start: 1px solid var(--eu-line);
+  color: var(--eu-ink-2);
+  font-size: 13px;
+}
+/* The reports panel of "assessments and reports": her classes side by side, each a list of names. */
+.reportIndex {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 16px 28px;
+}
+.reportLinks {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* On paper: the report alone, every table whole, a session never split between two pages when it fits on one. */
+@media print {
+  .reportBar {
+    display: none;
+  }
+  .page {
+    gap: 0;
+  }
+  .report {
+    gap: 18px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+  }
+  .reportSession,
+  .table tr {
+    break-inside: avoid;
+  }
+  .tableRegion {
+    overflow: visible;
+    border-color: var(--eu-line-strong);
+  }
+  .table {
+    font-size: 11pt;
+  }
+  .table th,
+  .table td {
+    padding: 6px 8px;
+  }
+}

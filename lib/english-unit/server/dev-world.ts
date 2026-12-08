@@ -15,6 +15,7 @@ import { call, dispatch, errorBody } from "@/supabase/functions/_shared/english-
 import { EU_HOOKS, EU_REGISTRY } from "@/supabase/functions/_shared/english-unit/api/actions.ts";
 import type { EuActionName, EuInput, EuOutput, SessionView } from "@/supabase/functions/_shared/english-unit/index.ts";
 import { CONSENT_NOTICE_VERSION } from "@/supabase/functions/_shared/english-unit/consent.ts";
+import { usableSets } from "@/supabase/functions/_shared/english-unit/content-select.ts";
 import { installBuiltinContent } from "@/supabase/functions/_shared/english-unit/content/install.ts";
 import { draft, scriptedAssessor, scriptedSpeech, synthRecording, type AssessorScript } from "@/supabase/functions/_shared/english-unit/evaluation/mock-provider.ts";
 import { makeWorld, PEOPLE, type TestWorld } from "@/supabase/functions/_shared/english-unit/testing/world.ts";
@@ -88,8 +89,8 @@ function go<N extends EuActionName>(world: TestWorld, user: string, name: N, inp
   return call(EU_REGISTRY, world.as(user), name, input);
 }
 
-/** Records one synthetic file and submits the answer in front of her, as the browser does. */
-async function answerStep(world: TestWorld, user: string, view: SessionView, seconds: number): Promise<string> {
+/** Records one synthetic file and submits the answer in front of her, as the browser does. Returns the answer and the step after it. */
+async function answerStep(world: TestWorld, user: string, view: SessionView, seconds: number): Promise<{ responseId: string; next: SessionView }> {
   if (view.step.kind !== "answer") throw new Error(`dev seed: expected an answer step, got ${view.step.kind}`);
   const responseId = view.step.response_id;
   const started = await go(world, user, "student.recording_start", { response_id: responseId });
@@ -102,8 +103,8 @@ async function answerStep(world: TestWorld, user: string, view: SessionView, sec
     duration_ms: seconds * 1000,
     signal: { peak_dbfs: -10, rms_dbfs: -22, clipping_ratio: 0 },
   });
-  await go(world, user, "student.answer_submit", { response_id: responseId, reason: "done" });
-  return responseId;
+  const next = await go(world, user, "student.answer_submit", { response_id: responseId, reason: "done" });
+  return { responseId, next };
 }
 
 /** An answer to one part, submitted: in practice, or in learning. */
@@ -112,7 +113,74 @@ async function practiceAnswer(world: TestWorld, user: string, part: "A" | "B", s
   let view = await go(world, user, "student.session_begin", { session_id });
   // Part A starts with the choice of a topic.
   if (view.step.kind === "choose") view = await go(world, user, "student.set_choose", { session_id, set_id: view.step.options[0].set_id });
-  return answerStep(world, user, view, seconds);
+  return (await answerStep(world, user, view, seconds)).responseId;
+}
+
+/** The evaluation an answer's page would show, read from the store: opening the page would log an access nobody made. */
+async function evaluationOf(world: TestWorld, responseId: string): Promise<string> {
+  const row = await world.store.get("eu_responses", responseId);
+  if (!row?.current_evaluation_id) throw new Error("dev seed: the answer has no evaluation");
+  return row.current_evaluation_id;
+}
+
+/**
+ * In this local world only: the content editor approves what a full
+ * simulation at level 5 needs, through her own actions: two Part A sets on
+ * different topics, one Part B set, and one built-in clip with its two sets,
+ * which she marks as played and publishes. Nobody watched or read anything.
+ * In production only a person who reviewed the content approves it.
+ */
+async function approveForSimulation(world: TestWorld): Promise<void> {
+  const editor = PEOPLE.editor;
+  const level = 5;
+  const shown = async (kind: "video" | "set", id: string) =>
+    kind === "video" ? (await go(world, editor, "content.video_view", { video_id: id })).video.updated_at : (await go(world, editor, "content.set_view", { set_id: id })).set.updated_at;
+  const approve = async (kind: "video" | "set", id: string) => go(world, editor, "content.review", { kind, id, decision: "approved", note: "", updated_at: await shown(kind, id) });
+
+  const partA = await usableSets(world.store, { part: "A", level, mode: "exam" });
+  const second = partA.find((set) => set.topic !== partA[0]?.topic);
+  const partB = (await usableSets(world.store, { part: "B", level, mode: "exam" }))[0];
+  const clip = (await world.store.find("eu_videos", { orderBy: "key" })).find((video) => video.levels.includes(level));
+  if (!partA[0] || !second || !partB || !clip) throw new Error("dev seed: the built-in content has no full simulation at level 5");
+  for (const set of [partA[0], second, partB]) await approve("set", set.id);
+
+  await go(world, editor, "content.video_playback", { video_id: clip.id, provider_ref: clip.provider_ref, embeddable: true, detail: "local development: not played" });
+  await approve("video", clip.id);
+  for (const set of await world.store.find("eu_question_sets", { where: { video_id: clip.id } })) await approve("set", set.id);
+  const published = await go(world, editor, "content.publish", { kind: "video", id: clip.id, publish: true, updated_at: await shown("video", clip.id) });
+  if (!published.published) throw new Error(`dev seed: the clip was not published (${published.blockers.join(", ")})`);
+}
+
+/**
+ * A full simulation of Lior's, all four answers assessed by the script.
+ * Tamar approved Part A's draft and set Part B's grades herself; the two
+ * answers on the clip still wait for her, so the total is not in force yet.
+ */
+async function seedSimulation(world: TestWorld): Promise<void> {
+  await approveForSimulation(world);
+  const lior = PEOPLE.lior;
+  const { session_id } = await go(world, lior, "student.session_start", { kind: "simulation", mode: "exam" });
+  let view = await go(world, lior, "student.session_begin", { session_id });
+  if (view.step.kind === "choose") view = await go(world, lior, "student.set_choose", { session_id, set_id: view.step.options[0].set_id });
+  const answers: string[] = [];
+  while (view.step.kind === "answer") {
+    const target = view.step.rules.target_seconds;
+    const done = await answerStep(world, lior, view, target ? Math.round((target.min + target.max) / 2) : 60);
+    answers.push(done.responseId);
+    view = done.next;
+  }
+  if (view.status !== "completed" || answers.length !== 4) throw new Error(`dev seed: the simulation ended at ${view.step.kind} after ${answers.length} answers`);
+  for (const responseId of answers) await go(world, lior, "student.evaluate", { response_id: responseId });
+
+  const [partA, partB] = answers;
+  await go(world, PEOPLE.tamar, "teacher.review_decide", { response_id: partA, evaluation_id: await evaluationOf(world, partA), decision: "approved" });
+  await go(world, PEOPLE.tamar, "teacher.review_decide", {
+    response_id: partB,
+    evaluation_id: await evaluationOf(world, partB),
+    decision: "adjusted",
+    criteria: { topic_development: 80, delivery: 75, vocabulary: 72, language: 68 },
+    reason: "הדוגמאות מהפרויקט היו ברורות יותר ממה שהטיוטה מתארת.",
+  });
 }
 
 /**
@@ -121,8 +189,9 @@ async function practiceAnswer(world: TestWorld, user: string, part: "A" | "B", s
  * AI consent: an answer no automatic assessment may score. Lior, with the
  * school's consent: a scored answer she asked a person to look at, and an
  * answer whose results page she never opened.
- * For the teacher's other pages: Noa's learning session (never scored), and
- * a practice of Lior's that Tamar approved and gave a school assessment.
+ * For the teacher's other pages: Noa's learning session (never scored), a
+ * practice of Lior's that Tamar approved and gave a school assessment, and a
+ * full simulation of Lior's (`seedSimulation`).
  */
 async function seedReview(world: TestWorld): Promise<void> {
   const noa = await practiceAnswer(world, PEOPLE.noa, "A", 75);
@@ -141,11 +210,12 @@ async function seedReview(world: TestWorld): Promise<void> {
 
   const approved = await practiceAnswer(world, PEOPLE.lior, "B", 85);
   await go(world, PEOPLE.lior, "student.evaluate", { response_id: approved });
-  // Read from the store, not through the answer page: opening it would log an access nobody made.
+  await go(world, PEOPLE.tamar, "teacher.review_decide", { response_id: approved, evaluation_id: await evaluationOf(world, approved), decision: "approved" });
   const row = await world.store.get("eu_responses", approved);
-  if (!row?.current_evaluation_id) throw new Error("dev seed: the answer to approve has no evaluation");
-  await go(world, PEOPLE.tamar, "teacher.review_decide", { response_id: approved, evaluation_id: row.current_evaluation_id, decision: "approved" });
+  if (!row) throw new Error("dev seed: the approved answer is gone");
   await go(world, PEOPLE.tamar, "teacher.school_assessment_create", { session_id: row.session_id, title: "הצגה בכיתה", score: 88, max_score: 100, comment: null });
+
+  await seedSimulation(world);
 }
 
 async function build(seed: "review" | null = null): Promise<DevWorld> {

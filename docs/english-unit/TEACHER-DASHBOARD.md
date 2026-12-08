@@ -8,14 +8,16 @@ The server side of the teacher dashboard. Code, under
 - `usecases/teacher-classes.ts`: her home, a class, her students' activity,
   one student, one session; renaming, archiving and restoring a class,
   removing a student, accommodations, the school's own assessment.
+- `usecases/teacher-report.ts`: the Hebrew report on one student, and the
+  list of students she can make one on.
 - `views/teacher.ts`: a student's row and the class's picture.
 - `views/shared.ts`: the definitions that the student's screens and the
   teacher's both count by.
 - `api/scope.ts`: who a teacher reaches.
 
-Tests: `tests/english-unit/teacher.test.ts`, `teacher-classes.test.ts` and
-`api-authz.test.ts` (every action, every role, strangers). They run in
-memory and on Postgres.
+Tests: `tests/english-unit/teacher.test.ts`, `teacher-classes.test.ts`,
+`teacher-report.test.ts` and `api-authz.test.ts` (every action, every role,
+strangers). They run in memory and on Postgres.
 
 ## Who she reaches
 
@@ -43,6 +45,8 @@ memory and on Postgres.
 | `teacher.activity_view` | Her students' latest sessions, newest first. It can be narrowed to one class and to practice or simulations. Each row carries the summary the student's own history shows, plus her name and class. |
 | `teacher.student_view` | One student: her row, the goal of her next practice, every skill with its level, her history (up to 100 sessions), and the school's assessments of her sessions. |
 | `teacher.session_view` | One session: its result as the student's results page computes it (none for a learning session), the status of each answer, the school's assessments of it, and whether one can be added. |
+| `teacher.student_report` | One student's Hebrew report, to print or save as a PDF (below). |
+| `teacher.report_index` | The classes she teaches now, each with its students by name, for the list of reports. An archived class and a student who left are not in it. |
 | `teacher.review_queue` | The answers waiting for a teacher and why (`review/queue.ts`), up to 200, newest first. |
 | `teacher.response_view` | One answer with everything it rests on: the set, the clip, the recordings (short-lived signed links), the evaluation with its transcript and evidence, the rubric, the result in force, the reviews, and her request for a review if she made one. The access is written to the audit log before anything is handed over. |
 
@@ -113,6 +117,42 @@ Students with no level count neither way. At most 3 gaps are named, the
 widest first; skills with as many students keep the order of the skill list.
 These numbers (`CLASS_SNAPSHOT_RULES`) are our product decision, not a
 Ministry rule.
+
+## The Hebrew report
+
+A teacher can export an organised report on a student, in Hebrew. The page
+`/englishunit/teacher/students/<id>/report` shows `teacher.student_report`
+in Hebrew, right to left, whatever language the interface is in. Her browser
+prints it or saves it as a PDF; the server makes no file.
+
+What it holds, read through the same code as the student and session views:
+
+- who made it and when; the student's name, unit level and class;
+- the goal of her next practice, and every skill with its level;
+- her history, newest first, up to 100 sessions, with a line when older ones
+  were left out. Each session has its result and what that result stands
+  as. Each answer has its score in force, where the score comes from (the
+  system's draft, approved by a teacher, or a teacher's grades), the four
+  criteria's grades, and any deductions or zero conditions;
+- the school's own assessments, under a heading of their own and never as a
+  COBE score.
+
+A learning session is listed with no score, and a practice has no total. An
+automatic score is marked as a draft until a teacher decides on it, as on
+every other screen.
+
+What it never holds: recordings, transcripts, quotes from her answers, the
+wording of the questions, the assessor's reasoning, the answer key, a
+teacher's reasons, her review requests, her project and her feedback. The
+test of the teacher's screens (below) checks the report with the others, and
+`teacher-report.test.ts` also looks in it for her answer's words, the
+evidence quotes, the assessor's reasoning, teachers' reasons, the questions,
+the answer key and where her recordings are kept.
+
+Opening a report writes no row to the audit log, like the student and
+session views. The log records the opening of what holds her recordings,
+transcripts and words (`teacher.response_view`), and a report holds none of
+them.
 
 ## What she changes
 
@@ -199,10 +239,10 @@ never presented as a COBE score. `eu_school_assessments` keeps it apart:
 A test plants a marker in each of these: a guardian's name in the consent
 evidence, a project's title and topic, a flagged analysis, a transcript, a
 feedback row and a review request. It then opens the home, class, activity
-and student views, and the session view of a practice and of a simulation.
-It checks that none of them carries a marker, a field of these by name, or
-the word "flagged", and that opening them adds no access row to the audit
-log.
+and student views, the session view of a practice and of a simulation, and
+her report. It checks that none of them carries a marker, a field of these
+by name, or the word "flagged", and that opening them adds no access row to
+the audit log.
 
 ## Reads and limits
 
@@ -214,17 +254,16 @@ The limits (`TEACHER_LIST_LIMITS`, product decisions):
 
 - the activity list shows 60 rows, chosen from the latest 120 sessions of
   each kind;
-- a student's history shows 100 sessions;
+- a student's history shows 100 sessions, on her page and in her report;
 - the review queue shows 200 answers.
 
 ## Not built yet
 
-- The screens themselves, including the label of every automatic result.
-- The organised Hebrew report to export. It will be built on
-  `teacher.student_view` and `teacher.session_view`.
 - The privacy notice must tell students and guardians what a teacher sees:
   her activity, the goal of her next practice, her skill levels and
-  results, and, in the answer view, her recordings and transcripts.
+  results, a report she can print, and, in the answer view, her recordings
+  and transcripts.
+- A report on a whole class.
 
 ## Open questions
 
@@ -232,3 +271,7 @@ The limits (`TEACHER_LIST_LIMITS`, product decisions):
 - A school assessment cannot be corrected or withdrawn yet.
 - It does not name its author, and a student's new teacher sees the
   assessments of a former one.
+- Should printing a report be recorded? Today nothing is, because a report
+  holds nothing whose opening the log records. Recording it would need a new
+  action in the migration's list of audit actions.
+- The report does not name the school.

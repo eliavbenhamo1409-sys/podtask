@@ -155,6 +155,22 @@
   text-align: center;
 }
 
+/* On paper: the page's content and the line that says what this place is; no bar, and no window-high minimum that could add an empty page. */
+@media print {
+  .bar,
+  .skip {
+    display: none;
+  }
+  .shell {
+    display: block;
+    min-block-size: 0;
+  }
+  .main {
+    max-inline-size: none;
+    padding: 0;
+  }
+}
+
 /* A whole-page state: nothing to show but one explanation and, at most, one action. */
 .state {
   display: grid;

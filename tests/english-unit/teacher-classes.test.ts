@@ -547,6 +547,7 @@ test("her teacher's screens carry none of her project, her feedback or her words
     student: await go(w, PEOPLE.tamar, "teacher.student_view", { student_id: PEOPLE.noa }),
     session: await go(w, PEOPLE.tamar, "teacher.session_view", { session_id: sessionId }),
     simulation: await go(w, PEOPLE.tamar, "teacher.session_view", { session_id: sim }),
+    report: await go(w, PEOPLE.tamar, "teacher.student_report", { student_id: PEOPLE.noa }),
   };
   for (const [name, view] of Object.entries(views)) {
     const text = JSON.stringify(view);
@@ -562,6 +563,8 @@ test("her teacher's screens carry none of her project, her feedback or her words
   assert.ok(views.session.result?.responses[0].score?.criteria.topic_development.score !== null);
   assert.deepEqual(views.session.session.status, "completed");
   assert.equal(views.simulation.responses.length, 4);
+  const reported = views.report.sessions.map((row) => row.session_id);
+  assert.ok(reported.includes(sessionId) && reported.includes(sim), "the report lists her practice and her simulation");
   // Nothing was handed over, so no listen was logged.
   assert.equal((await auditRows(w, "recording.access")).length, listensBefore);
 });
@@ -733,7 +736,7 @@ async function readsOf<N extends EuActionName>(w: TestWorld, name: N, input: EuI
   return counted.reads();
 }
 
-test("a class screen, the activity list, her home and one student's screen cost as many reads for six students as for two", async () => {
+test("a class screen, the activity list, her home, the report list, one student's screen and her report cost as many reads for six students as for two", async () => {
   const small = await makeWorld();
   await addContent(small.store);
   for (const student of [PEOPLE.noa, PEOPLE.lior]) await practice(small, student);
@@ -754,10 +757,12 @@ test("a class screen, the activity list, her home and one student's screen cost 
   assert.equal(await readsOf(large, "teacher.class_view", { class_id: large.classes.tamar.id }), await readsOf(small, "teacher.class_view", { class_id: small.classes.tamar.id }), "class_view");
   assert.equal(await readsOf(large, "teacher.activity_view", {}), await readsOf(small, "teacher.activity_view", {}), "activity_view");
   assert.equal(await readsOf(large, "teacher.home", {}), await readsOf(small, "teacher.home", {}), "home");
+  assert.equal(await readsOf(large, "teacher.report_index", {}), await readsOf(small, "teacher.report_index", {}), "report_index");
   // One student with two sessions, and with six.
   for (let i = 0; i < 2; i++) {
     await practice(large, PEOPLE.noa, { part: "B" });
     await practice(large, PEOPLE.noa, { part: "A" });
   }
   assert.equal(await readsOf(large, "teacher.student_view", { student_id: PEOPLE.noa }), await readsOf(small, "teacher.student_view", { student_id: PEOPLE.noa }));
+  assert.equal(await readsOf(large, "teacher.student_report", { student_id: PEOPLE.noa }), await readsOf(small, "teacher.student_report", { student_id: PEOPLE.noa }), "student_report");
 });

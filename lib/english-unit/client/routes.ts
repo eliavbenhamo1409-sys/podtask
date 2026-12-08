@@ -30,6 +30,7 @@ export const euRoutes = {
     return `${EU_BASE}/teacher/activity${rest ? `?${rest}` : ""}`;
   },
   teacherStudent: (id: string) => `${EU_BASE}/teacher/students/${id}`,
+  teacherStudentReport: (id: string) => `${EU_BASE}/teacher/students/${id}/report`,
   teacherSession: (id: string) => `${EU_BASE}/teacher/sessions/${id}`,
   teacherReviews: () => `${EU_BASE}/teacher/reviews`,
   teacherReview: (responseId: string) => `${EU_BASE}/teacher/reviews/${responseId}`,

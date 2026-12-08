@@ -249,8 +249,10 @@ function Standing({ view }: { view: TeacherResponseView }) {
   let label: string;
   let body: string | null = null;
   let draft = false;
+  // A learning answer is never scored: not "not yet".
+  if (view.session.mode === "learning") label = t("learning");
   // Nothing in force and no evaluation: one is running, or none has run (it may never, without the student's consent).
-  if (!inForce || inForce.status === "pending") label = view.response.status === "evaluating" ? t("pending") : t("notRun");
+  else if (!inForce || inForce.status === "pending") label = view.response.status === "evaluating" ? t("pending") : t("notRun");
   else if (inForce.returned) {
     label = t("returned");
     body = t("returnedBody");
@@ -513,7 +515,7 @@ function Assessment({ view }: { view: TeacherResponseView }) {
         {draft ? <Pill tone="sand">{t("draftPill")}</Pill> : null}
       </div>
       {evaluation === null ? (
-        <p className={styles.muted}>{view.response.status === "evaluating" ? t("evaluating") : t("none")}</p>
+        <p className={styles.muted}>{view.session.mode === "learning" ? t("learning") : view.response.status === "evaluating" ? t("evaluating") : t("none")}</p>
       ) : (
         <AssessmentBody view={view} evaluation={evaluation} draft={draft} words={words} />
       )}

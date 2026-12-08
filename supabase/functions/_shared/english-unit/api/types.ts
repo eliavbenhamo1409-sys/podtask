@@ -604,6 +604,64 @@ export interface TeacherSessionView {
   can_assess: boolean;
 }
 
+/**
+ * A report on one student, for her teacher to print or keep as a PDF, in
+ * Hebrew (§20). It is built from the same reading of each session as the
+ * student and session pages, so a number here and there cannot differ, and
+ * it makes no number of its own: no average, no trend, no conversion.
+ * Never in it: recordings, transcripts, evidence quotes, the questions'
+ * text, a teacher's reasons, a student's request, anything about her
+ * project. Those stay on the answer page, which logs the access.
+ */
+export interface TeacherStudentReport {
+  /** When the server made it, and for whom: both are printed on it. */
+  produced: { at: IsoTime; by: string | null };
+  student: { id: Uuid; name: string | null; unit_level: UnitLevel };
+  class: { id: Uuid; name: string };
+  goal: SessionGoal | null;
+  skills: ProgressView["skills"];
+  /** Her history, newest first, by the rule of `TeacherStudentView.sessions`. */
+  sessions: ReportSessionView[];
+  /** Her history is longer than a report holds: only the newest sessions are in it. */
+  cut: boolean;
+  /** Newest first. */
+  school_assessments: SchoolAssessmentView[];
+}
+
+export interface ReportSessionView {
+  session_id: Uuid;
+  at: IsoTime;
+  kind: SessionKind;
+  mode: SessionMode;
+  part: ExamPart | null;
+  status: EuSessionRow["status"];
+  /** Null for a session whose mode is never assessed (learning). `withheld` leaves out "not_a_simulation": a practice says so by its kind. */
+  result: { kind: ResultKind; standing: ResultStanding; total: number | null; total_display: number | null; withheld: string[] } | null;
+  answers: ReportAnswerView[];
+}
+
+export interface ReportAnswerView {
+  response: ResponseKey;
+  /** Null in a session that is never assessed. */
+  status: ResponseStatus | "pending" | null;
+  /** The score in force, as the session page shows it; null without one (waiting, sent back, never assessed). */
+  display: number | null;
+  points: number | null;
+  max_points: number;
+  source: "evaluation" | "teacher" | null;
+  reviewed: boolean;
+  returned: boolean;
+  /** The criterion grades of a score in force, in the rubric's order; null without one. */
+  criteria: Array<{ key: CriterionKey; score: number | null; weight: number }> | null;
+  deductions: Array<{ rule: string; percent: number }>;
+  zero_reasons: ZeroConditionKey[];
+}
+
+/** Whom a teacher can make a report on: the students of her active classes, by class. */
+export interface TeacherReportIndexView {
+  classes: Array<{ id: Uuid; name: string; unit_level: UnitLevel; students: Array<{ id: Uuid; name: string | null }> }>;
+}
+
 export interface RubricCriterionView {
   key: CriterionKey;
   weight: number;
@@ -830,6 +888,8 @@ export interface EuApi {
   "teacher.activity_view": { input: { class_id?: Uuid; kind?: "practice" | "simulation" }; output: TeacherActivityView };
   "teacher.student_view": { input: { student_id: Uuid }; output: TeacherStudentView };
   "teacher.session_view": { input: { session_id: Uuid }; output: TeacherSessionView };
+  "teacher.student_report": { input: { student_id: Uuid }; output: TeacherStudentReport };
+  "teacher.report_index": { input: Record<string, never>; output: TeacherReportIndexView };
   "teacher.review_queue": { input: Record<string, never>; output: ReviewQueueView };
   "teacher.response_view": { input: { response_id: Uuid }; output: TeacherResponseView };
   "teacher.review_decide": { input: ReviewDecideInput; output: { in_force: ResponseResult | null } };

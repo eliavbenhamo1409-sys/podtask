@@ -14,6 +14,7 @@ import { STUDENT_PROJECT_ACTIONS } from "../usecases/student-project.ts";
 import { STUDENT_VOICE_ACTIONS } from "../usecases/student-voice.ts";
 import { TEACHER_CORE_ACTIONS } from "../usecases/teacher.ts";
 import { TEACHER_CLASS_ACTIONS } from "../usecases/teacher-classes.ts";
+import { TEACHER_REPORT_ACTIONS } from "../usecases/teacher-report.ts";
 import { CONTENT_ACTIONS } from "../usecases/content.ts";
 import type { EuHooks } from "../services.ts";
 import { writeFeedback } from "../feedback.ts";
@@ -28,6 +29,7 @@ export const EU_REGISTRY: ActionRegistry = buildRegistry(
     STUDENT_VOICE_ACTIONS,
     TEACHER_CORE_ACTIONS,
     TEACHER_CLASS_ACTIONS,
+    TEACHER_REPORT_ACTIONS,
     CONTENT_ACTIONS,
   ],
   // Every action of the API has its implementation: a missing one fails here, at load, not as a 404 later.

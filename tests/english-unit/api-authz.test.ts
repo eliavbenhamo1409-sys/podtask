@@ -113,6 +113,7 @@ function cases(
     },
     { name: "teacher.accommodation_set", input: { student_id: PEOPLE.noa, extra_time_percent: 25 }, random: { student_id: RANDOM_ID, extra_time_percent: 25 }, code: "student_not_found" },
     { name: "teacher.student_view", input: { student_id: PEOPLE.noa }, random: { student_id: RANDOM_ID }, code: "student_not_found" },
+    { name: "teacher.student_report", input: { student_id: PEOPLE.noa }, random: { student_id: RANDOM_ID }, code: "student_not_found" },
     { name: "teacher.session_view", input: { session_id: sessionId }, random: { session_id: RANDOM_ID }, code: "session_not_found" },
     {
       name: "teacher.school_assessment_create",
@@ -156,7 +157,7 @@ test("a teacher reaches only the students she teaches now: anyone else's ids are
   for (const stranger of [PEOPLE.yael, PEOPLE.rami]) {
     assert.deepEqual(await dispatch(EU_REGISTRY, w.as(stranger), "teacher.review_queue", {}), { items: [] });
     // Her lists over all her students hold nobody of Tamar's.
-    for (const name of ["teacher.home", "teacher.activity_view"] as const) {
+    for (const name of ["teacher.home", "teacher.activity_view", "teacher.report_index"] as const) {
       assert.equal(JSON.stringify(await dispatch(EU_REGISTRY, w.as(stranger), name, {})).includes(PEOPLE.noa), false, `${name} as ${stranger}`);
     }
   }
@@ -176,6 +177,7 @@ test("a teacher reaches only the students she teaches now: anyone else's ids are
     assert.deepEqual(await refusal(dispatch(EU_REGISTRY, w.as(PEOPLE.tamar), c.name, c.input)), expected, `${c.name} after she left`);
   }
   assert.deepEqual(await dispatch(EU_REGISTRY, w.as(PEOPLE.tamar), "teacher.review_queue", {}), { items: [] });
+  assert.equal(JSON.stringify(await dispatch(EU_REGISTRY, w.as(PEOPLE.tamar), "teacher.report_index", {})).includes(PEOPLE.noa), false, "the report list after she left");
   assert.equal(await allRows(w), left);
 
   // She is back, and the class is archived: an archived class teaches nobody.
@@ -191,5 +193,6 @@ test("a teacher reaches only the students she teaches now: anyone else's ids are
     assert.deepEqual(await refusal(dispatch(EU_REGISTRY, w.as(PEOPLE.tamar), c.name, c.input)), expected, `${c.name} once the class is archived`);
   }
   assert.deepEqual(await dispatch(EU_REGISTRY, w.as(PEOPLE.tamar), "teacher.review_queue", {}), { items: [] });
+  assert.deepEqual(await dispatch(EU_REGISTRY, w.as(PEOPLE.tamar), "teacher.report_index", {}), { classes: [] }, "an archived class is not in the report list");
   assert.equal(await allRows(w), archived);
 });
