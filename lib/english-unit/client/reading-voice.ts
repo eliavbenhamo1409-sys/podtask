@@ -5,16 +5,19 @@
  * `Reader` has the device `Speaker`'s surface (speak, stop, prime, a
  * snapshot of what is being read), so every step reads through it unchanged.
  * When the room gives it the step's lines and a way to fetch them
- * (`setSource`, backed by `student.read_aloud`), reading those exact lines
- * plays clips the server synthesised from its own copy of each line, one by
- * one, the next fetched while the current one plays. A clip whose text is
- * not the line on screen is never played.
+ * (`setSource`, backed by `student.read_aloud`), reading any of those lines
+ * plays the server's clip of each, made from its own copy of the line, one
+ * by one, the next fetched while the current one plays. A clip whose text
+ * is not the line on screen is never played.
  *
  * Any failure (no clip, a different text, a clip that will not play) hands
  * the rest of the lines to the device voice, from the line it stopped at,
  * so the student always hears every line, word for word. After two
- * failures in a visit, the natural voice is not asked again. An exam never
- * gets a source: there the device voice reads the fixed lines, as before.
+ * failures in a visit, the natural voice is not asked again.
+ *
+ * Which sessions get a source, and how long a clip is waited for, is
+ * `reading-plan.ts`: learning and practice where a natural voice is
+ * offered, and a simulation every line of which was recorded in advance.
  */
 import { Speaker, SPEAKER_IDLE, type SpeakerSnapshot, type SpeakOutcome } from "./speech.ts";
 
@@ -28,8 +31,10 @@ export interface ReadClip {
 export interface LineSource {
   /** The lines the source can read, in order: the step's own `say`. */
   lines: readonly string[];
-  /** The clip of one line, or null when there is none (the reason does not matter here). */
+  /** The clip of one of them, by its place in `lines`, or null when there is none (the reason does not matter here). */
   fetch(index: number): Promise<ReadClip | null>;
+  /** How long a clip is waited for before the device voice reads the line. */
+  timeoutMs?: number;
 }
 
 /** Product decision (ours): failures in one visit after which the natural voice is left alone. */
@@ -42,8 +47,9 @@ function same(a: string, b: string): boolean {
   return a.replace(/\s+/g, " ").trim() === b.replace(/\s+/g, " ").trim();
 }
 
-function sameLines(a: readonly string[], b: readonly string[]): boolean {
-  return a.length === b.length && a.every((line, index) => same(line, b[index]));
+/** The place of a line among the source's own, or -1. */
+function placeIn(source: LineSource, line: string): number {
+  return source.lines.findIndex((own) => same(own, line));
 }
 
 function blobOf(clip: ReadClip): Blob {
@@ -113,9 +119,12 @@ export class Reader {
     this.source = source;
   }
 
-  /** Whether the natural voice will read these lines. */
+  /** Whether the natural voice will read these lines: each of them is one of the source's own (all of the step, or some of it). */
   covers(lines: readonly string[]): boolean {
-    return this.source !== null && this.failures < MAX_FAILURES && typeof Audio !== "undefined" && sameLines(lines, this.source.lines);
+    const source = this.source;
+    if (source === null || this.failures >= MAX_FAILURES || typeof Audio === "undefined") return false;
+    const spoken = lines.filter((line) => line.trim() !== "");
+    return spoken.length > 0 && spoken.every((line) => placeIn(source, line) >= 0);
   }
 
   prime(): void {
@@ -137,7 +146,9 @@ export class Reader {
       if (kept) return Promise.resolve(kept);
       let found = pending.get(index);
       if (!found) {
-        found = withTimeout(source.fetch(index), FETCH_TIMEOUT_MS);
+        // The clip is asked for by the line's place in the step, which is how the server knows it.
+        const place = text === undefined ? -1 : placeIn(source, text);
+        found = place < 0 ? Promise.resolve(null) : withTimeout(source.fetch(place), source.timeoutMs ?? FETCH_TIMEOUT_MS);
         pending.set(index, found);
       }
       return found;
@@ -148,7 +159,7 @@ export class Reader {
       const clip = await clipOf(index);
       if (run !== this.run) return "stopped";
       // The next line is fetched while this one plays.
-      if (index + 1 < lines.length) void clipOf(index + 1);
+      if (index + 1 < lines.length && lines[index + 1].trim() !== "") void clipOf(index + 1);
       if (!clip || !same(clip.text, text)) return this.fallBack(lines, index, options);
       this.keep(text, clip);
       const outcome = await this.play(clip, index, run);

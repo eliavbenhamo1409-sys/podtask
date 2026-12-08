@@ -152,14 +152,14 @@
     },
     "withdraw": {
       "title": "Withdraw AI processing consent for {name}?",
-      "body": "This takes effect at once: from her next step on, nothing of hers is sent to an AI service. Questions are read in the device's voice, and you assess her answers. The school can record consent again.",
+      "body": "This takes effect at once: from her next step on, nothing of hers is sent to an AI service. Questions are read in the device's voice, or in a simulation from recordings made in advance, and you assess her answers. The school can record consent again.",
       "confirm": "Withdraw consent",
       "done": "AI processing consent for {name} was withdrawn."
     },
     "consent": {
       "title": "AI processing consent",
       "count": "Consent in force: {granted} of {total}.",
-      "without": "Without consent the unit works as usual: questions are read in the device's voice, answers are recorded and measured by code, and you assess them. Nothing is sent to an AI service.",
+      "without": "Without consent the unit works as usual: questions are read in the device's voice, or in a simulation from recordings made in advance; answers are recorded and measured by code, and you assess them. Nothing of the student's is sent to an AI service.",
       "with": "With consent, her voice may go to AI services: Aria's live voice and the automatic assessment. Students are 15 to 18, so consent comes from a parent (through a link the student sends them) or from the school, when it holds the parents' consent.",
       "action": "Record the school's consent…",
       "all": "Every student in the class has consent in force.",

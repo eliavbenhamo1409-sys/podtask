@@ -449,15 +449,26 @@ test("read_aloud reads the line her step shows, by its place, never words the br
   await refused(go(w, PEOPLE.noa, "student.read_aloud", { session_id, index: 0 }), "session_ended");
 });
 
-test("read_aloud has the live voice's gate: never in an exam, never without AI consent or the current notice, and a failure leaves the line to the device", async () => {
+test("read_aloud never asks the provider for an exam's lines; in learning and practice it has the live voice's gate: never without AI consent or the current notice, and a failure leaves the line to the device", async () => {
   const { reading, read } = scriptedReading();
   const w = await makeWorld({ aiConsent: true, services: { reading } });
   await addContent(w.store, "approved");
+  // An exam is read from recordings made in advance, or by the device (voice-recorded.test.ts). Here nothing was
+  // recorded, she has AI consent on record and a reading provider is configured: still no line of it is asked of
+  // the provider, not at the equipment check and not in a step.
   const exam = await go(w, PEOPLE.noa, "student.session_start", { kind: "simulation", mode: "exam" });
-  assert.deepEqual(await go(w, PEOPLE.noa, "student.read_aloud", { session_id: exam.session_id, index: 0 }), { clip: null, reason: "exam_mode" });
+  const ready = await go(w, PEOPLE.noa, "student.session_view", { session_id: exam.session_id });
+  assert.equal(ready.recorded_reading, false);
+  assert.ok(sayOf(ready).length > 0, "an exam has instructions before its clock starts");
+  for (let index = 0; index < sayOf(ready).length; index++) {
+    assert.deepEqual(await go(w, PEOPLE.noa, "student.read_aloud", { session_id: exam.session_id, index }), { clip: null, reason: "not_recorded" });
+  }
   const begun = await go(w, PEOPLE.noa, "student.session_begin", { session_id: exam.session_id });
+  assert.equal(begun.recorded_reading, false);
   assert.ok(sayOf(begun).length > 0, "an exam has fixed lines to read");
-  assert.deepEqual(await go(w, PEOPLE.noa, "student.read_aloud", { session_id: exam.session_id, index: 0 }), { clip: null, reason: "exam_mode" });
+  for (let index = 0; index < sayOf(begun).length; index++) {
+    assert.deepEqual(await go(w, PEOPLE.noa, "student.read_aloud", { session_id: exam.session_id, index }), { clip: null, reason: "not_recorded" });
+  }
   assert.equal(read.length, 0, "the provider never hears an exam's lines");
 
   const w2 = await makeWorld({ services: { reading } });

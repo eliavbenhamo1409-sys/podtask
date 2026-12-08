@@ -30,9 +30,11 @@ import type { ConsentBasis, ConsentScope, EuConsentRow } from "./tables.ts";
  * 2026.12.2 added what a teacher sees, what Aria remembers, what happens to
  * her project, and what each kind of deletion leaves behind. 2026.12.3 added
  * Aria's live conversation and the natural reading voice (item "voice"),
- * and names their provider, OpenAI.
+ * and names their provider, OpenAI. 2026.12.4 says how a simulation is read:
+ * from recordings made in advance in that voice, the same for every student
+ * with or without approval for AI, with nothing of hers sent while they play.
  */
-export const CONSENT_NOTICE_VERSION = "2026.12.3";
+export const CONSENT_NOTICE_VERSION = "2026.12.4";
 
 export const CONSENT_POLICY = {
   /** Who can stand behind AI processing of a student's voice. Never the student alone. */

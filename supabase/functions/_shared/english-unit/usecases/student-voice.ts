@@ -23,8 +23,14 @@
  * is held to the live voice's gate (learning and practice only, AI consent,
  * the notice), although only the line is sent: the notice promises no model
  * hears anything in a session without that consent, and this keeps the
- * promise simple. In an exam the fixed lines are read by the device voice,
- * as written, and the provider is never called.
+ * promise simple.
+ *
+ * In an exam the provider is never called, whatever is configured and
+ * whatever she consented to. A simulation plays only lines recorded in
+ * advance (`voice/recorded.ts`), and only when every line it reads is
+ * recorded; otherwise the device voice reads them, as written. A recording
+ * is the same for every student and nothing of hers is sent for it, so it
+ * asks for no consent.
  *
  * `student.voice_metric` stores one timing of a live voice session, for the
  * P50/P95 targets (docs/english-unit/VOICE-PERFORMANCE.md): no audio, no
@@ -49,6 +55,7 @@ import { PART_OF_RESPONSE } from "../types.ts";
 import { SESSION_MINUTES } from "../views/cards.ts";
 import { liveVoiceView, sessionPart } from "../views/shared.ts";
 import { LIVE_VOICE } from "../voice/live-provider.ts";
+import { recordedLine } from "../voice/recorded.ts";
 import {
   buildVoicePrompts,
   VOICE_RULES,
@@ -259,16 +266,23 @@ export const STUDENT_VOICE_ACTIONS: RegisteredAction[] = [
       const { store, services } = ctx;
       const now = store.now();
       const session = await settleSession(store, found, now);
-      // In an exam the lines are read as written by the device voice; no provider hears them.
-      if (session.mode === "exam" || !modePolicy(session.mode).liveVoice) return { clip: null, reason: "exam_mode" };
       if (sessionEnded(session)) throw conflict("session_ended");
-      const blocker = readingBlocker(await loadConsent(store, session.student_id), services);
-      if (blocker !== null || !services.reading) return { clip: null, reason: blocker ?? "not_configured" };
+      const recordedOnly = session.mode === "exam" || !modePolicy(session.mode).liveVoice;
+      if (!recordedOnly) {
+        const blocker = readingBlocker(await loadConsent(store, session.student_id), services);
+        if (blocker !== null || !services.reading) return { clip: null, reason: blocker ?? "not_configured" };
+      }
       // The line as the screen has it now: nothing the browser sends can be read in its place.
       const view = await buildSessionView({ store, services }, session, now);
       const say = view.step.kind === "finished" ? [] : view.step.say;
       const text = say[input.index];
       if (typeof text !== "string" || text.trim() === "") return { clip: null, reason: "no_line" };
+      if (recordedOnly) {
+        // An exam plays what was recorded in advance and nothing else: no provider is called from it, and one voice reads all of it or none.
+        const recorded = view.recorded_reading ? await recordedLine(store, services, text) : null;
+        return recorded ? { clip: { text, audio: recorded.audio, mime: recorded.mime }, reason: null } : { clip: null, reason: "not_recorded" };
+      }
+      if (!services.reading) return { clip: null, reason: "not_configured" };
       try {
         const clip = await services.reading.read(text);
         return { clip: { text, audio: base64(clip.audio), mime: clip.mime }, reason: null };

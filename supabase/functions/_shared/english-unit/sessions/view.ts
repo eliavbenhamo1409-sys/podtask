@@ -32,6 +32,7 @@ import { conflict, type EuStore } from "../store.ts";
 import type { EuQuestionSetRow, EuResponseRow, EuSessionRow, EuStudentRow, EuVideoRow, FormSlot, HelpAction, IsoTime, QuestionSupport, ResponseEvent } from "../tables.ts";
 import type { LocalizedText, ResponseKey, SessionMode } from "../types.ts";
 import { liveVoiceView, sessionPart } from "../views/shared.ts";
+import { sessionRecorded } from "../voice/recorded.ts";
 import { examAnswerLines, examChooseLines, examReadyLines, setLines } from "./exam-script.ts";
 import { isPracticeMaterial, loadFormContent, type SetRef } from "./form.ts";
 import { clockView, deadlineMs, pastGrace, recordingRules, sessionEnded } from "./rules.ts";
@@ -273,7 +274,7 @@ function resultsReady(session: Pick<EuSessionRow, "mode">, latest: ReadonlyMap<R
 
 export interface ViewContext {
   store: EuStore;
-  services: Pick<EuServices, "voice">;
+  services: Pick<EuServices, "voice" | "sha256">;
 }
 
 export async function buildSessionView(ctx: ViewContext, session: EuSessionRow, now: IsoTime): Promise<SessionView> {
@@ -343,6 +344,8 @@ export async function buildSessionView(ctx: ViewContext, session: EuSessionRow, 
     help: [...policy.help],
     question_text: questionTextFor(policy, student),
     clip_captions: clipCaptionsFor(session.mode, student),
+    // One voice from the first line to the last: the recorded one only when every line this simulation reads was recorded before it was created.
+    recorded_reading: scripted && (session.status === "created" || session.status === "active") && (await sessionRecorded(store, ctx.services, session, content.sets)),
     voice: liveVoiceView(session.mode, consent, ctx.services),
     practice_material: isPracticeMaterial(session.form, content),
     clock: clockView(session, now),

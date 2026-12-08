@@ -343,7 +343,7 @@ create table public.eu_audit_log (
   at timestamp with time zone not null,
   actor_id uuid,
   actor_role text not null check (actor_role in ('student', 'teacher', 'content_admin', 'eu_admin', 'system')),
-  action text not null check (action in ('recording.access', 'review.decide', 'school_assessment.create', 'class.create', 'class.member_add', 'class.member_remove', 'accommodation.set', 'content.review', 'content.publish', 'content.disable', 'project.delete', 'data.delete', 'consent.record', 'consent.withdraw', 'content.install', 'evaluation.rerun', 'review.request', 'class.update', 'class.code_reset', 'content.save', 'content.playback', 'voice.grant', 'content.analyze')),
+  action text not null check (action in ('recording.access', 'review.decide', 'school_assessment.create', 'class.create', 'class.member_add', 'class.member_remove', 'accommodation.set', 'content.review', 'content.publish', 'content.disable', 'project.delete', 'data.delete', 'consent.record', 'consent.withdraw', 'content.install', 'evaluation.rerun', 'review.request', 'class.update', 'class.code_reset', 'content.save', 'content.playback', 'voice.grant', 'content.analyze', 'voice.record')),
   target_type text not null,
   target_id text,
   details jsonb not null check (jsonb_typeof(details) = 'object'),
@@ -360,6 +360,34 @@ create table public.eu_voice_metrics (
   at timestamp with time zone not null,
   seq bigint generated always as identity,
   check (metric <> 'reconnects' or value <= 100)
+);
+
+-- ------------------------------------------------------------------
+-- Lines recorded in advance (the recorded voice of a simulation)
+-- ------------------------------------------------------------------
+
+-- The sound of one recorded line, apart from its row so that asking whether
+-- a line is recorded never loads the sound. It is written first: a row of
+-- eu_readings always has its sound.
+create table public.eu_reading_audio (
+  id uuid primary key,
+  -- One clip, base64. A clip is at most 2 MiB (SPEECH_READING.maxClipBytes in voice/reading-provider.ts).
+  audio text not null check (length(audio) between 1 and 2796204),
+  seq bigint generated always as identity
+);
+
+-- One line recorded in Aria's voice (voice/recorded.ts). It holds no words:
+-- a line is found by a hash of its text. It names nobody and no student owns it.
+create table public.eu_readings (
+  id uuid primary key references public.eu_reading_audio(id) on delete cascade,
+  voice text not null,
+  line_hash text not null,
+  chars integer not null check (chars between 1 and 1000),
+  mime text not null,
+  bytes integer not null check (bytes between 1 and 2097152),
+  source text not null,
+  created_at timestamp with time zone not null,
+  seq bigint generated always as identity
 );
 
 -- ------------------------------------------------------------------
@@ -380,6 +408,8 @@ create unique index eu_class_members_active on public.eu_class_members (class_id
 -- A join code and a guardian link are looked up by their hash.
 create unique index eu_classes_join_code on public.eu_classes (join_code_hash) where join_code_hash is not null;
 create unique index eu_guardian_links_token on public.eu_guardian_links (token_hash);
+-- A line is recorded once in each recorded voice.
+create unique index eu_readings_voice_line on public.eu_readings (voice, line_hash);
 
 -- ------------------------------------------------------------------
 -- Lookups (every foreign key has an index)
@@ -429,7 +459,7 @@ begin
     'eu_students', 'eu_classes', 'eu_class_members', 'eu_staff', 'eu_consents', 'eu_guardian_links',
     'eu_projects', 'eu_videos', 'eu_question_sets', 'eu_sessions', 'eu_responses', 'eu_evaluations',
     'eu_feedback', 'eu_reviews', 'eu_school_assessments', 'eu_skill_evidence', 'eu_learning_profiles',
-    'eu_audit_log', 'eu_voice_metrics'
+    'eu_audit_log', 'eu_voice_metrics', 'eu_reading_audio', 'eu_readings'
   ] loop
     execute format('alter table public.%I enable row level security', v_table);
     execute format('revoke all on table public.%I from anon, authenticated', v_table);

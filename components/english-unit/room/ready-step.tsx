@@ -5,6 +5,10 @@
  * with one action each (the microphone, Aria's voice, begin). The step to
  * do now has the teal ring, a done step the yellow check.
  *
+ * The voice check plays what will read the questions: the device's own
+ * voice, or, before a simulation whose lines were recorded in advance, the
+ * first line of its instructions in that recorded voice (`recordedSample`).
+ *
  * A session that has begun and only needs its answer opened again (a call
  * that was cut short) shows one line and the same "begin" action.
  */
@@ -12,6 +16,7 @@ import { useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { MicIcon, VolumeIcon } from "@/components/podtask/icons";
 import { CheckBadge } from "@/components/podtask/check-badge";
+import { recordedSample } from "@/lib/english-unit/client/reading-plan";
 import { Button, Card, En } from "@/components/english-unit/ui/ui";
 import { LevelMeter, useStepFocus } from "./room-parts";
 import { clockText, type BarRender, type ReadyStepView, type RoomTools } from "./room-tools";
@@ -55,7 +60,7 @@ export function ReadyStep({ tools, step, bar }: { tools: RoomTools; step: ReadyS
   async function testVoice() {
     voice.speaker.prime();
     setTesting(true);
-    await tools.say([device("voice.sample")]);
+    await tools.say([recordedSample(view) ?? device("voice.sample")]);
     setTesting(false);
   }
 

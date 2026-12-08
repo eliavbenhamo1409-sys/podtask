@@ -734,6 +734,7 @@ export const AUDIT_ACTIONS = [
   "content.playback",
   "voice.grant",
   "content.analyze",
+  "voice.record",
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 
@@ -759,6 +760,38 @@ export interface EuVoiceMetricRow {
   at: IsoTime;
 }
 
+/**
+ * The sound of one line recorded in advance (`voice/recorded.ts`), apart
+ * from its row (`eu_readings`), so that asking "is this line recorded?"
+ * never loads the sound.
+ */
+export interface EuReadingAudioRow {
+  id: Uuid;
+  /** The clip, base64. */
+  audio: string;
+}
+
+/**
+ * One line recorded in advance in Aria's voice: what a simulation plays in
+ * place of the device's voice. It holds no words: a line is found by a hash
+ * of its text, so the wording of a set (the confidential bank included)
+ * stays in its own table. It names nobody and belongs to no student.
+ */
+export interface EuReadingRow {
+  /** Its sound has the same id (`eu_reading_audio`), written first: a row here always has a sound. */
+  id: Uuid;
+  /** The recorded voice it belongs to (`RECORDED_VOICE.id`). Lines of another voice are never played. */
+  voice: string;
+  /** SHA-256 of the line as it is read (`readingKey`). */
+  line_hash: string;
+  chars: number;
+  mime: string;
+  bytes: number;
+  /** What made the sound: provider, model and voice (`ReadingService.name`). */
+  source: string;
+  created_at: IsoTime;
+}
+
 /** Table name to row type. The store and the migration use exactly these names. */
 export interface EuTables {
   eu_students: EuStudentRow;
@@ -780,6 +813,8 @@ export interface EuTables {
   eu_learning_profiles: EuLearningProfileRow;
   eu_audit_log: EuAuditRow;
   eu_voice_metrics: EuVoiceMetricRow;
+  eu_reading_audio: EuReadingAudioRow;
+  eu_readings: EuReadingRow;
 }
 export type EuTable = keyof EuTables;
 
@@ -804,6 +839,8 @@ export const EU_PRIMARY_KEYS: { [T in EuTable]: keyof EuTables[T] & string } = {
   eu_learning_profiles: "student_id",
   eu_audit_log: "id",
   eu_voice_metrics: "id",
+  eu_reading_audio: "id",
+  eu_readings: "id",
 };
 
 /**
@@ -848,4 +885,5 @@ export const EU_UNIQUE_RULES: ReadonlyArray<{ name: string; table: EuTable; colu
   { name: "eu_classes_join_code", table: "eu_classes", columns: ["join_code_hash"] },
   { name: "eu_guardian_links_token", table: "eu_guardian_links", columns: ["token_hash"] },
   { name: "eu_projects_student", table: "eu_projects", columns: ["student_id"] },
+  { name: "eu_readings_voice_line", table: "eu_readings", columns: ["voice", "line_hash"] },
 ];

@@ -26,16 +26,36 @@
  * The library is shared: a content role is all an action asks, and an id
  * that does not exist is `video_not_found` / `question_set_not_found`.
  *
+ * The simulation's recorded voice (`voice/recorded.ts`) is kept here too:
+ * anyone with a content role sees how much of what a simulation reads is
+ * recorded (`content.voice_view`), and an administrator records what is
+ * missing, a few lines a call (`content.voice_record`). That call is the
+ * only place a set's wording is sent to the reading provider outside a
+ * student's own learning or practice session.
+ *
  * The audit log gets a row for every save, review, publication, removal,
  * playback check and installation, and for every analysis a model was asked
  * for, stored, refused or failed: ids, keys, versions, decisions, problem
  * codes and the reviewer's note, never the questions or the analysis
- * themselves.
+ * themselves. A recording of lines leaves a row with how many were
+ * recorded, never which.
  */
 import { audit } from "../api/audit.ts";
 import { defineAction, type ActionContext, type RegisteredAction } from "../api/registry.ts";
 import { actorOf } from "../api/scope.ts";
-import type { ContentHomeView, ContentReviewEntry, ContentSetView, ContentStatusView, ContentVersionRef, ContentVideoView, SetFields, VideoAnalyzeResult, VideoFields } from "../api/types.ts";
+import type {
+  ContentHomeView,
+  ContentReviewEntry,
+  ContentSetView,
+  ContentStatusView,
+  ContentVersionRef,
+  ContentVideoView,
+  RecordedVoiceResult,
+  RecordedVoiceView,
+  SetFields,
+  VideoAnalyzeResult,
+  VideoFields,
+} from "../api/types.ts";
 import * as v from "../api/validate.ts";
 import { rightsAllowPlayback, simulationUseBlockers } from "../content-rules.ts";
 import { fullSimulationBlockers, simulationBlockers } from "../content-select.ts";
@@ -58,6 +78,7 @@ import {
 } from "../content/versions.ts";
 import { brokenUniqueRule, conflict, EuError, invalid, type EuStore } from "../store.ts";
 import type { EuQuestionSetRow, EuVideoRow, VideoAnalysisMeta } from "../tables.ts";
+import { RECORDED_VOICE, recordedVoiceStatus, recordingBlocker, recordMissing, type RecordedVoiceStatus } from "../voice/recorded.ts";
 import { UNIT_LEVELS } from "../types.ts";
 import { clipView } from "../sessions/view.ts";
 import { acceptAnalysis, analysesExhausted, holdsAnalysis } from "./content-analysis.ts";
@@ -91,6 +112,17 @@ async function contentLibrary(): Promise<null> {
 
 function contentRole(ctx: Ctx): "content_admin" | "eu_admin" {
   return actorOf(ctx).roles.includes("content_admin") ? "content_admin" : "eu_admin";
+}
+
+/** The recorded voice as a content screen shows it: counts, whether more can be recorded now, and whether this person may. */
+function recordedVoiceView(ctx: Ctx, status: RecordedVoiceStatus): RecordedVoiceView {
+  return {
+    voice: RECORDED_VOICE.id,
+    script: status.script,
+    sets: status.sets,
+    blocker: recordingBlocker(ctx.services.reading),
+    may_record: actorOf(ctx).roles.includes("eu_admin"),
+  };
 }
 
 /** The row is still as the person's screen showed it. */
@@ -381,6 +413,29 @@ export const CONTENT_ACTIONS: RegisteredAction[] = [
         await audit(ctx, { action: "content.install", role: "eu_admin", target: "eu_content", id: null, details: { installed: result.installed, updated: result.updated } });
       }
       return result;
+    },
+  }),
+
+  defineAction("content.voice_view", {
+    input: v.nothing,
+    scope: contentLibrary,
+    handler: async (ctx): Promise<RecordedVoiceView> => recordedVoiceView(ctx, await recordedVoiceStatus(ctx.store, ctx.services)),
+  }),
+
+  defineAction("content.voice_record", {
+    input: v.nothing,
+    scope: contentLibrary,
+    handler: async (ctx): Promise<RecordedVoiceResult> => {
+      const { store, services } = ctx;
+      const before = await recordedVoiceStatus(store, services);
+      const reading = services.reading;
+      if (!reading || recordingBlocker(reading) !== null || before.missing.length === 0) return { ...recordedVoiceView(ctx, before), recorded_now: 0, failed: false };
+      const done = await recordMissing(store, services, reading, before.missing);
+      // That lines were recorded, and how many: never their words.
+      if (done.recorded > 0 || done.failed) {
+        await audit(ctx, { action: "voice.record", role: "eu_admin", target: "eu_readings", id: null, details: { voice: RECORDED_VOICE.id, source: reading.name, recorded: done.recorded, failed: done.failed } });
+      }
+      return { ...recordedVoiceView(ctx, await recordedVoiceStatus(store, services)), recorded_now: done.recorded, failed: done.failed };
     },
   }),
 

@@ -257,6 +257,25 @@
         "installed": "{installed} installed, {updated} updated.",
         "nothing": "Nothing to install: everything is already here."
       },
+      "voice": {
+        "title": "The simulation's recorded voice",
+        "lead": "A simulation has no live conversation. Its fixed lines and questions are played from recordings made in advance in Aria's voice, the same for every student. Reading them does not call the voice provider during the simulation.",
+        "script": "Fixed lines: {recorded} of {total} recorded.",
+        "sets": "Lines of approved sets: {recorded} of {total} recorded.",
+        "complete": "Everything is recorded.",
+        "rule": "A simulation is played from the recordings only if every line of it was recorded before it was opened. If one line is missing, the device's voice reads all of it.",
+        "sends": "Recording sends the wording of the missing lines to the voice provider (OpenAI), once, including sets from the confidential bank. It sends nothing of any student's.",
+        "record": "Record the missing lines",
+        "progress": "Recording: {recorded} of {total} lines.",
+        "done": "{count, plural, one {One line was recorded} other {# lines were recorded}}. Everything is recorded.",
+        "stopped": "{count, plural, =0 {No line was recorded} one {One line was recorded} other {# lines were recorded}}, and some are still missing. You can go on.",
+        "failed": "The voice provider did not answer, and the recording stopped. {count, plural, =0 {No line was recorded} one {One line was recorded and kept} other {# lines were recorded and kept}}. You can go on from there.",
+        "adminOnly": "Only an English Unit administrator can record.",
+        "notConfigured": "No voice provider is configured, so nothing can be recorded now.",
+        "voiceChanged": "The configured voice provider is not the voice these lines were recorded in. Nothing is recorded in another voice, so that a simulation is never heard in two voices.",
+        "loadFailed": "The state of the recordings did not load.",
+        "retry": "Try again"
+      },
       "clips": {
         "title": "Clips (Part C)",
         "noAnalysis": "Automatic analysis of a new clip is not connected yet. Every analysis here is checked by a person against the video.",

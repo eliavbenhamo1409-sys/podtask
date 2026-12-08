@@ -2,13 +2,14 @@
 
 /**
  * The content library's front page: whether a simulation can be built, and a full one,
- * for each level, the content that ships with the code, the clips of Part C
+ * for each level, the content that ships with the code, how much of what a
+ * simulation reads aloud is recorded in Aria's voice, the clips of Part C
  * with what each still needs, and every question set by part.
  *
  * Each row says its next step in words (the first reason it cannot go out,
  * or reach a simulation, yet); acting on a row is done on its own page.
  */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/lib/i18n/navigation";
 import { useEuAction, useEuQuery, type EuPrefetched } from "@/lib/english-unit/client/provider";
@@ -16,7 +17,7 @@ import { euRoutes } from "@/lib/english-unit/client/routes";
 import type { ContentHomeView, ExamPart, ReviewStatus } from "@/lib/english-unit/types";
 import { ChevronIcon } from "@/components/podtask/icons";
 import { ProblemState } from "@/components/english-unit/shell/states";
-import { Button, ButtonLink, Card, Choices, En, Notice, flipInRtl } from "@/components/english-unit/ui/ui";
+import { Button, ButtonLink, Card, Choices, En, Notice, Skeleton, flipInRtl } from "@/components/english-unit/ui/ui";
 import { BlockerList, clock, CONTENT_VIEWS, ContentError, splitBlocker, StatusPills, useBlockerWords } from "./content-parts";
 import { ContentLibrarySkeleton } from "./skeletons";
 import styles from "./content.module.css";
@@ -102,6 +103,121 @@ function Builtin({ view, admin }: { view: ContentHomeView; admin: boolean }) {
         <Notice live>{done.installed + done.updated > 0 ? t("installed", { installed: done.installed, updated: done.updated }) : t("nothing")}</Notice>
       ) : null}
       <ContentError error={install.error} />
+    </Card>
+  );
+}
+
+/** One press records until nothing is missing, a few lines a call. The cap is far above what a library needs: it only ends a loop that makes no sense. */
+const MAX_RECORD_CALLS = 400;
+
+type RecordRun = { state: "running" | "done" | "stopped" | "failed"; count: number };
+
+/**
+ * The simulation's recorded voice: how much of what a simulation reads aloud
+ * is recorded, and, for an administrator, recording what is missing. The
+ * card says before the button what recording sends to the voice provider.
+ */
+function RecordedVoice() {
+  const t = useTranslations("euContent.library.voice");
+  const query = useEuQuery("content.voice_view", {});
+  const record = useEuAction("content.voice_record");
+  const [run, setRun] = useState<RecordRun | null>(null);
+  const finished = useRef<HTMLParagraphElement>(null);
+  const view = query.data;
+
+  // Recording everything removes the button that was pressed: focus goes to what it did, which is then read once.
+  const done = run?.state === "done";
+  useEffect(() => {
+    if (done) finished.current?.focus();
+  }, [done]);
+
+  async function recordMissing() {
+    let count = 0;
+    setRun({ state: "running", count });
+    for (let calls = 0; calls < MAX_RECORD_CALLS; calls++) {
+      const out = await record.run({});
+      if (!out) {
+        // The call itself failed (its reason is shown below): what was recorded before it is kept.
+        setRun(count > 0 ? { state: "stopped", count } : null);
+        return;
+      }
+      count += out.recorded_now;
+      query.set(out);
+      const missing = out.script.total - out.script.recorded + (out.sets.total - out.sets.recorded);
+      if (out.failed) return setRun({ state: "failed", count });
+      if (missing === 0) return setRun({ state: "done", count });
+      if (out.blocker !== null || out.recorded_now === 0) return setRun({ state: "stopped", count });
+      setRun({ state: "running", count });
+    }
+    setRun({ state: "stopped", count });
+  }
+
+  const total = view ? view.script.total + view.sets.total : 0;
+  const recorded = view ? view.script.recorded + view.sets.recorded : 0;
+  const complete = view !== undefined && recorded === total;
+  const running = run?.state === "running";
+  return (
+    <Card as="section" className={styles.panel} aria-labelledby="eu-voice">
+      <h2 className={styles.panelTitle} id="eu-voice">
+        {t("title")}
+      </h2>
+      <p>{t("lead")}</p>
+      {view ? (
+        <>
+          <ul className={styles.voiceCounts}>
+            <li>{t("script", { recorded: view.script.recorded, total: view.script.total })}</li>
+            <li>{t("sets", { recorded: view.sets.recorded, total: view.sets.total })}</li>
+          </ul>
+          {complete ? <p className={styles.good}>{t("complete")}</p> : <p className={styles.hint}>{t("rule")}</p>}
+          {complete ? null : view.blocker !== null ? (
+            <Notice tone="warn">{t(view.blocker === "voice_changed" ? "voiceChanged" : "notConfigured")}</Notice>
+          ) : view.may_record ? (
+            <>
+              <p className={styles.hint}>{t("sends")}</p>
+              <div className={styles.controlsRow}>
+                <Button onClick={() => void recordMissing()} pending={running}>
+                  {t("record")}
+                </Button>
+              </div>
+            </>
+          ) : (
+            <p className={styles.hint}>{t("adminOnly")}</p>
+          )}
+          {/* Progress is said as it changes; the region is there before the first press, so the first change is heard too. */}
+          <p className={running ? styles.hint : styles.said} role="status">
+            {running ? t("progress", { recorded, total }) : ""}
+          </p>
+          {run?.state === "done" ? (
+            <p ref={finished} tabIndex={-1} className={styles.voiceDone}>
+              {t("done", { count: run.count })}
+            </p>
+          ) : null}
+          {run?.state === "stopped" ? <Notice live>{t("stopped", { count: run.count })}</Notice> : null}
+          {run?.state === "failed" ? (
+            <Notice tone="error" live>
+              {t("failed", { count: run.count })}
+            </Notice>
+          ) : null}
+          <ContentError error={record.error} />
+        </>
+      ) : query.error ? (
+        <Notice
+          tone="error"
+          live
+          action={
+            <Button tone="secondary" size="small" onClick={() => void query.refresh()} pending={query.fetching}>
+              {t("retry")}
+            </Button>
+          }
+        >
+          {t("loadFailed")}
+        </Notice>
+      ) : (
+        <div aria-busy="true" className={styles.voiceCounts}>
+          <Skeleton width="70%" height={18} />
+          <Skeleton width="80%" height={18} />
+        </div>
+      )}
     </Card>
   );
 }
@@ -226,6 +342,7 @@ export function ContentLibrary({ initial }: { initial: Promise<EuPrefetched<"con
       <div className={styles.twoCol}>
         <Simulation view={view} />
         <Builtin view={view} admin={admin} />
+        <RecordedVoice />
       </div>
       <Clips view={view} />
       <Sets view={view} />

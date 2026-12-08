@@ -13,6 +13,11 @@
  * in them is read from the exam structure, not typed here.
  *
  * A change to any line is a new `EXAM_SCRIPT_VERSION`.
+ *
+ * Who says the lines is not decided here. The device's own voice reads
+ * them, or, when every line of a simulation was recorded in advance, that
+ * recording is played (`voice/recorded.ts`): the same words either way.
+ * `examSpokenScript` lists the fixed lines that are spoken at all.
  */
 import { COBE_EXAM, COBE_PARTS } from "../cobe-structure.ts";
 import type { EuQuestionSetRow } from "../tables.ts";
@@ -49,10 +54,21 @@ export function setLines(set: Prompt): string[] {
 
 const RECORDINGS = `Answer each set of questions in one recording. You may use up to ${inWords(COBE_EXAM.maxAudioFilesPerQuestion)} recordings for one answer.`;
 
+const WELCOME = "Welcome to the speaking simulation.";
+
+/**
+ * The line the equipment check plays before a simulation whose voice is
+ * recorded: the first line of the instructions. The instructions are shown
+ * in writing, and nothing else of them is spoken.
+ */
+export function examVoiceCheckLine(): string {
+  return WELCOME;
+}
+
 /** Before the simulation begins. `limitSeconds` is this student's own time, extra time included. */
 export function examReadyLines(limitSeconds: number): string[] {
   return [
-    "Welcome to the speaking simulation.",
+    WELCOME,
     "This is practice. It is not the official exam, and its result is not an official grade.",
     `The simulation has three parts. You have ${spokenDuration(limitSeconds)} for all of them, and the clock on the screen shows how much time is left.`,
     "To answer, start a recording and speak. Stop the recording when you have finished.",
@@ -88,11 +104,16 @@ export const EXAM_LINES = {
   partCSecond: ["This is the second set of questions about the clip.", "Record a separate answer for this set."],
 } as const;
 
+/** How an offered set is announced: "Set one.", "Set two.". */
+function setLabel(index: number): string {
+  return `Set ${inWords(index + 1)}.`;
+}
+
 /** Part A, before the choice: the part's lines, then each offered set in turn. */
 export function examChooseLines(options: readonly Prompt[]): string[] {
   const lines: string[] = [...EXAM_LINES.partA];
   options.forEach((set, index) => {
-    lines.push(`Set ${inWords(index + 1)}.`, ...setLines(set));
+    lines.push(setLabel(index), ...setLines(set));
   });
   lines.push(EXAM_LINES.choose);
   return lines;
@@ -103,4 +124,17 @@ export function examAnswerLines(response: ResponseKey, set: Prompt): string[] {
   const fixed: readonly string[] =
     response === "A" ? EXAM_LINES.chosen : response === "B" ? EXAM_LINES.partB : response === "C1" ? EXAM_LINES.partC : EXAM_LINES.partCSecond;
   return [...fixed, ...setLines(set)];
+}
+
+/**
+ * Every fixed line a simulation speaks, whatever its sets: the equipment
+ * check's sample, each part's lines and the label of each set Part A
+ * offers. With the lines of the sets themselves, this is all a simulation
+ * reads aloud, and so all that is recorded for its recorded voice. A test
+ * walks whole simulations and finds every line they read in one of the two
+ * (`voice-recorded.test.ts`).
+ */
+export function examSpokenScript(): string[] {
+  const labels = Array.from({ length: COBE_PARTS.A.setsOffered }, (_, index) => setLabel(index));
+  return [examVoiceCheckLine(), ...EXAM_LINES.partA, ...labels, EXAM_LINES.choose, ...EXAM_LINES.chosen, ...EXAM_LINES.partB, ...EXAM_LINES.partC, ...EXAM_LINES.partCSecond];
 }

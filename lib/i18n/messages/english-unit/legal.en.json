@@ -18,11 +18,11 @@
         },
         "ai": {
           "title": "How AI is used",
-          "body": "Only if a parent or the school has approved it are AI services used: a recording of an answer may be sent to a service that transcribes it and suggests an assessment, and Aria may talk with you live (see the next item). Without that approval the unit works as usual: questions are read in the device's voice, and a teacher assesses your answer."
+          "body": "Only if a parent or the school has approved it are AI services used: a recording of an answer may be sent to a service that transcribes it and suggests an assessment, and Aria may talk with you live (see the next item). Without that approval the unit works as usual, and nothing of yours is sent to an AI service: questions are read in the device's voice, or in a simulation from recordings made in advance (see the next item), and a teacher assesses your answer."
         },
         "voice": {
-          "title": "A live conversation with Aria",
-          "body": "In learning and practice, and only with approval for AI, Aria can talk with you live, and the questions are read in a natural voice. Both come from OpenAI's service: during the conversation your voice goes to it, and Aria's voice and words come from it. For the reading, only the question's text is sent. We do not keep the conversation itself, only technical timings (such as how long it took to connect). In practice Aria does not hear the answer you record; in learning she hears it so she can talk with you about it. You can turn the conversation off at any time. A simulation has no live conversation."
+          "title": "A live conversation with Aria, and the voice that reads",
+          "body": "In learning and practice, and only with approval for AI, Aria can talk with you live, and the questions are read in a natural voice. Both come from OpenAI's service: during the conversation your voice goes to it, and Aria's voice and words come from it. For the reading, only the question's text is sent. We do not keep the conversation itself, only technical timings (such as how long it took to connect). In practice Aria does not hear the answer you record; in learning she hears it so she can talk with you about it. You can turn the conversation off at any time. A simulation has no live conversation: its instructions and questions are played from recordings made in advance in the same computer-generated voice, the same for every student, with or without approval for AI. Those recordings were made from the text of the instructions and questions only, and nothing of yours is sent to the service while they are read. Where there is no recording, the device's voice reads."
         },
         "remember": {
           "title": "What Aria remembers",
@@ -57,7 +57,7 @@
       "lead": "This request comes from {name}, who practises for the English oral Bagrut in English Unit, a practice environment by Podtask. Using AI there needs a parent's approval.",
       "what": {
         "title": "What the approval allows",
-        "body": "With your approval, recordings of {name}'s answers may be sent to an AI service that transcribes them and suggests an assessment. A project document, if one is uploaded, may also be sent for analysis. In learning and practice, Aria may also talk with {name} live and read the questions in a natural voice, through OpenAI's service. Without approval the unit works as usual: questions are read in the device's voice, answers are recorded and measured by code, and a teacher assesses them. Nothing is sent to an AI service."
+        "body": "With your approval, recordings of {name}'s answers may be sent to an AI service that transcribes them and suggests an assessment. A project document, if one is uploaded, may also be sent for analysis. In learning and practice, Aria may also talk with {name} live and read the questions in a natural voice, through OpenAI's service. Without approval the unit works as usual: questions are read in the device's voice, or in a simulation from recordings made in advance in a computer-generated voice, the same for every student; answers are recorded and measured by code, and a teacher assesses them. Nothing of {name}'s is sent to an AI service."
       },
       "facts": {
         "title": "Good to know",

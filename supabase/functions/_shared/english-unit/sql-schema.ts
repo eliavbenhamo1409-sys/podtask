@@ -301,6 +301,20 @@ export const EU_SCHEMA: { [T in EuTable]: Columns<EuTables[T]> } = {
     value: col("float"),
     at: col("time"),
   },
+  eu_reading_audio: {
+    id: col("uuid"),
+    audio: col("text"),
+  },
+  eu_readings: {
+    id: col("uuid"),
+    voice: col("text"),
+    line_hash: col("text"),
+    chars: col("int"),
+    mime: col("text"),
+    bytes: col("int"),
+    source: col("text"),
+    created_at: col("time"),
+  },
 };
 
 /** The Postgres type of each kind, as the migration declares it and as a parameter is cast. */

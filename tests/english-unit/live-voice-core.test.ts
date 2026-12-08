@@ -10,7 +10,10 @@
  *    is told, the turns between the screen's reading and Aria, the goodbye,
  *    help through the step on screen), on a stand-in connection;
  *  - lib/english-unit/client/reading-voice.ts: the fixed lines in a natural
- *    voice, checked line by line, with the device voice as the fallback.
+ *    voice, checked line by line, with the device voice as the fallback;
+ *  - lib/english-unit/client/reading-plan.ts: which sessions a natural voice
+ *    reads (learning and practice where one is offered, a simulation that
+ *    was recorded in advance), and what the equipment check plays.
  *
  * What this does not cover: WebRTC, real audio levels and the provider's
  * session (lib/english-unit/client/live-voice.ts drives those in a browser;
@@ -40,6 +43,8 @@ import {
 import { LIVE_OFF, LiveVoice, type HushReason, type LiveVoiceOptions, type LiveVoiceSnapshot } from "../../lib/english-unit/client/live-voice.ts";
 import { RoomVoice, type VoiceLike } from "../../lib/english-unit/client/room-voice.ts";
 import { Reader, type ReadClip } from "../../lib/english-unit/client/reading-voice.ts";
+import { CLIP_WAIT_MS, readingPlan, recordedSample } from "../../lib/english-unit/client/reading-plan.ts";
+import type { SessionStep, SessionView } from "../../supabase/functions/_shared/english-unit/api/types.ts";
 import type { SpeakOutcome } from "../../lib/english-unit/client/speech.ts";
 
 const HELP: HelpAction[] = ["repeat_question", "explain_question", "help", "retry"];
@@ -942,7 +947,7 @@ const globals = globalThis as Record<string, unknown>;
 const LINES = ["Read this lead-in.", "First question?", "Second question?"];
 const clip = (text: string): ReadClip => ({ text, audio: "//uQRA==", mime: "audio/mpeg" });
 
-function reader(fetch: (index: number) => Promise<ReadClip | null>) {
+function reader(fetch: (index: number) => Promise<ReadClip | null>, over: { lines?: readonly string[]; timeoutMs?: number } = {}) {
   FakeAudio.played = [];
   FakeAudio.failWith = null;
   globals.Audio = FakeAudio;
@@ -950,7 +955,8 @@ function reader(fetch: (index: number) => Promise<ReadClip | null>) {
   const voice = new Reader(device as unknown as ConstructorParameters<typeof Reader>[0]);
   const asked: number[] = [];
   voice.setSource({
-    lines: LINES,
+    lines: over.lines ?? LINES,
+    ...(over.timeoutMs === undefined ? {} : { timeoutMs: over.timeoutMs }),
     fetch: (index) => {
       asked.push(index);
       return fetch(index);
@@ -1043,11 +1049,111 @@ test("a browser that waits for a touch, and a stop, are passed on as they are, n
   assert.ok(stopped.device.stopped >= 1, "both voices are stopped");
 });
 
-test("no source (an exam, or no natural voice offered): the device voice reads, as before", async () => {
+test("no source (no natural voice offered, or a simulation that was not recorded): the device voice reads, as before", async () => {
   const { voice, device } = reader(async (index) => clip(LINES[index]));
   voice.setSource(null);
   assert.equal(voice.covers(LINES), false);
   assert.equal(await voice.speak([...LINES]), "done");
   assert.deepEqual(device.read, [LINES]);
   assert.equal(FakeAudio.played.length, 0);
+});
+
+test("some of a step's lines can be read alone: each is asked for by its own place in the step, and a line that is not the step's leaves all of them to the device", async () => {
+  const { voice, device, asked } = reader(async (index) => clip(LINES[index]));
+  assert.equal(voice.covers([LINES[2]]), true);
+  assert.equal(voice.covers(["", LINES[1], " "]), true, "blank lines are not read, so they are not asked about");
+  assert.equal(voice.covers([]), false);
+  assert.equal(voice.covers(["", " "]), false);
+  assert.equal(voice.covers([LINES[0], "Something else."]), false);
+
+  const marks: Array<number | null> = [];
+  voice.subscribe(() => marks.push(voice.getSnapshot().line));
+  const last = voice.speak([LINES[2]]);
+  await playThrough(1);
+  assert.equal(await last, "done");
+  assert.deepEqual(asked, [2], "the step's third line, asked for as the third");
+  assert.deepEqual(marks.filter((line) => line !== null), [0], "and marked as the first of what was read");
+
+  const two = voice.speak(["", LINES[1], LINES[0]]);
+  await playThrough(2);
+  assert.equal(await two, "done");
+  assert.deepEqual(asked, [2, 1, 0]);
+  assert.deepEqual(device.read, [], "the device voice was not needed");
+
+  assert.equal(await voice.speak([LINES[0], "Something else."]), "done");
+  assert.deepEqual(device.read, [[LINES[0], "Something else."]]);
+  assert.deepEqual(asked, [2, 1, 0], "nothing is asked of the server for lines it does not have");
+});
+
+test("a source says how long its clips are waited for: a recorded line gets four seconds, then the device voice reads it", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  assert.deepEqual(CLIP_WAIT_MS, { natural: 8000, recorded: 4000 });
+  const { voice, device } = reader(() => new Promise(() => {}), { timeoutMs: CLIP_WAIT_MS.recorded });
+  const slow = voice.speak([...LINES]);
+  await Promise.resolve();
+  t.mock.timers.tick(CLIP_WAIT_MS.recorded - 1);
+  await Promise.resolve();
+  assert.deepEqual(device.read, [], "still waited for");
+  t.mock.timers.tick(1);
+  assert.equal(await slow, "done");
+  assert.deepEqual(device.read, [LINES]);
+});
+
+/* ------------------------------ which sessions a natural voice reads ------------------------------ */
+
+type PlanView = Pick<SessionView, "mode" | "voice" | "recorded_reading" | "step">;
+const SAY = ["Welcome to the speaking simulation.", "You have 30 minutes.", "Press begin when you are ready."];
+const OFFERED = { available: true, reason: null, engine: "realtime" } as const;
+const NOT_OFFERED = { available: false, reason: "no_ai_consent", engine: null } as const;
+const IN_EXAM = { available: false, reason: "exam_mode", engine: null } as const;
+const READY: SessionStep = { kind: "ready", say: SAY };
+const CHOOSE: SessionStep = { kind: "choose", response: "A", say: LINES, options: [] };
+const FINISHED: SessionStep = { kind: "finished", results_ready: false };
+
+test("a simulation is read by its recordings only when all of it was recorded; learning and practice by the natural voice where one is offered", () => {
+  const exam = (step: SessionStep, recorded: boolean): PlanView => ({ mode: "exam", voice: IN_EXAM, recorded_reading: recorded, step });
+  const practice = (step: SessionStep, voice: PlanView["voice"]): PlanView => ({ mode: "practice", voice, recorded_reading: false, step });
+
+  // A simulation: its recordings, waited for four seconds a line. The live voice's gate (always shut in an exam) is not asked.
+  assert.deepEqual(readingPlan(exam(CHOOSE, true)), { lines: LINES, timeoutMs: 4000 });
+  assert.equal(readingPlan(exam(CHOOSE, false)), null, "a simulation with any line not recorded: the device voice reads all of it");
+  assert.equal(readingPlan(exam(FINISHED, true)), null);
+  assert.equal(readingPlan(exam({ kind: "choose", response: "A", say: [], options: [] }, true)), null, "nothing to read");
+
+  // Before it begins: the first line of the instructions only. The rest she reads, and her own clock is never spoken.
+  assert.deepEqual(readingPlan(exam(READY, true)), { lines: [SAY[0]], timeoutMs: 4000 });
+  assert.equal(recordedSample(exam(READY, true)), SAY[0], "the equipment check plays what will read the simulation");
+  assert.equal(recordedSample(exam(READY, false)), null, "not recorded: the device's own sample");
+  assert.equal(recordedSample(exam(CHOOSE, true)), null, "only before it begins");
+
+  // Learning and practice: the lines as they are synthesised, eight seconds a line, where the server offers a natural voice.
+  assert.deepEqual(readingPlan(practice(CHOOSE, OFFERED)), { lines: LINES, timeoutMs: 8000 });
+  assert.deepEqual(readingPlan({ mode: "learning", voice: OFFERED, recorded_reading: false, step: CHOOSE }), { lines: LINES, timeoutMs: 8000 });
+  assert.equal(readingPlan(practice(CHOOSE, NOT_OFFERED)), null);
+  assert.equal(readingPlan(practice(READY, OFFERED)), null, "nothing is read before a practice begins");
+  assert.equal(recordedSample(practice(READY, OFFERED)), null, "and its equipment check is the device's sample");
+  assert.equal(readingPlan(practice(FINISHED, OFFERED)), null);
+  // A flag that should never be set outside a simulation changes nothing there.
+  assert.equal(readingPlan({ mode: "practice", voice: NOT_OFFERED, recorded_reading: true, step: CHOOSE }), null);
+
+  // The plan is a copy: the reader's source never holds the view's own array.
+  assert.notEqual(readingPlan(exam(CHOOSE, true))?.lines, LINES);
+});
+
+test("the equipment check of a recorded simulation: the reader asks for the first line of the instructions and plays it; without it the device reads its sample", async () => {
+  const plan = readingPlan({ mode: "exam", voice: IN_EXAM, recorded_reading: true, step: READY });
+  assert.ok(plan);
+  const { voice, device, asked } = reader(async (index) => clip(plan.lines[index]), { lines: plan.lines, timeoutMs: plan.timeoutMs });
+  const sample = voice.speak([SAY[0]]);
+  await playThrough(1);
+  assert.equal(await sample, "done");
+  assert.deepEqual(asked, [0]);
+  assert.deepEqual(device.read, []);
+  // A line of the instructions that is only shown is not the source's: the device would read it, and the server is not asked.
+  assert.equal(voice.covers([SAY[1]]), false);
+
+  // The recording does not arrive: the device voice says the same line.
+  const missing = reader(async () => null, { lines: plan.lines, timeoutMs: plan.timeoutMs });
+  assert.equal(await missing.voice.speak([SAY[0]]), "done");
+  assert.deepEqual(missing.device.read, [[SAY[0]]]);
 });

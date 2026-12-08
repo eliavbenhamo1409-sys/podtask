@@ -17,14 +17,12 @@ export function ContentLibrarySkeleton() {
     <div className={styles.page} aria-busy="true">
       <Head />
       <div className={styles.twoCol}>
-        <Card className={styles.panel}>
-          <Skeleton width="40%" height={22} />
-          <Skeleton height={56} />
-        </Card>
-        <Card className={styles.panel}>
-          <Skeleton width="40%" height={22} />
-          <Skeleton height={56} />
-        </Card>
+        {[0, 1, 2].map((key) => (
+          <Card key={key} className={styles.panel}>
+            <Skeleton width="40%" height={22} />
+            <Skeleton height={56} />
+          </Card>
+        ))}
       </div>
       <div className={styles.group}>
         <Skeleton width="30%" height={24} />

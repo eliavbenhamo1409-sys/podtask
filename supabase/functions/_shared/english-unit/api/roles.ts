@@ -10,6 +10,7 @@
  *   teacher        the classes she teaches and the students in them
  *   content_admin  the content library (videos, question sets)
  *   eu_admin       the same as content_admin, plus installing built-in content
+ *                  and recording the simulation's voice
  *   "public"       no account: a guardian acting through a one-time link
  */
 import type { EuRole } from "../tables.ts";
@@ -87,6 +88,8 @@ export const ACTION_ROLES: Record<EuActionName, ActionRoles> = {
   "teacher.school_assessment_create": TEACHER,
   "content.home": CONTENT,
   "content.install_builtin": ["eu_admin"],
+  "content.voice_view": CONTENT,
+  "content.voice_record": ["eu_admin"],
   "content.video_view": CONTENT,
   "content.video_save": CONTENT,
   "content.video_playback": CONTENT,

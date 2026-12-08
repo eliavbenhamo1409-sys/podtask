@@ -125,10 +125,11 @@ export interface LiveVoiceView {
 
 /**
  * One fixed line of the step on screen, read aloud in a natural voice
- * (`student.read_aloud`), or why there is none: "exam_mode" |
- * "no_ai_consent" | "notice_not_read" | "not_configured" | "no_line"
- * (nothing to read at that index now) | "reading_unavailable" (the
- * provider failed). Without one the device voice reads the line.
+ * (`student.read_aloud`), or why there is none: "no_ai_consent" |
+ * "notice_not_read" | "not_configured" | "no_line" (nothing to read at that
+ * index now) | "reading_unavailable" (the provider failed) | "not_recorded"
+ * (a simulation, which plays only lines recorded in advance, and this one
+ * is not). Without one the device voice reads the line.
  */
 export interface ReadAloudView {
   clip: {
@@ -329,6 +330,13 @@ export interface SessionView {
    */
   clip_captions: boolean;
   voice: LiveVoiceView;
+  /**
+   * A simulation every line of which was recorded in advance in Aria's
+   * voice: `student.read_aloud` hands the recordings out, and no provider is
+   * called. False for every other session, and for a simulation with any
+   * line not recorded: there the device's voice reads all of it.
+   */
+  recorded_reading: boolean;
   /** The content was not yet reviewed by a person: shown as practice material. */
   practice_material: boolean;
   clock: {
@@ -744,6 +752,35 @@ export interface ContentHomeView {
   analysis_available: boolean;
 }
 
+/**
+ * The recorded voice of the simulation, as the content area shows it: how
+ * much of what a simulation reads aloud is recorded. Counts only, never a
+ * line's wording.
+ */
+export interface RecordedVoiceView {
+  /** The recorded voice the counts are of (`RECORDED_VOICE.id`). */
+  voice: string;
+  /** The script's spoken lines. */
+  script: { total: number; recorded: number };
+  /** The lines of the approved sets a simulation may use, at any level. */
+  sets: { total: number; recorded: number };
+  /**
+   * Why nothing can be recorded now: "not_configured" (no reading provider)
+   * | "voice_changed" (the provider is not the one this voice is recorded
+   * with), or null.
+   */
+  blocker: string | null;
+  /** The person looking may record: an administrator of the unit. */
+  may_record: boolean;
+}
+
+/** What one call to `content.voice_record` did, and where the recorded voice stands after it. */
+export interface RecordedVoiceResult extends RecordedVoiceView {
+  recorded_now: number;
+  /** The provider failed on a line: nothing more was asked of it in this call. */
+  failed: boolean;
+}
+
 /** What came of asking a model to draft a clip's analysis. */
 export interface VideoAnalyzeResult {
   /** A draft was stored. */
@@ -932,6 +969,8 @@ export interface EuApi {
   /* ---- content ---- */
   "content.home": { input: Record<string, never>; output: ContentHomeView };
   "content.install_builtin": { input: Record<string, never>; output: { installed: number; updated: number } };
+  "content.voice_view": { input: Record<string, never>; output: RecordedVoiceView };
+  "content.voice_record": { input: Record<string, never>; output: RecordedVoiceResult };
   "content.video_view": { input: { video_id: Uuid }; output: ContentVideoView };
   /** Without `video_id`: a new clip. With it: `updated_at` is the row's as the editor's screen showed it. */
   "content.video_save": { input: { video_id?: Uuid; updated_at?: IsoTime; fields: VideoFields }; output: { video_id: Uuid } };

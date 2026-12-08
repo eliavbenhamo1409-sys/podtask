@@ -20,8 +20,10 @@
  * fixed lines are read in a natural voice (`student.read_aloud`). Sounds
  * never overlap: while the screen reads, a clip plays or an answer is
  * recorded, Aria's live voice is silent (and, except while a learning
- * answer is recorded, does not hear either). An exam has neither: its
- * lines are read by the device's own voice, as before.
+ * answer is recorded, does not hear either). An exam has no live voice and
+ * no model: its lines are read by the device's own voice, or, when every
+ * one of them was recorded in advance, played from those recordings
+ * (`reading-plan.ts`).
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
@@ -29,6 +31,7 @@ import { useRouter } from "@/lib/i18n/navigation";
 import { euErrorCode, isTransient } from "@/lib/english-unit/client/errors";
 import { useEu, useEuQuery, type EuPrefetched } from "@/lib/english-unit/client/provider";
 import { clipEndedNote } from "@/lib/english-unit/client/live-voice-core";
+import { readingPlan } from "@/lib/english-unit/client/reading-plan";
 import type { LineSource } from "@/lib/english-unit/client/reading-voice";
 import { euRoutes } from "@/lib/english-unit/client/routes";
 import type { EuActionName, EuInput, EuOutput, SessionView } from "@/lib/english-unit/types";
@@ -234,19 +237,21 @@ function Room({ view, onView, refresh }: { view: SessionView; onView(view: Sessi
     [speaker, room],
   );
 
-  // The step's own lines in a natural voice, where the server offers it (never in an exam): each clip is the server's copy of the line, checked against the screen's before it plays.
+  // The step's own lines in a natural voice, where the session has one (`readingPlan`): each clip is the server's copy of the line, checked against the screen's before it plays.
   const step = view.step;
-  const natural = view.voice.available && view.mode !== "exam";
-  const lineText = step.kind === "choose" || step.kind === "answer" ? step.say.join("\n") : "";
+  const plan = readingPlan(view);
+  const lineText = plan ? plan.lines.join("\n") : "";
+  const clipWaitMs = plan ? plan.timeoutMs : 0;
   const source = useMemo<LineSource | null>(
     () =>
-      natural && lineText !== ""
+      lineText !== ""
         ? {
             lines: lineText.split("\n"),
+            timeoutMs: clipWaitMs,
             fetch: async (index) => (await call("student.read_aloud", { session_id: sessionId, index })).clip,
           }
         : null,
-    [natural, lineText, call, sessionId],
+    [lineText, clipWaitMs, call, sessionId],
   );
   // Before the step's own effects run (it reads on arrival).
   useLayoutEffect(() => {

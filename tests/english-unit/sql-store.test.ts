@@ -142,6 +142,8 @@ function fullRows(db: Shape, people: People): Record<EuTable, Row> {
     for (const [name, column] of Object.entries(EU_SCHEMA[table] as unknown as Record<string, ColumnSpec>)) {
       const fk = db.fks[table]?.[name];
       if (column.user) row[name] = table === "eu_classes" ? people.teacher : table === "eu_staff" ? people.staff : people.student;
+      // A key that is itself a key into another table (a recorded line and its sound share one id) takes that table's id.
+      else if (fk && name === EU_PRIMARY_KEYS[table]) row[name] = ids[fk.ref as EuTable];
       else if (name === EU_PRIMARY_KEYS[table]) row[name] = ids[table];
       else if (fk) row[name] = ids[fk.ref as EuTable];
       else if (column.values) row[name] = column.values[0];
