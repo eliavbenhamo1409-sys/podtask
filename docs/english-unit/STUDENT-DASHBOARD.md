@@ -37,8 +37,10 @@ names. The bar never waits for data: her name and level fill in when the
 server answers, and the page below has its own skeleton.
 
 The tab pages have no link back home: the bar is the way between sections.
-A part's practice page and a results page keep one link, "Back to
-practice", because they sit inside that section. Under every page a footer
+A part's practice page keeps one link, "Back to practice", because it sits
+inside that section; a results page keeps one link back to the section its
+session belongs to ("Back to the simulation" after a simulation, "Back to
+practice" otherwise). Under every page a footer
 says that this is a practice environment, not the official Bagrut exam, and
 that its scores are estimates only. A skip link leads to the page's content.
 
