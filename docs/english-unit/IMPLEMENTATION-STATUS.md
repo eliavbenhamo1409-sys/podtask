@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Status | The state of the unit on 2026-12-08, at commit d7e2059, which added this file. The commits after it changed only this file, until one reorganised the bars and the student's home (`STUDENT-DASHBOARD.md`, sections 1 and 3; `DESIGN-SYSTEM.md`, section 4), and 1442ff1 connected Aria's live voice and a natural reading voice in code (section 3). **Nothing of the unit is deployed**: its commits are on the local `test` branch and have not been pushed, the migration is not applied, and the `eu` edge function is not deployed. |
+| Status | The state of the unit on 2026-12-08, at commit d7e2059, which added this file. The commits after it changed only this file, until one reorganised the bars and the student's home (`STUDENT-DASHBOARD.md`, sections 1 and 3; `DESIGN-SYSTEM.md`, section 4), and 1442ff1 connected Aria's live voice and a natural reading voice in code (section 3); c6c0733, ff835ea and 8b51c63 then made her open the conversation before anything is read and took a meeting no screen can hold out of the home's next step. **Nothing of the unit is deployed**: its commits are on the local `test` branch and have not been pushed, the migration is not applied, and the `eu` edge function is not deployed. |
 | Verified against | The code, the test runs and the hand checks named in each section, and the other documents of this folder (section 9) |
 | Code described | Everything the unit adds: `supabase/functions/_shared/english-unit/`, `supabase/functions/eu/`, `supabase/migrations/20261207000001_english_unit.sql`, `app/[locale]/englishunit/`, `app/api/eu-dev/`, `components/english-unit/`, `lib/english-unit/`, `lib/i18n/messages/english-unit/`, `public/english-unit/`, `tests/english-unit/` |
 | Open items | Sections 3 to 7 |
@@ -135,6 +135,11 @@ project is the production one (`DATABASE-CONTRACTS.md`, section 8):
   connection, the events on its data channel, how Aria behaves in each
   mode, whether she waits, what she says. All of it is built from the main
   product's verified Live session and tested against stubs only.
+- The opening of a live conversation: that her hello is heard before the
+  first set is read, how long a student waits for it, and what she says
+  after each reading. The room's side (when a connection opens, what the
+  reading waits for and for how long) is tested on a stand-in voice; a
+  voice that really joins and speaks was never there.
 - The live voice's panel on screen (the switch, the captions, its messages,
   focus and screen-reader behaviour): it is drawn only where a voice is
   offered, and no key was ever set.
@@ -197,17 +202,30 @@ project is the production one (`DATABASE-CONTRACTS.md`, section 8):
 13. Before the voice secret is set anywhere: the provider's terms and a
     written agreement (`PRIVACY-AND-SECURITY.md`, section 13, item 2), and
     whether the unit's key shares rate limits with the main product's.
+14. Who reads the questions in learning and practice. As built, the screen
+    reads each set word for word in Aria's natural voice (the same voice
+    name as her live voice; the device's voice when that fails), and the
+    live voice never reads a set: so the wording an answer is assessed
+    against is the wording she heard, each line is marked as it is read,
+    and the reading works when the live voice does not. The alternative is
+    to let the live voice read the sets itself, which sounds like one
+    speaker and gives a generative voice the questions' wording to keep.
+15. The microphone when a session is entered again. With a live
+    conversation on, the room asks for the microphone on entry, so where
+    the browser remembers her permission it turns on without a press and
+    her voice reaches the provider from then (muted while the screen
+    reads, a clip plays or a practice answer is recorded). The alternative
+    is one press ("continue the conversation") before it opens.
 
 ## 8. Gates and running it locally
 
-At commit d7e2059 (2026-12-08; the commit after it changes this document
+At commit 8b51c63 (2026-12-08; the commits after it change documents
 only):
 
 - `cd tests && npm test` (the whole test package: grading, pedagogy,
-  grounding, the unit and SQL): 540 tests, all passing. The unit's own
-  suite (`npm run test:english-unit`) is 429 of them, all passing at
-  57f71f1, unchanged since; 168 of those run the engine's suites again on
-  Postgres with the real migration chain.
+  grounding, the unit and SQL): 584 tests, all passing. The unit's own
+  suite (`npm run test:english-unit`) is 473 of them; 169 of those run the
+  engine's suites again on Postgres with the real migration chain.
 - `cd tests && npm run check:english-unit` (the engine on its own, then with
   the tests): no errors.
 - The app's type check over `app/`, `components/` and `lib/`, and the
@@ -216,9 +234,9 @@ only):
   check above covers `_shared/english-unit/` and the tests, but not the
   function's own entry file, `supabase/functions/eu/index.ts`, which needs
   Deno; it has not been type-checked or run, section 6.)
-- On a clean checkout of d7e2059: `npm run check` and `next build` both
-  passed, and the build output does not contain the development world's
-  marker string.
+- On a clean checkout of 8b51c63: `npm run check` and `next build` both
+  passed, and the build output contains neither the development world's
+  marker string nor the name of the development voice key.
 - `npm run check` and `npm run build` fail in the working folder these
   commits were made in, because its `tsconfig.json` (changed by local
   development servers, and not part of these commits) includes generated
@@ -255,9 +273,9 @@ added by the documentation commit of 2026-12-08.
 | `SCORING-EXAMPLES.md` | Printed by the engine at 317c761; the two full examples reproduce the Ministry's calculator |
 | `CALIBRATION-PROTOCOL.md` | A protocol; nothing carried out (its state section is of 2026-12-07) |
 | `EVALUATION-ARCHITECTURE.md` | Describes the pipeline as built on 2026-12-07; sections 14 (not built yet) and 15 (gaps: four fixed, one partly) updated on 2026-12-08 |
-| `ARIA-MASTER-PROMPT.md` | Written with its code; updated for GPT-Live after 1442ff1; describes prompts no live provider has used yet |
-| `ARIA-LEARNING-MODE.md` | Written with its code; updated for the live voice after 1442ff1 |
-| `ARIA-PRACTICE-MODE.md` | Written with its code; updated for the live voice after 1442ff1 |
+| `ARIA-MASTER-PROMPT.md` | Written with its code; updated for GPT-Live after 1442ff1 and 8b51c63; describes prompts no live provider has used yet |
+| `ARIA-LEARNING-MODE.md` | Written with its code; updated for the live voice after 1442ff1 and c6c0733 |
+| `ARIA-PRACTICE-MODE.md` | Written with its code; updated for the live voice after 1442ff1 and c6c0733 |
 | `ARIA-EXAM-MODE.md` | Written with its code; updated after 1442ff1 (an exam is unchanged by the live voice) |
 | `QUESTION-TAXONOMY.md` | A product design, implemented and tested; no teacher or inspector has reviewed it |
 | `QUESTION-BANK.md` | New; every number printed by `tests/english-unit/bank-report.ts` |

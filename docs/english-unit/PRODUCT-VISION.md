@@ -52,7 +52,7 @@ a student could have.
 
 ## 4. How far the build is from the vision
 
-| The vision | Today (commit c6c0733) |
+| The vision | Today (commit 8b51c63) |
 | --- | --- |
 | Aria talks with the student live | Built in code for learning and practice, on GPT-Live: Aria opens the conversation before anything is read and talks with the student through the session, the screen reads the questions word for word in a natural voice, and her states follow her real audio (`AUDIO-VISUAL-CONTRACTS.md`, section 6). It has not been run against the provider or heard by a student, and it is on no deployment. A simulation has no live voice: its fixed lines are read by the device's voice. The first meeting with Aria has no screen yet. |
 | A trustworthy assessment at the end | The scoring rules are code and tested. With no AI evaluator connected, an answer is measured by code (its length and audio) and waits for a teacher's assessment. No score has been calibrated against human raters; every score is a practice or preliminary assessment (`PILOT-AND-VALIDATION.md`). |

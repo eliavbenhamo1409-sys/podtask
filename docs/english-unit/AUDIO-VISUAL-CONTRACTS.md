@@ -3,7 +3,7 @@
 | | |
 | --- | --- |
 | Status | Partly built. The recording, its upload and storage, a teacher's listening, the reading voice, the clip player and Aria's live voice are built and tested in code; the recorder and the player were checked in a desktop browser only. The live voice (section 6) and the natural reading voice (section 3) are connected to OpenAI in code, behind the unit's own key, and have **not been run against the provider**: no key was set where they were built. No real voice has been measured by the speech detector. |
-| Verified against | The code at commit c6c0733, by reading it and by the tests named in each section. The exam rules about lengths and files are in `SCORING-RULES.md` and `COBE-SPECIFICATION.md`; this page states none of them. |
+| Verified against | The code at commit 8b51c63, by reading it and by the tests named in each section. The exam rules about lengths and files are in `SCORING-RULES.md` and `COBE-SPECIFICATION.md`; this page states none of them. |
 | Code described | `lib/english-unit/client/recorder.ts`, `upload.ts`, `speech.ts`, `reading-voice.ts`, `live-voice.ts`, `live-voice-core.ts`, `room-voice.ts`, `youtube.ts`; `components/english-unit/room/` (`answer-step.tsx`, `choose-step.tsx`, `clip-player.tsx`, `live-panel.tsx`, `room.tsx`, `room-parts.tsx`, `use-devices.ts`, `use-live-voice.ts`); under `supabase/functions/_shared/english-unit/`: `services.ts` (`EU_LIMITS`, `VoiceService`, `ReadingService`), `usecases/student-sessions.ts`, `usecases/student-voice.ts`, `voice/` (`instructions.ts`, `notes.ts`, `live-provider.ts`, `reading-provider.ts`), `evaluation/audio.ts` and `wav.ts`; `supabase/functions/eu/index.ts`; `lib/english-unit/server/dev-voice.ts` |
 | Open items | Section 8 |
 
@@ -196,20 +196,24 @@ being made asks the server for nothing.
   words on it: up to 8 seconds for her to join, then up to 4 for her first
   word, then until she has finished (12 seconds at most). After that the
   screen reads on without them. The set is on screen from the first moment;
-  only its reading waits. This holds for every new connection: the first
-  (her hello), one after "try again" or after the room was entered again
-  (a word that she is back). Before the session begins the panel says that
-  Aria joins when it does.
-- A connection never opens while the screen reads, a clip plays or an
-  answer is recorded, where her first words would play unheard: it opens
-  when that ends.
+  only its reading waits. This holds for every connection the room opens:
+  the first (her hello), one after "try again" or after the room was
+  entered again (a word that she is back). Before the session begins the
+  panel says that Aria joins when it does.
+- The room never opens a connection while the screen reads, a clip plays or
+  an answer is recorded, where her first words would play unheard: it opens
+  one when that ends. A dropped connection is different: it is opened again
+  by itself whatever the room is doing, and is not waited for, so her word
+  on coming back may play unheard; the room's next note brings her in.
 - Each new step waits for Aria to finish: at once while she is quiet, up to
   8 seconds for her reply after an answer is submitted, and never longer
   than 12 seconds (30 after a submitted answer).
 - After a step was read the room tells her so, and her instructions ask for
   one short sentence that invites the student to go on (to choose a set, to
   watch the clip, to answer when ready), never a reading or a rewording of
-  the questions.
+  the questions. A step that settles while an answer is being recorded is
+  not told to her then (the note is kept for the next connection), and her
+  instructions say to stay silent about a step while an answer is recorded.
 - The screen tells her what it did with room notes (`voice/notes.ts`): the
   step on screen, a recording started, an answer submitted, a help used and
   what it shows, the clip ended, the session ending. A note says what the

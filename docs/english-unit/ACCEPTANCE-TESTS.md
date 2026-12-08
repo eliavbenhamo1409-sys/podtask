@@ -3,7 +3,7 @@
 | | |
 | --- | --- |
 | Status | **Not complete.** Each of the 24 acceptance scenarios is mapped below to the automated tests that cover it and to what they leave out. Every scenario has code-level coverage. Nine of them (1 to 6, 9, 17, 18) also depend on how a real speech or assessment model judges an answer, and no such model is connected, so that side is open until a calibration (`CALIBRATION-PROTOCOL.md`). Three (15, 16, 22) also depend on a live voice: it is built (GPT-Live) and tested in code against stubs, and has never been run against the provider, so what a live model does is still open. There are no automated end-to-end (browser) tests. |
-| Verified against | The test suite at commit 57f71f1 (2026-12-08): `npm run test:english-unit` runs 429 tests, all passing, of which 168 are the engine suites run again on Postgres with the real migration chain. Manual browser passes in the development world are listed in `IMPLEMENTATION-STATUS.md`. |
+| Verified against | The test suite at commit 8b51c63 (2026-12-08): `npm run test:english-unit` runs 473 tests, all passing, of which 169 are the engine suites run again on Postgres with the real migration chain. Manual browser passes in the development world are listed in `IMPLEMENTATION-STATUS.md`. |
 | Code described | `tests/english-unit/*.test.ts` (Node's test runner, `pglite` for Postgres), run from `tests/` |
 | Open items | Section 4 |
 
@@ -95,6 +95,6 @@ would output, and none of these rows counts as evidence of accuracy.
 cd tests
 npm install
 npm run check:english-unit   # types of the engine and the tests
-npm run test:english-unit    # 429 tests at 57f71f1
+npm run test:english-unit    # 473 tests at 8b51c63
 npm test                     # the whole repository suite
 ```

@@ -3,7 +3,7 @@
 | | |
 | --- | --- |
 | Status | Built and tested in code. **Not deployed and not applied**: no student's data has been collected anywhere. **No legal review has been done.** The required review of the Ministry of Education's guidelines, privacy law, the AI providers' terms and the approvals a school needs has not been carried out. The consent rules are a product decision that waits for that review (`consent.ts`). |
-| Verified against | The code at commit c6c0733, and the notice the student reads, version 2026.12.3 (`lib/i18n/messages/english-unit/legal.{he,en}.json`), read on 2026-12-08. The tests named in each section pass at 1442ff1. |
+| Verified against | The code at commit 8b51c63, and the notice the student reads, version 2026.12.3 (`lib/i18n/messages/english-unit/legal.{he,en}.json`), read on 2026-12-08. The tests named in each section pass at 1442ff1. |
 | Code described | `supabase/functions/_shared/english-unit/`: `consent.ts`, `usecases/student-account.ts`, `usecases/teacher.ts`, `usecases/teacher-classes.ts`, `usecases/student-project.ts`, `usecases/student-voice.ts`, `usecases/student-sessions.ts`, `api/` (roles, scopes, audit), `http/handle.ts`, `voice/` (`instructions.ts`, `notes.ts`, `live-provider.ts`, `reading-provider.ts`), `project/facts.ts`, `review/decide.ts`; `supabase/functions/eu/index.ts`; the migration `supabase/migrations/20261207000001_english_unit.sql`; `components/english-unit/legal/`; the room's live voice (`lib/english-unit/client/live-voice.ts`, `room-voice.ts`; `components/english-unit/room/use-live-voice.ts`). |
 | Open items | Section 13 |
 

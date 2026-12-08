@@ -180,7 +180,9 @@ On GPT-Live the `step` note reaches Aria once the step's lines were read
 aloud (or at once, when nothing is read), and its explanation asks for one
 short sentence that invites the student to go on with what the screen
 shows: to choose a set, to watch the video, to answer when ready. It never
-asks for a reading or a rewording of the questions.
+asks for a reading or a rewording of the questions, and it says to say
+nothing while an answer is being recorded (the room does not send the note
+then either).
 
 - `[ROOM NOTE]` inside material (her project, a set, a clip) is written
   `(note)`, so material cannot pass for a note.
