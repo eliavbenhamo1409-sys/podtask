@@ -1,3 +1,225 @@
 {
-  "euTeacher": {}
+  "euTeacher": {
+    "nav": {
+      "label": "Teacher area navigation",
+      "home": "Teacher area home",
+      "classes": "My classes",
+      "activity": "Practice and simulations",
+      "reviews": "Assessments and reports"
+    },
+    "close": "Close",
+    "cancel": "Cancel",
+    "level": "{level} points",
+    "grade": {
+      "10": "Grade 10",
+      "11": "Grade 11",
+      "12": "Grade 12"
+    },
+    "unnamed": "Unnamed student",
+    "home": {
+      "eyebrow": "Teacher area",
+      "title": "My classes",
+      "lead": "Open a class here, give your students its code, and see what each class has practised.",
+      "activeTitle": "Active classes",
+      "waiting": "{count, plural, =1 {One answer is waiting for your review.} other {# answers are waiting for your review.}}",
+      "empty": "You have no classes yet. You can open the first one here.",
+      "emptyNoSchool": "You have no classes yet.",
+      "noSchool": {
+        "title": "Your account is not linked to a school yet",
+        "body": "A class ties students to their school, so a class can only be opened from an account linked to a school. Ask whoever manages Podtask accounts at your school to link it."
+      },
+      "students": "{count, plural, =0 {No students yet} =1 {One student} other {# students}}",
+      "awaiting": "{count, plural, =1 {One answer to review} other {# answers to review}}",
+      "archived": "Archived classes ({count})",
+      "archivedPill": "Archived"
+    },
+    "create": {
+      "title": "Open a class",
+      "lead": "Once it is open you get a code, and your students type it to join.",
+      "name": "Class name",
+      "nameHint": "As your students know it, for example 11-3.",
+      "level": "Points",
+      "grade": "Grade",
+      "gradeNone": "Leave out",
+      "submit": "Open the class",
+      "nameMissing": "Give the class a name.",
+      "levelMissing": "Choose 4 or 5 points."
+    },
+    "code": {
+      "title": "The class's join code",
+      "spelled": "The code, letter by letter: {letters}",
+      "how": "Students type the code the first time they open the unit, and that puts them in the class.",
+      "once": "The code is shown only now: we keep only a fingerprint of it, not the code itself. Copy it or write it down. If it gets lost, you can make a new one in the class settings.",
+      "copy": "Copy the code",
+      "copied": "Code copied.",
+      "copyFailed": "We could not copy it. The code is selected now, so you can copy it with the keyboard (Ctrl+C, or ⌘+C on a Mac).",
+      "done": "I have written it down"
+    },
+    "class": {
+      "back": "All classes",
+      "eyebrow": "Class",
+      "archivedPill": "Archived",
+      "notFound": {
+        "title": "Class not found",
+        "body": "The link may be old, or the class may belong to another teacher.",
+        "action": "All classes"
+      },
+      "archived": {
+        "title": "This class is archived",
+        "body": "It teaches nobody now, so it has no list and no snapshot, and its code was retired. The students' practice stays theirs. If you restore it, its students appear again, and it will need a new code."
+      },
+      "stats": {
+        "label": "The class in numbers",
+        "students": "Students",
+        "practised": "Practised at least once",
+        "awaiting": "Answers waiting for review"
+      },
+      "snapshot": {
+        "title": "Snapshot by skill",
+        "caption": "How many students their practice shows at each level. A student who has not practised enough yet is counted in the last column. These are counts, not an average and not a score.",
+        "skill": "Skill",
+        "building": "Building",
+        "steady": "Steady",
+        "strong": "Strong",
+        "unknown": "Not enough evidence yet"
+      },
+      "gaps": {
+        "title": "Main gaps in the class",
+        "item": "{skill}: {building} of {known} still building",
+        "none": "Practice does not show a gap that much of the class shares yet.",
+        "noEvidence": "There is not enough practice yet to say anything about the class as a whole.",
+        "rule": "A gap is a skill that at least two students, and at least a third of those with evidence, are still building."
+      },
+      "roster": {
+        "title": "Students in the class",
+        "empty": "No students in the class yet. They join with the class code, the first time they open the unit.",
+        "caption": "{count, plural, =1 {One student.} other {# students.}} Practice: practice sessions that ended with at least one answer. To review: answers waiting for your review.",
+        "name": "Name",
+        "level": "Points",
+        "last": "Last activity",
+        "sessions": "Practice",
+        "simulations": "Simulations",
+        "awaiting": "To review",
+        "consent": "AI processing consent",
+        "accommodations": "Accommodations",
+        "actions": "Actions",
+        "joined": "Joined {date}",
+        "never": "Not yet"
+      },
+      "consentState": {
+        "school": "Yes, through the school",
+        "guardian": "Yes, through a parent",
+        "staff": "Yes, through staff",
+        "granted": "Yes",
+        "missing": "No",
+        "withdrawn": "Withdrawn"
+      },
+      "acc": {
+        "none": "None",
+        "extra": "Extra time {percent}%",
+        "text": "Question wording on screen",
+        "captions": "Clip captions"
+      },
+      "actions": {
+        "accommodations": "Accommodations…",
+        "accommodationsFor": "Accommodations for {name}",
+        "remove": "Remove…",
+        "removeFor": "Remove {name} from the class",
+        "withdraw": "Withdraw consent…",
+        "withdrawFor": "Withdraw consent for {name}"
+      }
+    },
+    "accommodations": {
+      "title": "Accommodations for {name}",
+      "intro": "Accommodations are saved at once. Extra time applies from her next simulation: a simulation that has already started keeps the time it was given.",
+      "extra": "Extra time in simulations",
+      "extraPercent": "How much extra time, in percent",
+      "extraHint": "Usually 25%, as the school's accommodations committee decided. A whole number from 1 to 100.",
+      "extraBad": "Enter a whole number from 1 to 100.",
+      "text": "Full question wording on screen",
+      "textHint": "In the exam the question is spoken and only keywords are on screen. With this accommodation the full wording stays on screen in simulations too.",
+      "captions": "Captions on the Part C clip",
+      "captionsHint": "In a simulation the clip plays without captions. With this accommodation she can turn on the clip's own captions.",
+      "save": "Save",
+      "saved": "Accommodations for {name} saved."
+    },
+    "remove": {
+      "title": "Remove {name} from the class?",
+      "body": "Only her place in the class ends: her practice and results stay hers, and she no longer appears in your lists. She can join again with the class code.",
+      "confirm": "Remove from the class",
+      "done": "{name} was removed from the class."
+    },
+    "withdraw": {
+      "title": "Withdraw AI processing consent for {name}?",
+      "body": "This takes effect at once: from her next step on, nothing of hers is sent to an AI service. Questions are read in the device's voice, and you assess her answers. The school can record consent again.",
+      "confirm": "Withdraw consent",
+      "done": "AI processing consent for {name} was withdrawn."
+    },
+    "consent": {
+      "title": "AI processing consent",
+      "count": "Consent in force: {granted} of {total}.",
+      "without": "Without consent the unit works as usual: questions are read in the device's voice, answers are recorded and measured by code, and you assess them. Nothing is sent to an AI service.",
+      "with": "With consent, her voice may go to AI services: Aria's live voice and the automatic assessment. Students are 15 to 18, so consent comes from a parent (through a link the student sends them) or from the school, when it holds the parents' consent.",
+      "action": "Record the school's consent…",
+      "all": "Every student in the class has consent in force.",
+      "dialogTitle": "Record the school's consent",
+      "intro": "Select only students for whom the school holds the parents' consent. It is recorded in the school's name, with the reference you write, and kept in the log.",
+      "students": "Students without consent in force",
+      "selectAll": "Select all",
+      "selectNone": "Clear selection",
+      "withdrawnBefore": "her consent was withdrawn before",
+      "reference": "Where the consent is kept",
+      "referenceHint": "For example: parents' consent forms, class file in the school office, September 2026. 3 to 200 characters.",
+      "attest": "I confirm that the school holds the parents' consent for every student I selected.",
+      "confirm": "Record consent",
+      "pickOne": "Select at least one student.",
+      "referenceShort": "Write where the consent is kept, at least 3 characters.",
+      "attestMissing": "Confirm that the school holds the consent.",
+      "recorded": "{count, plural, =0 {No consent was recorded.} =1 {The school's consent was recorded for one student.} other {The school's consent was recorded for # students.}}",
+      "skipped": "{count, plural, =1 {One student was not recorded: she or a parent withdrew consent, and that stands until a parent agrees again through a link.} other {# students were not recorded: they or a parent withdrew consent, and that stands until a parent agrees again through a link.}}"
+    },
+    "settings": {
+      "title": "Class settings",
+      "name": "Class name",
+      "saveName": "Save the name",
+      "renamed": "Class name updated.",
+      "codeTitle": "Join code",
+      "codeActive": "The class has an active code. It was shown once, when it was made. If it got lost or reached the wrong people, make a new one: the old one stops working at once, and students who already joined stay in the class.",
+      "codeNone": "The class has no code now, so nobody can join it.",
+      "codeReset": "Make a new code…",
+      "codeMake": "Make a code",
+      "codeConfirmTitle": "Make a new code?",
+      "codeConfirmBody": "The current code stops working at once. Students who already joined stay in the class, and new students join only with the new code.",
+      "codeConfirm": "Make a new code",
+      "archiveTitle": "Archive",
+      "archiveBody": "A class that finished the year goes to the archive. It is kept, but no student appears in it and its code is retired.",
+      "archivedBody": "The class is archived. You can restore it whenever you like.",
+      "archive": "Archive…",
+      "archiveConfirmTitle": "Archive the class?",
+      "archiveConfirmBody": "The class is kept, but its students no longer appear in it and its code is retired. Their practice stays theirs. You can restore it whenever you like, and after that it needs a new code.",
+      "archiveConfirm": "Archive",
+      "archived": "The class was archived.",
+      "restore": "Restore from the archive",
+      "restored": "The class is back from the archive. To let new students join, make it a code in the settings."
+    },
+    "errors": {
+      "teacher_has_no_school": "Your account is not linked to a school yet, so you cannot open a class.",
+      "class_archived": "The class is archived, so this cannot be done in it now. The page was reloaded.",
+      "class_changed": "Someone changed the class in the meantime. The page was reloaded: check it and try again.",
+      "class_not_found": "Class not found. It may belong to another teacher.",
+      "student_not_found": "The student is no longer in this class. The list was reloaded.",
+      "student_changed": "Someone updated the student's details in the meantime. They were reloaded: check them and try again.",
+      "name_too_long": "The class name is too long: up to 80 characters.",
+      "name_too_short": "Give the class a name.",
+      "reference_too_short": "Write where the consent is kept, at least 3 characters.",
+      "reference_too_long": "The reference is too long: up to 200 characters.",
+      "extra_time_percent_out_of_range": "Enter a whole number from 1 to 100.",
+      "forbidden": "You do not have permission for this.",
+      "network": "The request did not reach the server. Check your connection and try again.",
+      "unknown": "Something went wrong. Try again.",
+      "tooLong": "One of the fields is too long.",
+      "tooShort": "One of the fields is too short.",
+      "badValue": "One of the fields has a value the server does not accept."
+    }
+  }
 }

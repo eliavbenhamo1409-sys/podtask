@@ -1,0 +1,383 @@
+/* A teacher's screens. Tokens come from ui/tokens.module.css (the unit's root). */
+
+.page {
+  display: grid;
+  gap: clamp(20px, 3vw, 28px);
+}
+.head {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 44px;
+  color: var(--eu-ink-2);
+  font-weight: 600;
+  text-decoration: none;
+}
+.back:hover {
+  color: var(--eu-navy);
+}
+.title {
+  font-size: clamp(24px, 3.4vw, 34px);
+  font-weight: 800;
+  line-height: 1.2;
+}
+.lead {
+  max-inline-size: 64ch;
+  color: var(--eu-ink-2);
+  font-size: 17px;
+}
+.hint {
+  color: var(--eu-ink-2);
+  font-size: 14px;
+}
+.muted {
+  color: var(--eu-muted);
+}
+.pills {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.group {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+}
+.groupTitle {
+  font-size: 21px;
+  font-weight: 800;
+}
+.panel {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  padding: clamp(18px, 2.6vw, 26px);
+}
+.panelTitle {
+  font-size: 19px;
+  font-weight: 800;
+}
+.panelTitle:focus {
+  outline: none;
+}
+.panelTitle:focus-visible {
+  outline: 2px solid var(--eu-teal);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+.subTitle {
+  font-size: 16px;
+  font-weight: 800;
+}
+.twoCol {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  align-items: start;
+  gap: 16px;
+}
+/* A message the last change left: it takes focus when the thing it is about is gone. */
+.said:focus {
+  outline: none;
+}
+.said:focus-visible {
+  outline: 2px solid var(--eu-teal);
+  outline-offset: 2px;
+  border-radius: var(--eu-radius-md);
+}
+
+/* ------------------------------ home ------------------------------ */
+.homeLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
+}
+@media (max-width: 900px) {
+  .homeLayout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.classList {
+  display: grid;
+  gap: 12px;
+}
+.classLink {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 20px;
+  border: 1px solid var(--eu-line);
+  border-radius: var(--eu-radius-card);
+  background: var(--eu-white);
+  box-shadow: var(--eu-shadow-card);
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 0.15s var(--eu-ease);
+}
+.classLink:hover {
+  border-color: var(--eu-teal);
+}
+.classMain {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 4px;
+  min-inline-size: 0;
+}
+.className {
+  font-size: 18px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+.classMeta {
+  color: var(--eu-ink-2);
+  font-size: 14px;
+}
+.classCounts {
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+  color: var(--eu-ink-2);
+  font-size: 14px;
+  text-align: end;
+}
+.waiting {
+  color: var(--eu-sand-ink);
+  font-weight: 700;
+}
+.archived {
+  border: 1px solid var(--eu-line);
+  border-radius: var(--eu-radius-card);
+  background: var(--eu-white);
+}
+.archived > summary {
+  display: flex;
+  align-items: center;
+  min-block-size: 52px;
+  padding-inline: 18px;
+  cursor: pointer;
+  font-weight: 800;
+}
+.archived > ul {
+  padding: 0 12px 12px;
+}
+.form {
+  display: grid;
+  gap: 18px;
+}
+.choiceError {
+  color: var(--eu-danger);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* ------------------------------ the join code ------------------------------ */
+.codePanel {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  padding: clamp(18px, 2.6vw, 26px);
+  border: 2px solid var(--eu-teal);
+  border-radius: var(--eu-radius-card);
+  background: var(--eu-teal-wash);
+}
+.code {
+  color: var(--eu-navy);
+  font-family: var(--eu-font-mono);
+  font-size: clamp(30px, 6vw, 46px);
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  line-height: 1.1;
+  user-select: all;
+}
+.copyState {
+  min-block-size: 1.5em;
+  color: var(--eu-ink-2);
+  font-size: 14px;
+}
+
+/* ------------------------------ a class ------------------------------ */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 12px;
+}
+.stat {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  padding: 16px 18px;
+  border: 1px solid var(--eu-line);
+  border-radius: var(--eu-radius-md);
+  background: var(--eu-white);
+}
+.statValue {
+  color: var(--eu-navy);
+  font-size: 30px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+.statLabel {
+  color: var(--eu-ink-2);
+  font-size: 14px;
+  font-weight: 600;
+}
+.gaps {
+  display: grid;
+  gap: 6px;
+  padding-inline-start: 20px;
+  list-style: disc;
+}
+
+/* A table wider than the screen scrolls inside its own region, which the keyboard can reach. */
+.tableRegion {
+  max-inline-size: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--eu-line);
+  border-radius: var(--eu-radius-md);
+  background: var(--eu-white);
+}
+.tableRegion:focus-visible {
+  outline: 2px solid var(--eu-teal);
+  outline-offset: 2px;
+}
+.table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+.table caption {
+  padding: 12px 14px 4px;
+  color: var(--eu-ink-2);
+  font-size: 14px;
+  text-align: start;
+}
+.table th,
+.table td {
+  padding: 10px 14px;
+  border-block-start: 1px solid var(--eu-line);
+  text-align: start;
+  vertical-align: top;
+}
+.table thead th {
+  border-block-start: 0;
+  color: var(--eu-ink-2);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.table tbody th {
+  font-weight: 700;
+}
+.num {
+  font-variant-numeric: tabular-nums;
+  text-align: center !important;
+}
+.nameCell {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 9em;
+}
+.nameMeta {
+  color: var(--eu-muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+.cellList {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 8em;
+}
+/* One under the other, as wide as the widest: the column stays narrow and the buttons line up. */
+.rowActions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  inline-size: max-content;
+}
+.settingsBlock {
+  display: grid;
+  gap: 10px;
+  padding-block-start: 14px;
+  border-block-start: 1px solid var(--eu-line);
+}
+.inlineForm {
+  display: grid;
+  gap: 10px;
+}
+
+/* ------------------------------ dialogs ------------------------------ */
+.dialogForm {
+  display: grid;
+  gap: 16px;
+}
+.checks {
+  display: grid;
+  gap: 6px;
+  min-inline-size: 0;
+}
+.checksLegend {
+  margin-block-end: 4px;
+  font-weight: 700;
+}
+.check {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 10px;
+  min-block-size: 44px;
+  cursor: pointer;
+}
+/* 24px: the smallest target WCAG 2.2 AA allows, before the label's own area. */
+.check input {
+  inline-size: 24px;
+  block-size: 24px;
+  margin: 0;
+  accent-color: var(--eu-teal);
+}
+.checkItem {
+  display: grid;
+  gap: 0;
+}
+/* A check's explanation, under its words (not in its name: it is its description). */
+.checkHint {
+  margin-block-start: -6px;
+  padding-inline-start: 34px;
+  color: var(--eu-ink-2);
+  font-size: 14px;
+}
+.note {
+  color: var(--eu-muted);
+  font-size: 14px;
+}
+.studentChecks {
+  display: grid;
+  gap: 2px;
+  max-block-size: 40vh;
+  overflow-y: auto;
+  padding: 4px 8px;
+  border: 1px solid var(--eu-line);
+  border-radius: var(--eu-radius-md);
+}
+.percent {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-inline-size: 12em;
+}
+.percent input {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}

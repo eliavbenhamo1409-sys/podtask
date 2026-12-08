@@ -41,6 +41,8 @@ const HANDED_OVER = -1;
 class Entry {
   state: QueryState<unknown> = EMPTY;
   promise: Promise<unknown> | null = null;
+  /** The server's promise this entry was filled from, read again by every render that holds it (see `useEuQuery`). */
+  handed: unknown = null;
   readonly listeners = new Set<() => void>();
 
   constructor(
@@ -210,10 +212,22 @@ export function useEuQuery<N extends EuActionName>(action: N, input: EuInput<N>,
 
   // The server's render already has the view: take it when the cache has nothing.
   // (Reading it suspends until the server's stream delivers it.)
-  if (options.initial !== undefined && options.initial !== null && entry.state.data === undefined && entry.state.error === null && entry.promise === null) {
-    const handed = isThenable<EuPrefetched<N>>(options.initial) ? use(options.initial) : options.initial;
-    if (handed && handed.ok) entry.seed({ data: handed.data, error: null, at: HANDED_OVER });
-    else if (handed && !handed.ok) entry.seed({ error: new EuClientError(handed.code, handed.status) });
+  //
+  // A promise this entry was already filled from is read again, settled, on every
+  // render that holds it. React tells a component's `use` calls apart by their order:
+  // when it replays a suspended render, a read skipped because the first try filled
+  // the cache would hand this view to the next `use` in the component (the one inside
+  // Next's `usePathname`, under `useRouter`). A different promise (a later navigation's)
+  // is not read while the cache has the view, so a page the tab knows opens at once.
+  const empty = entry.state.data === undefined && entry.state.error === null && entry.promise === null;
+  if (options.initial !== undefined && options.initial !== null && (empty || (entry.handed !== null && entry.handed === options.initial))) {
+    let handed: EuPrefetched<N>;
+    if (isThenable<EuPrefetched<N>>(options.initial)) {
+      entry.handed = options.initial;
+      handed = use(options.initial);
+    } else handed = options.initial;
+    if (empty && handed && handed.ok) entry.seed({ data: handed.data, error: null, at: HANDED_OVER });
+    else if (empty && handed && !handed.ok) entry.seed({ error: new EuClientError(handed.code, handed.status) });
   }
 
   const subscribe = useCallback(

@@ -15,7 +15,7 @@ import { Link, usePathname } from "@/lib/i18n/navigation";
 import { useEuQuery, type EuPrefetched } from "@/lib/english-unit/client/provider";
 import { euRoutes } from "@/lib/english-unit/client/routes";
 import { En, Pill, Skeleton } from "@/components/english-unit/ui/ui";
-import { LanguageSwitch, TabLabel } from "./shell-parts";
+import { LanguageSwitch, TabLabel, WhoAmIProvider } from "./shell-parts";
 import styles from "./shell.module.css";
 
 type WhoAmI = Promise<EuPrefetched<"account.whoami">>;
@@ -90,7 +90,7 @@ export function StudentShell({ children, whoami }: { children: ReactNode; whoami
         </div>
       </header>
       <main id="eu-main" className={styles.main} tabIndex={-1}>
-        {children}
+        <WhoAmIProvider value={whoami}>{children}</WhoAmIProvider>
       </main>
       <footer className={styles.foot}>{t("notOfficial")}</footer>
     </div>

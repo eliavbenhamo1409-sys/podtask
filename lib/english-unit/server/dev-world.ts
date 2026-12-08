@@ -24,6 +24,8 @@ export const DEV_PERSONA_COOKIE = "eu_dev_user";
 
 /** A signed-in account that has never opened the unit. */
 const FIRST_VISIT = "aaaaaaaa-0000-4000-a000-000000000009";
+/** A teacher whose account no school has been linked to yet: she can sign in, but cannot open a class. */
+const TEACHER_NO_SCHOOL = "aaaaaaaa-0000-4000-a000-000000000010";
 
 export const DEV_PERSONAS: ReadonlyArray<{ key: string; label: string; userId: string | null }> = [
   { key: "noa", label: "Noa: student in a class (5 units)", userId: PEOPLE.noa },
@@ -31,6 +33,7 @@ export const DEV_PERSONAS: ReadonlyArray<{ key: string; label: string; userId: s
   { key: "dana", label: "Dana: student with no class (4 units)", userId: PEOPLE.dana },
   { key: "new", label: "Shira: first visit, not onboarded", userId: FIRST_VISIT },
   { key: "tamar", label: "Tamar: teacher of Noa and Lior", userId: PEOPLE.tamar },
+  { key: "ruth", label: "Ruth: teacher with no school yet", userId: TEACHER_NO_SCHOOL },
   { key: "editor", label: "Content editor", userId: PEOPLE.editor },
   { key: "admin", label: "Unit admin (all roles)", userId: PEOPLE.admin },
   { key: "none", label: "Signed out", userId: null },
@@ -93,6 +96,8 @@ async function build(): Promise<DevWorld> {
   });
   await installBuiltinContent(world.store);
   world.store.setActor({ userId: FIRST_VISIT, roles: ["student"], institutionId: null, displayName: "Shira Ben-David" });
+  // A teacher's account holds the student role too, as production gives it (`sql-store.ts`).
+  world.store.setActor({ userId: TEACHER_NO_SCHOOL, roles: ["teacher", "student"], institutionId: null, displayName: "Ruth Amir" });
   // One student whose school recorded consent to AI processing, to see that state next to the one without it.
   await world.store.insert("eu_consents", {
     id: world.store.newId(),

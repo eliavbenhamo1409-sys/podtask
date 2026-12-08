@@ -1,0 +1,67 @@
+/**
+ * The shapes of a teacher's pages while their data is on its way: shown the
+ * moment a link is followed, in the layout the page will have.
+ */
+import { Card, Skeleton } from "@/components/english-unit/ui/ui";
+import styles from "./teacher.module.css";
+
+function Head({ back = false }: { back?: boolean }) {
+  return (
+    <div className={styles.head}>
+      {back ? <Skeleton width={110} height={20} /> : null}
+      <Skeleton width={90} height={14} />
+      <Skeleton width={260} height={34} />
+      <Skeleton width="min(520px, 90%)" height={18} />
+    </div>
+  );
+}
+
+export function TeacherHomeSkeleton() {
+  return (
+    <div className={styles.page} aria-busy>
+      <Head />
+      <div className={styles.homeLayout}>
+        <div className={styles.group}>
+          <Skeleton width={160} height={24} />
+          <div className={styles.classList}>
+            {[0, 1, 2].map((i) => (
+              <Skeleton key={i} height={78} radius={20} />
+            ))}
+          </div>
+        </div>
+        <Card className={styles.panel}>
+          <Skeleton width={140} height={22} />
+          <Skeleton height={48} radius={12} />
+          <Skeleton height={56} radius={12} />
+          <Skeleton height={56} radius={12} />
+          <Skeleton width={160} height={48} radius={12} />
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+export function TeacherClassSkeleton() {
+  return (
+    <div className={styles.page} aria-busy>
+      <Head back />
+      <div className={styles.stats}>
+        {[0, 1, 2].map((i) => (
+          <Skeleton key={i} height={84} radius={12} />
+        ))}
+      </div>
+      <Card className={styles.panel}>
+        <Skeleton width={200} height={22} />
+        {[0, 1, 2, 3, 4].map((i) => (
+          <Skeleton key={i} height={36} />
+        ))}
+      </Card>
+      <Card className={styles.panel}>
+        <Skeleton width={180} height={22} />
+        {[0, 1, 2, 3].map((i) => (
+          <Skeleton key={i} height={52} />
+        ))}
+      </Card>
+    </div>
+  );
+}

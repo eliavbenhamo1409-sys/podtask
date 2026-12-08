@@ -19,6 +19,8 @@ export const euRoutes = {
   contentVideo: (id: string) => `${EU_BASE}/content/videos/${id}`,
   contentVideoNew: () => `${EU_BASE}/content/videos/new`,
   contentSet: (id: string) => `${EU_BASE}/content/sets/${id}`,
+  teacher: () => `${EU_BASE}/teacher`,
+  teacherClass: (id: string) => `${EU_BASE}/teacher/classes/${id}`,
 } as const;
 
 /** The exam part a `/practice/<part>` address names, or null. */

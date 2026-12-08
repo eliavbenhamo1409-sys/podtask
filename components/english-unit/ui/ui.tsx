@@ -188,12 +188,15 @@ export interface ChoiceOption<T extends string | number> {
   label: ReactNode;
 }
 
-/** One choice out of a few, as large buttons. Real radio inputs: arrow keys move, one tab stop. */
-export function Choices<T extends string | number>({ legend, options, value, onChange, name, hideLegend }: { legend: ReactNode; options: ReadonlyArray<ChoiceOption<T>>; value: T | null; onChange(value: T): void; name?: string; hideLegend?: boolean }) {
+/**
+ * One choice out of a few, as large buttons. Real radio inputs: arrow keys move, one tab stop.
+ * `describedBy` names a line that explains the group, such as its error, read when the group is entered.
+ */
+export function Choices<T extends string | number>({ legend, options, value, onChange, name, hideLegend, describedBy }: { legend: ReactNode; options: ReadonlyArray<ChoiceOption<T>>; value: T | null; onChange(value: T): void; name?: string; hideLegend?: boolean; describedBy?: string }) {
   const auto = useId();
   const group = name ?? auto;
   return (
-    <fieldset className={styles.choices}>
+    <fieldset className={styles.choices} aria-describedby={describedBy}>
       <legend className={cx(styles.choicesLegend, hideLegend && styles.srOnly)}>{legend}</legend>
       {options.map((option) => (
         <label key={String(option.value)} className={styles.choice}>
@@ -211,8 +214,12 @@ export function Choices<T extends string | number>({ legend, options, value, onC
  * A modal dialog on the platform's `<dialog>`: the browser traps focus, closes
  * on Escape and returns focus to what opened it. `onClose` runs however it
  * was closed.
+ *
+ * Its description is its body, which suits a short question. A dialog that
+ * holds a form names its opening line instead (`describedBy`), so that a
+ * screen reader does not read every field as the dialog opens.
  */
-export function Dialog({ open, onClose, title, children, footer, closeLabel }: { open: boolean; onClose(): void; title: ReactNode; children: ReactNode; footer?: ReactNode; closeLabel: string }) {
+export function Dialog({ open, onClose, title, children, footer, closeLabel, describedBy }: { open: boolean; onClose(): void; title: ReactNode; children: ReactNode; footer?: ReactNode; closeLabel: string; describedBy?: string }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const bodyId = useId();
@@ -229,7 +236,7 @@ export function Dialog({ open, onClose, title, children, footer, closeLabel }: {
       ref={ref}
       className={styles.dialog}
       aria-labelledby={titleId}
-      aria-describedby={bodyId}
+      aria-describedby={describedBy ?? bodyId}
       onClose={onClose}
       onClick={(event) => {
         // A click on the backdrop (the dialog element itself, outside its content) closes it.

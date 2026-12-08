@@ -23,6 +23,7 @@ import type { EuRole, ExamPart, HomeView, OnboardResult, PartCardView, UiLocale,
 import { ArrowIcon } from "@/components/podtask/icons";
 import { AriaStage } from "@/components/english-unit/aria/aria-stage";
 import { NoticeDialog } from "@/components/english-unit/legal/notice-dialog";
+import { areaFor, useWhoAmIPromise } from "@/components/english-unit/shell/shell-parts";
 import { ProblemState } from "@/components/english-unit/shell/states";
 import { Button, ButtonLink, Card, Choices, En, Notice, Pill, TextInput, flipInRtl } from "@/components/english-unit/ui/ui";
 import { HomeSkeleton } from "./skeletons";
@@ -329,23 +330,39 @@ function Home({ view, onView }: { view: HomeView; onView(view: HomeView): void }
   );
 }
 
-/** Where an account that is not a student belongs in the unit, or null. Only areas whose pages exist. */
-function areaFor(roles: readonly EuRole[]): string | null {
-  if (roles.includes("content_admin") || roles.includes("eu_admin")) return euRoutes.content();
-  return null;
+/**
+ * The unit's address is the student's home. A teacher or an editor who opens
+ * it is taken to her own area, not refused. A teacher's account also holds
+ * the student role, so the account is read first: the answer the layout
+ * already started reading, never a second request.
+ *
+ * The account and the home are read in two components, one prefetched view
+ * each: a component that reads two could change the order of its `use()`
+ * calls between a suspended render and its retry, and React would then hand
+ * the second the first one's answer.
+ */
+export function HomeScreen({ initial }: { initial: Promise<EuPrefetched<"student.home">> }) {
+  const router = useRouter();
+  const whoami = useWhoAmIPromise();
+  const who = useEuQuery("account.whoami", {}, { initial: whoami ?? undefined, staleMs: 5 * 60_000 });
+  const roles = who.data?.roles ?? [];
+  const teacher = roles.includes("teacher") ? areaFor(roles) : null;
+  useEffect(() => {
+    if (teacher) router.replace(teacher);
+  }, [teacher, router]);
+  if (teacher || who.loading) return <HomeSkeleton />;
+  return <StudentHome initial={initial} roles={roles} />;
 }
 
-export function HomeScreen({ initial }: { initial: Promise<EuPrefetched<"student.home">> }) {
+function StudentHome({ initial, roles }: { initial: Promise<EuPrefetched<"student.home">>; roles: readonly EuRole[] }) {
   const home = useEuQuery("student.home", {}, { initial });
   const router = useRouter();
-  // The unit's address is the student's home. An editor who opens it is taken to her own area, not refused.
-  const refused = home.error?.status === 403;
-  const who = useEuQuery("account.whoami", {}, { enabled: refused, staleMs: 5 * 60_000 });
-  const elsewhere = refused && who.data ? areaFor(who.data.roles) : null;
+  // An account the home refuses (an editor) is taken to the area it has, if any.
+  const elsewhere = home.error?.status === 403 ? areaFor(roles) : null;
   useEffect(() => {
     if (elsewhere) router.replace(elsewhere);
   }, [elsewhere, router]);
-  if (elsewhere || (refused && who.loading)) return <HomeSkeleton />;
+  if (elsewhere) return <HomeSkeleton />;
   if (home.error) return <ProblemState error={home.error} onRetry={() => void home.refresh()} retrying={home.fetching} />;
   if (!home.data) return <HomeSkeleton />;
   return <Home view={home.data} onView={home.set} />;
