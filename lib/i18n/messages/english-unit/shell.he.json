@@ -21,6 +21,7 @@
       "switch": "English"
     },
     "settings": "הגדרות",
+    "settingsOf": "ההגדרות של {name}",
     "areas": {
       "teacher": "אזור המורה",
       "content": "ניהול תוכן",

@@ -15,6 +15,13 @@ export const euRoutes = {
   simulation: () => `${EU_BASE}/simulation`,
   session: (id: string) => `${EU_BASE}/session/${id}`,
   results: (id: string) => `${EU_BASE}/results/${id}`,
+  settings: () => `${EU_BASE}/settings`,
+  /**
+   * The page a guardian opens from the link a student passes on. The link's
+   * token follows a `#` (`guardianLink`), so it is in no request line, server
+   * log or referrer: the page sends it only in the body of its own two calls.
+   */
+  guardian: () => `${EU_BASE}/guardian`,
   content: () => `${EU_BASE}/content`,
   contentVideo: (id: string) => `${EU_BASE}/content/videos/${id}`,
   contentVideoNew: () => `${EU_BASE}/content/videos/new`,
@@ -35,6 +42,17 @@ export const euRoutes = {
   teacherReviews: () => `${EU_BASE}/teacher/reviews`,
   teacherReview: (responseId: string) => `${EU_BASE}/teacher/reviews/${responseId}`,
 } as const;
+
+/** The whole address a student sends to a parent: the guardian page in her language, and the token after `#`. */
+export function guardianLink(origin: string, locale: string, token: string): string {
+  return `${origin}/${locale}${euRoutes.guardian()}#${token}`;
+}
+
+/** The token a guardian page's address carries after `#`, or null. Tokens are hex (`randomToken`). */
+export function guardianToken(hash: string): string | null {
+  const token = hash.replace(/^#/, "").trim();
+  return /^[0-9a-f]{16,200}$/i.test(token) ? token : null;
+}
 
 /** The activity list's kinds: practice (one part or one skill) and simulations. */
 export type ActivityKind = "practice" | "simulation";

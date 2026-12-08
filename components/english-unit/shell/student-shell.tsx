@@ -14,6 +14,7 @@ import { useTranslations } from "next-intl";
 import { Link, usePathname } from "@/lib/i18n/navigation";
 import { useEuQuery, type EuPrefetched } from "@/lib/english-unit/client/provider";
 import { euRoutes } from "@/lib/english-unit/client/routes";
+import { SettingsIcon } from "@/components/podtask/icons";
 import { En, Pill, Skeleton } from "@/components/english-unit/ui/ui";
 import { LanguageSwitch, TabLabel, WhoAmIProvider } from "./shell-parts";
 import styles from "./shell.module.css";
@@ -45,24 +46,44 @@ function StudentNav() {
   );
 }
 
+/**
+ * Her level, and her name as the way to her settings. Before she has told
+ * the unit her level there is nothing to set, so the name is not a link.
+ */
 function Account({ whoami }: { whoami: WhoAmI }) {
   const t = useTranslations("euShell");
+  const pathname = usePathname();
   const who = useEuQuery("account.whoami", {}, { initial: whoami, staleMs: 5 * 60_000 });
   if (who.loading) return <Skeleton width={96} height={28} radius={999} />;
   if (!who.data) return null;
   const name = who.data.name?.trim() || null;
   const student = who.data.student;
+  const onboarded = !!student && student.onboarded;
+  const person = name ? (
+    <>
+      <span className={styles.avatar} aria-hidden>
+        {name.slice(0, 1)}
+      </span>
+      <span className={styles.whoName}>{name}</span>
+    </>
+  ) : null;
   return (
     <div className={styles.who}>
-      {student && student.onboarded ? <Pill tone="teal">{t("level", { level: student.unit_level })}</Pill> : null}
-      {name ? (
-        <>
-          <span className={styles.avatar} aria-hidden>
-            {name.slice(0, 1)}
-          </span>
-          <span className={styles.whoName}>{name}</span>
-        </>
-      ) : null}
+      {onboarded ? <Pill tone="teal">{t("level", { level: student.unit_level })}</Pill> : null}
+      {onboarded ? (
+        <Link
+          href={euRoutes.settings()}
+          className={styles.whoLink}
+          aria-current={pathname === euRoutes.settings() ? "page" : undefined}
+          // The name is what the link shows; its accessible name says where it goes and keeps the name in it.
+          aria-label={name ? t("settingsOf", { name }) : t("settings")}
+        >
+          {person}
+          <SettingsIcon size={18} aria-hidden />
+        </Link>
+      ) : (
+        person
+      )}
     </div>
   );
 }

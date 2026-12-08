@@ -46,6 +46,8 @@ export interface ConsentState {
   notice: boolean;
   ai: "granted" | "missing" | "withdrawn";
   aiBasis: ConsentBasis | null;
+  /** Who said no, when `ai` is "withdrawn": the student, a guardian through a link, or the school. It decides who can say yes again. */
+  aiNoBy: ConsentBasis | null;
   noticeVersion: string;
 }
 
@@ -67,6 +69,7 @@ export function consentState(rows: readonly EuConsentRow[]): ConsentState {
     notice: notice !== null && notice.decision === "granted" && notice.notice_version === CONSENT_NOTICE_VERSION,
     ai: ai === null ? "missing" : aiGranted ? "granted" : ai.decision === "withdrawn" ? "withdrawn" : "missing",
     aiBasis: aiGranted && ai ? ai.basis : null,
+    aiNoBy: ai !== null && ai.decision === "withdrawn" ? ai.basis : null,
     noticeVersion: CONSENT_NOTICE_VERSION,
   };
 }

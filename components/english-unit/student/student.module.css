@@ -471,11 +471,169 @@
   color: var(--eu-ink-2);
 }
 
+/* ------------------------------ settings ------------------------------ */
+.settings {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+}
+.settingsCol {
+  display: grid;
+  gap: 16px;
+  min-inline-size: 0;
+}
+.settingsForm {
+  display: grid;
+  gap: 18px;
+}
+.group {
+  display: grid;
+  gap: 6px;
+}
+.block {
+  display: grid;
+  gap: 10px;
+}
+/* A second block in a card is set apart by a line. */
+.block + .block {
+  padding-block-start: 20px;
+  border-block-start: 1px solid var(--eu-line);
+}
+.subBlock {
+  display: grid;
+  gap: 10px;
+  margin-block-start: 6px;
+  padding: 16px;
+  border-radius: var(--eu-radius-md);
+  background: var(--eu-bg);
+}
+.blockTitle {
+  font-size: 16px;
+  font-weight: 800;
+}
+/* Headings and lines that take focus after a change took its control away: the ring shows for the keyboard only. */
+.blockTitle:focus,
+.panelTitle:focus,
+.strong:focus,
+.erased .pageTitle:focus {
+  outline: none;
+}
+.blockTitle:focus-visible,
+.panelTitle:focus-visible,
+.strong:focus-visible,
+.erased .pageTitle:focus-visible {
+  outline: 2px solid var(--eu-teal);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+.body {
+  color: var(--eu-ink-2);
+  font-size: 15px;
+}
+.strong {
+  font-weight: 700;
+}
+.hint {
+  color: var(--eu-muted);
+  font-size: 14px;
+}
+.stateLine {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--eu-ink-2);
+  font-size: 15px;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+.told {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--eu-teal-hover);
+  font-size: 15px;
+  font-weight: 600;
+}
+.accommodations {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  border-radius: var(--eu-radius-md);
+  background: var(--eu-bg);
+}
+.codeRow {
+  max-inline-size: 320px;
+}
+.linkPanel {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border: 1.5px solid var(--eu-teal);
+  border-radius: var(--eu-radius-md);
+  background: var(--eu-white);
+}
+.linkLabel {
+  font-size: 15px;
+  font-weight: 700;
+}
+.linkField {
+  font-family: var(--eu-font-mono);
+  font-size: 14px;
+}
+.deleteRow {
+  display: grid;
+  gap: 16px;
+}
+.deleteRow .group {
+  justify-items: start;
+}
+.dialogText {
+  display: grid;
+  gap: 10px;
+  color: var(--eu-ink-2);
+}
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-block-start: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.check input {
+  flex: none;
+  inline-size: 24px;
+  block-size: 24px;
+  margin: 0;
+  accent-color: var(--eu-teal);
+}
+.checkError {
+  margin-block-start: 6px;
+  color: var(--eu-danger);
+  font-size: 14px;
+}
+.erased {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  max-inline-size: 640px;
+  margin-inline: auto;
+  padding-block: clamp(32px, 8vw, 80px);
+}
+
 @media (max-width: 860px) {
   .parts {
     grid-template-columns: minmax(0, 1fr);
   }
   .twoCol {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .settings {
     grid-template-columns: minmax(0, 1fr);
   }
 }

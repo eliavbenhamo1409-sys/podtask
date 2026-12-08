@@ -100,6 +100,26 @@
   min-inline-size: 0;
   font-weight: 600;
 }
+/* Her name, as the way to her settings: the same look as the plain name, with the gear and a hover wash. */
+.whoLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-inline-size: 0;
+  min-block-size: 44px;
+  padding-inline: 6px 10px;
+  border-radius: 12px;
+  color: inherit;
+  text-decoration: none;
+}
+.whoLink:hover,
+.whoLink[aria-current="page"] {
+  background: rgba(32, 59, 80, 0.06);
+}
+.whoLink svg {
+  flex: none;
+  color: var(--eu-ink-2);
+}
 .whoName {
   max-inline-size: 16ch;
   overflow: hidden;

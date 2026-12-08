@@ -217,7 +217,8 @@ test("the notice comes before anything is recorded; a staff account consents for
   assert.deepEqual([staff.notice, staff.ai, staff.aiBasis], [true, "granted", "staff"]);
   // A staff member who said no is not asked again by reading the notice.
   await go(w, PEOPLE.tamar, "student.ai_consent_withdraw", {});
-  assert.equal((await go(w, PEOPLE.tamar, "student.notice_ack", {})).ai, "withdrawn");
+  const again = await go(w, PEOPLE.tamar, "student.notice_ack", {});
+  assert.deepEqual([again.ai, again.aiBasis, again.aiNoBy], ["withdrawn", null, "student"]);
 });
 
 test("a guardian's link: made by the student, used once, and it shows a guardian only a first name", async () => {
@@ -235,7 +236,7 @@ test("a guardian's link: made by the student, used once, and it shows a guardian
   await refused(go(w, null, "guardian.decide", { token: second.token, guardian_name: "R", relation: "mother", decision: "granted" }), "guardian_name_too_short");
   await go(w, null, "guardian.decide", { token: second.token, guardian_name: "Ruth Levi", relation: "mother", decision: "granted" });
   const consent = (await go(w, PEOPLE.noa, "student.settings_view", {})).consent;
-  assert.deepEqual([consent.ai, consent.aiBasis], ["granted", "guardian"]);
+  assert.deepEqual([consent.ai, consent.aiBasis, consent.aiNoBy], ["granted", "guardian", null]);
   const row = (await w.store.find("eu_consents", { where: { student_id: PEOPLE.noa, basis: "guardian" } }))[0];
   assert.deepEqual([row.recorded_by, row.evidence.guardian_name, row.evidence.relation], [null, "Ruth Levi", "mother"]);
 
@@ -250,7 +251,8 @@ test("a guardian's link: made by the student, used once, and it shows a guardian
   await refused(go(w, null, "guardian.decide", { token: late.token, guardian_name: "Avi Cohen", relation: "father", decision: "granted" }), "link_not_valid");
   const fresh = await go(w, PEOPLE.lior, "student.guardian_link", {});
   await go(w, null, "guardian.decide", { token: fresh.token, guardian_name: "Avi Cohen", relation: "father", decision: "declined" });
-  assert.equal((await go(w, PEOPLE.lior, "student.settings_view", {})).consent.ai, "withdrawn");
+  const declined = (await go(w, PEOPLE.lior, "student.settings_view", {})).consent;
+  assert.deepEqual([declined.ai, declined.aiNoBy], ["withdrawn", "guardian"], "she is told it was a guardian who said no");
   assert.equal((await go(w, null, "guardian.view", { token: fresh.token })).already, "declined");
 });
 

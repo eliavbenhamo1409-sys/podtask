@@ -13,7 +13,7 @@
 import { useEffect, useId, useRef, type ButtonHTMLAttributes, type ComponentProps, type CSSProperties, type InputHTMLAttributes, type ReactNode } from "react";
 import { useLinkStatus } from "next/link";
 import { Link } from "@/lib/i18n/navigation";
-import { XIcon } from "@/components/podtask/icons";
+import { CheckIcon, XIcon } from "@/components/podtask/icons";
 import styles from "./ui.module.css";
 
 export function cx(...parts: Array<string | false | null | undefined>): string {
@@ -37,7 +37,8 @@ export function focusInView(element: HTMLElement | null | undefined): void {
 
 /* ------------------------------ buttons ------------------------------ */
 
-export type ButtonTone = "primary" | "secondary" | "quiet" | "onNavy" | "ghostOnNavy" | "text";
+/** `danger` is the last step of something that cannot be undone (a deletion, inside the dialog that asks first), never the first button a page shows. */
+export type ButtonTone = "primary" | "secondary" | "quiet" | "onNavy" | "ghostOnNavy" | "text" | "danger";
 export type ButtonSize = "small" | "medium" | "large";
 
 function buttonClass(tone: ButtonTone, size: ButtonSize, block: boolean | undefined, className: string | undefined): string {
@@ -137,6 +138,18 @@ export function Card({ children, className, as: Tag = "div", ...rest }: { childr
 
 export function Pill({ children, tone = "plain", className }: { children: ReactNode; tone?: "plain" | "teal" | "sand" | "navy"; className?: string }) {
   return <span className={cx(styles.pill, tone === "teal" && styles.pillTeal, tone === "sand" && styles.pillSand, tone === "navy" && styles.pillNavy, className)}>{children}</span>;
+}
+
+/**
+ * The yellow check of a step that is done: the Podtask mark's sun yellow,
+ * with a navy check. It decorates; the words beside it say what is done.
+ */
+export function DoneMark({ small = false, className }: { small?: boolean; className?: string }) {
+  return (
+    <span className={cx(styles.doneMark, small && styles.doneMarkSmall, className)} aria-hidden>
+      <CheckIcon size={small ? 14 : 24} />
+    </span>
+  );
 }
 
 /* ------------------------------ messages ------------------------------ */

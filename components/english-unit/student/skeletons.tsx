@@ -59,6 +59,48 @@ export function PracticeSkeleton() {
   );
 }
 
+export function SettingsSkeleton() {
+  return (
+    <div className={styles.page} aria-busy>
+      <div className={styles.pageHead}>
+        <Skeleton width={90} height={20} />
+        <Skeleton width="30%" height={40} />
+        <Skeleton width="58%" height={22} />
+      </div>
+      <div className={styles.settings}>
+        <div className={styles.settingsCol}>
+          <Card className={styles.panel}>
+            <Skeleton width="36%" height={22} />
+            {[0, 1, 2, 3].map((index) => (
+              <Skeleton key={index} width="100%" height={48} radius={14} />
+            ))}
+            <Skeleton width={120} height={48} radius={14} />
+          </Card>
+          <Card className={styles.panel}>
+            <Skeleton width="30%" height={22} />
+            <Skeleton width="86%" height={16} />
+            <Skeleton width={150} height={48} radius={14} />
+          </Card>
+        </div>
+        <div className={styles.settingsCol}>
+          <Card className={styles.panel}>
+            <Skeleton width="40%" height={22} />
+            <Skeleton width="92%" height={16} />
+            <Skeleton width={170} height={48} radius={14} />
+            <Skeleton width="88%" height={16} />
+            <Skeleton width="70%" height={16} />
+          </Card>
+          <Card className={styles.panel}>
+            <Skeleton width="28%" height={22} />
+            <Skeleton width={200} height={48} radius={14} />
+            <Skeleton width={220} height={48} radius={14} />
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function ResultsSkeleton() {
   return (
     <div className={styles.page} aria-busy>

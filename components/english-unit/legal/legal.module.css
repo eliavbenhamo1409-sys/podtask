@@ -20,3 +20,108 @@
   color: var(--eu-muted);
   font-size: 13px;
 }
+
+/* ------------------------------ a guardian's page ------------------------------ */
+.guardian {
+  display: grid;
+  gap: 20px;
+  max-inline-size: 760px;
+  margin-inline: auto;
+}
+.guardianHead {
+  display: grid;
+  gap: 10px;
+}
+.guardianH1 {
+  font-size: clamp(26px, 4vw, 36px);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+.guardianLead {
+  max-inline-size: 62ch;
+  color: var(--eu-ink-2);
+  font-size: 17px;
+}
+.guardianCard {
+  display: grid;
+  gap: 14px;
+  padding: clamp(20px, 3vw, 28px);
+  color: var(--eu-ink-2);
+}
+.guardianTitle {
+  color: var(--eu-navy);
+  font-size: 18px;
+  font-weight: 800;
+}
+.guardianTitle:not(:first-child) {
+  margin-block-start: 8px;
+}
+.facts {
+  display: grid;
+  gap: 8px;
+  padding-inline-start: 20px;
+  list-style: disc;
+}
+.full summary {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  color: var(--eu-teal-hover);
+  font-weight: 700;
+  cursor: pointer;
+}
+.full .items {
+  margin-block-start: 4px;
+}
+.guardianForm {
+  display: grid;
+  gap: 18px;
+}
+.group {
+  display: grid;
+  gap: 6px;
+}
+.error {
+  color: var(--eu-danger);
+  font-size: 14px;
+}
+.hint {
+  color: var(--eu-muted);
+  font-size: 14px;
+}
+.confirm {
+  display: grid;
+  gap: 10px;
+  color: var(--eu-ink-2);
+}
+.confirmDecision {
+  color: var(--eu-navy);
+  font-weight: 700;
+}
+.said {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  max-inline-size: 640px;
+  margin-inline: auto;
+  padding-block: clamp(32px, 8vw, 80px);
+}
+.saidTitle {
+  font-size: clamp(24px, 3.6vw, 32px);
+  font-weight: 800;
+  line-height: 1.25;
+}
+.saidTitle:focus {
+  outline: none;
+}
+.saidTitle:focus-visible {
+  outline: 2px solid var(--eu-teal);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+.saidBody {
+  max-inline-size: 60ch;
+  color: var(--eu-ink-2);
+  font-size: 17px;
+}

@@ -21,6 +21,7 @@
       "switch": "עברית"
     },
     "settings": "Settings",
+    "settingsOf": "Settings for {name}",
     "areas": {
       "teacher": "Teacher area",
       "content": "Content",

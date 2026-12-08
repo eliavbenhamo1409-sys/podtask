@@ -306,6 +306,127 @@
         "open": "Results",
         "openFor": "Results of the simulation of {when}"
       }
+    },
+    "settings": {
+      "back": "Home",
+      "title": "My settings",
+      "lead": "Your details, your class, what was approved, and what is kept about you. You can change all of it here.",
+      "cancel": "Cancel",
+      "details": {
+        "title": "My details",
+        "levelHint": "Your next practices will match this level. Earlier results stay as they are.",
+        "ui": "Interface language",
+        "feedback": "Language of written feedback",
+        "feedbackHint": "Written feedback on an answer, when there is any, is written in this language. English examples stay in English.",
+        "save": "Save",
+        "saved": "Your details were saved.",
+        "failed": "We could not save that. Please try again.",
+        "accommodations": {
+          "title": "Accommodations your teacher set",
+          "extra": "{percent}% extra time",
+          "questionText": "Questions stay written on screen in a simulation",
+          "captions": "A clip's own captions can be turned on in a simulation",
+          "note": "Only your teacher can change them."
+        }
+      },
+      "class": {
+        "title": "My class",
+        "in": "You are in the class {name}.",
+        "inBody": "Its teacher sees your practices, scores and feedback, and can listen to your recordings. Every listen is logged.",
+        "leave": "Leave the class…",
+        "leaveTitle": "Leave the class {name}?",
+        "leaveBody": "Your teacher will no longer see your practices or be able to listen to your recordings. Your practices and results stay yours, and you can join again with the class code.",
+        "leaveConfirm": "Leave the class",
+        "left": "You left the class {name}.",
+        "none": "You are not in a class. If your teacher gave you a class code, you can join here.",
+        "code": "Class code",
+        "codeHint": "The eight characters your teacher gave you, with or without the dash.",
+        "codeMissing": "Type the class code.",
+        "join": "Join the class",
+        "joined": "You joined the class {name}.",
+        "problem": {
+          "not_found": "We could not find a class with this code. Check it with your teacher.",
+          "other_school": "This code belongs to a class in another school, so you were not added to it."
+        },
+        "failed": "That did not work. Please try again."
+      },
+      "privacy": {
+        "title": "Privacy and consent",
+        "notice": {
+          "title": "What is kept, and who can listen",
+          "read": "You have read the current notice ({version}).",
+          "unread": "You have not read the current notice ({version}) yet. Read it before your next recording.",
+          "open": "Read the notice",
+          "reopen": "Read it again",
+          "acked": "Recorded: you have read the notice."
+        },
+        "ai": {
+          "title": "Use of AI",
+          "what": "With consent, your recordings may be sent to an AI service that transcribes them and suggests an assessment, and your project document may be sent for analysis. Without consent the unit works as usual, and your teacher assesses your answers.",
+          "state": {
+            "guardian": "Consent given: a parent approved.",
+            "school": "Consent given: your school approved.",
+            "staff": "Consent given: this is a staff account.",
+            "missing": "No consent yet. A parent can approve through a link you send them, and so can your school.",
+            "noByYou": "You said no to AI. Only a parent can change that, through a new link.",
+            "noByGuardian": "A parent did not approve the use of AI. If they want to change that, you can send them a new link.",
+            "noBySchool": "Your school withdrew consent. A parent can approve again through a link, and so can your school.",
+            "withdrawn": "There is no consent for AI. A parent can approve through a new link."
+          },
+          "withdraw": "Withdraw consent…",
+          "withdrawTitle": "Withdraw consent?",
+          "withdrawBody": "From now on nothing is sent to an AI service, and your teacher assesses your answers. Your school cannot consent for you after this: only a parent can give consent again, through a new link.",
+          "withdrawConfirm": "Withdraw consent",
+          "withdrawn": "Consent withdrawn. Nothing will be sent to an AI service.",
+          "refuse": "Say no to AI…",
+          "refuseTitle": "Say no to the use of AI?",
+          "refuseBody": "Nothing will be sent to an AI service, and your school will not be able to approve for you. If you change your mind, only a parent can approve, through a link.",
+          "refuseConfirm": "Say no",
+          "refused": "Noted: you said no. Nothing will be sent to an AI service.",
+          "failed": "We could not save that. Please try again."
+        },
+        "guardian": {
+          "title": "A link for a parent",
+          "body": "A parent can approve the use of AI, or say no, through a link you send them. The link works once and stays valid for {days} days.",
+          "make": "Make a link for a parent",
+          "open": "A link is open until {date}. If it got lost, make a new one, and the old one stops working.",
+          "remake": "Make a new link",
+          "ready": "The link is ready. It is shown only now, so copy it and send it to your parent right away.",
+          "label": "The link for your parent",
+          "until": "Works once, until {date}.",
+          "copy": "Copy the link",
+          "copied": "Link copied.",
+          "copyFailed": "We could not copy it. The link is selected now, so you can copy it with the keyboard (Ctrl+C, or ⌘+C on a Mac).",
+          "failed": "We could not make a link. Please try again."
+        }
+      },
+      "data": {
+        "title": "My data",
+        "lead": "You can delete your data at any time. Deleting is permanent.",
+        "recordings": {
+          "action": "Delete my recordings…",
+          "hint": "The audio itself is deleted. Transcripts, scores and feedback stay.",
+          "title": "Delete all your recordings?",
+          "body": "The recordings of all your answers will be deleted for good. Transcripts, scores and feedback stay, so you can keep seeing your progress. An answer that has no score yet cannot get one from your teacher, because your teacher will not be able to hear it. This cannot be undone.",
+          "confirm": "Delete my recordings",
+          "done": "{count, plural, =0 {There were no recordings to delete.} =1 {One recording was deleted.} other {# recordings were deleted.}}"
+        },
+        "everything": {
+          "action": "Delete all my data…",
+          "hint": "Everything the unit keeps about you. Your Podtask account stays.",
+          "title": "Delete all your data in the unit?",
+          "body": "Deleted for good: your recordings, transcripts, scores and feedback, practices and simulations, your project, what Aria remembers, your class membership and your consents. Your teacher's assessments and decisions on your answers are deleted too. Only a record that the deletion happened is kept, with no content. Your Podtask account stays, and you can start the unit again.",
+          "check": "I understand that everything will be deleted and that this cannot be undone",
+          "checkMissing": "Tick the box to confirm that you understand.",
+          "confirm": "Delete all my data"
+        },
+        "erased": {
+          "title": "All your data in the unit was deleted",
+          "body": "Only a record that the deletion happened is kept, with no content. Whenever you like, you can start again.",
+          "action": "Home"
+        },
+        "failed": "The deletion did not finish. Please try again."
+      }
     }
   }
 }

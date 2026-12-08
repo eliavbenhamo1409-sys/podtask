@@ -45,6 +45,70 @@
       "ack": "I have read it, continue",
       "later": "Not now",
       "failed": "We could not save that. Please try again."
+    },
+    "guardian": {
+      "metaTitle": "Parent approval",
+      "theStudent": "the student",
+      "title": "A request for a parent's approval",
+      "lead": "This request comes from {name}, who practises for the English oral Bagrut in English Unit, a practice environment by Podtask. Using AI there needs a parent's approval.",
+      "what": {
+        "title": "What the approval allows",
+        "body": "With your approval, recordings of {name}'s answers may be sent to an AI service that transcribes them and suggests an assessment. A project document, if one is uploaded, may also be sent for analysis. Without approval the unit works as usual: questions are read in the device's voice, answers are recorded and measured by code, and a teacher assesses them. Nothing is sent to an AI service."
+      },
+      "facts": {
+        "title": "Good to know",
+        "who": "The recordings are heard only by {name} and, if there is a class, its teacher. Every time a teacher listens, it is logged.",
+        "never": "We do not detect emotions, analyse personality or judge accents. The recordings are not used to train models.",
+        "delete": "The recordings, or all of the data, can be deleted by {name} at any time.",
+        "practice": "This is a practice environment. It is not the official Bagrut exam.",
+        "withdraw": "The approval can be withdrawn at any time: by {name}, on the settings screen, or by the school. To withdraw it yourself, ask for a new link and choose not to approve."
+      },
+      "notice": {
+        "toggle": "The full notice the student reads",
+        "version": "Notice version: {version}"
+      },
+      "form": {
+        "title": "Your decision",
+        "decision": "Do you approve the use of AI?",
+        "grant": "Approve",
+        "decline": "Do not approve",
+        "name": "Your full name",
+        "relation": "Your relation to the student",
+        "parent": "Parent",
+        "legal_guardian": "Legal guardian",
+        "stored": "Your name and relation are kept as a record of the decision, with its date.",
+        "submit": "Save the decision",
+        "decisionMissing": "Choose whether to approve.",
+        "nameMissing": "Write your full name.",
+        "relationMissing": "Choose your relation to the student."
+      },
+      "confirm": {
+        "title": "Save the decision?",
+        "grant": "You approve the use of AI for {name}.",
+        "decline": "You do not approve the use of AI for {name}.",
+        "as": "The decision is recorded in the name of {guardian} ({relation}).",
+        "once": "The link works once: after saving, the decision cannot be changed here.",
+        "save": "Save",
+        "back": "Back to the form"
+      },
+      "done": {
+        "granted": "Your decision was saved: you approved the use of AI. Thank you.",
+        "declined": "Your decision was saved: you did not approve the use of AI. Thank you.",
+        "close": "You can close this page."
+      },
+      "already": {
+        "title": "This link was already used",
+        "granted": "The decision saved with it: the use of AI was approved.",
+        "declined": "The decision saved with it: the use of AI was not approved.",
+        "change": "To change it, ask for a new link, which {name} can make on the settings screen."
+      },
+      "invalid": {
+        "title": "This link is not valid",
+        "body": "It may be more than 14 days old, a new link may have replaced it, or it was not copied in full. Ask the student for a new link."
+      },
+      "failed": "We could not save that. Please try again.",
+      "loadFailed": "The page did not load. Please try again.",
+      "retry": "Try again"
     }
   }
 }

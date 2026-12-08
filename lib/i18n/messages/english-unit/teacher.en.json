@@ -48,7 +48,7 @@
     "code": {
       "title": "The class's join code",
       "spelled": "The code, letter by letter: {letters}",
-      "how": "Students type the code the first time they open the unit, and that puts them in the class.",
+      "how": "Students type the code the first time they open the unit, or later on their settings screen, and that puts them in the class.",
       "once": "The code is shown only now: we keep only a fingerprint of it, not the code itself. Copy it or write it down. If it gets lost, you can make a new one in the class settings.",
       "copy": "Copy the code",
       "copied": "Code copied.",
@@ -93,7 +93,7 @@
       },
       "roster": {
         "title": "Students in the class",
-        "empty": "No students in the class yet. They join with the class code, the first time they open the unit.",
+        "empty": "No students in the class yet. They join with the class code, the first time they open the unit or on their settings screen.",
         "caption": "{count, plural, =1 {One student.} other {# students.}} Practice: practice sessions that ended with at least one answer. To review: answers waiting for your review.",
         "name": "Name",
         "level": "Points",

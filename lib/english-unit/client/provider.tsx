@@ -136,6 +136,18 @@ export class EuCache {
     }
   }
 
+  /**
+   * Drops views without loading them again, on screen or not: for a change after
+   * which they no longer exist (her data was erased). A page that shows one says
+   * what happened instead, and the next page to need one loads it fresh, never
+   * showing the old one first.
+   */
+  forget(match: ActionMatch): void {
+    for (const entry of this.entries.values()) {
+      if (matches(match, entry.action)) entry.set({ data: undefined, error: null, fetching: false, at: 0 });
+    }
+  }
+
   /** Forgets everything (the account changed). */
   clear(): void {
     for (const entry of this.entries.values()) entry.set({ data: undefined, error: null, at: 0 });

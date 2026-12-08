@@ -223,7 +223,8 @@ test("the school records AI consent for students of the class, once; a student's
 test("the school can undo only its own withdrawal, and a teacher's withdrawal takes effect at once", async () => {
   const w = await makeWorld({ aiConsent: true });
   await go(w, PEOPLE.tamar, "teacher.consent_withdraw", { student_id: PEOPLE.noa });
-  assert.equal((await loadConsent(w.store, PEOPLE.noa)).ai, "withdrawn");
+  const withdrawn = await loadConsent(w.store, PEOPLE.noa);
+  assert.deepEqual([withdrawn.ai, withdrawn.aiNoBy], ["withdrawn", "school"], "she is told it was the school");
   const rows = await w.store.count("eu_consents");
   await go(w, PEOPLE.tamar, "teacher.consent_withdraw", { student_id: PEOPLE.noa });
   assert.equal(await w.store.count("eu_consents"), rows, "withdrawn already: nothing more is written");
