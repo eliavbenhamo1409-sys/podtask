@@ -97,6 +97,38 @@
   font-size: 15px;
   text-align: center;
 }
+/* Aria and her words: in the panel, one above the other. */
+.presence {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+/* In Part C: under the clip, smaller, beside her words. */
+.presence[data-compact="true"] {
+  --room-aria-small: 48px;
+  display: flex;
+  flex: 1 1 260px;
+  align-items: center;
+  gap: 10px;
+  min-inline-size: 0;
+  max-inline-size: max-content;
+  padding-block: 6px;
+  padding-inline: 6px 18px;
+  border-radius: 32px;
+  background: var(--eu-navy);
+  color: var(--eu-on-navy);
+}
+.presence[data-compact="true"] .status {
+  min-inline-size: 0;
+  max-inline-size: none;
+  font-size: 14px;
+  line-height: 1.35;
+  text-align: start;
+}
+/* Part C: the panel keeps only the title, the mode, the clock and the progress; Aria is under the clip. */
+.stage[data-slim="true"] {
+  padding-block: 10px 12px;
+}
 .progress {
   display: flex;
   gap: 6px;
@@ -123,6 +155,120 @@
   border-color: transparent;
   background: var(--eu-sun);
   color: var(--eu-navy);
+}
+
+/* ------------------------------ the clip (Part C) ------------------------------ */
+.room[data-layout="clip"] {
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+}
+.clipArea {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+}
+.clip {
+  /*
+   * The player's width: 16:9, as large as the window allows while the questions and the bar stay in view,
+   * never under YouTube's minimum viewport of 200px either way.
+   */
+  --clip-w: clamp(min(100%, 356px), calc((100dvh - 560px) * 16 / 9), 100%);
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  inline-size: 100%;
+}
+/* Square corners and nothing over it: no part of YouTube's player is hidden. */
+.clipBox {
+  position: relative;
+  inline-size: var(--clip-w);
+  aspect-ratio: 16 / 9;
+  min-block-size: 200px;
+  background: #000;
+}
+.clipBox[data-unavailable="true"] {
+  display: none;
+}
+.clipBox iframe {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  border: 0;
+}
+.clipBar {
+  inline-size: var(--clip-w);
+  block-size: 6px;
+  border-radius: 999px;
+  background: var(--eu-line);
+  overflow: hidden;
+}
+.clipBarFill {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  border-radius: inherit;
+  background: var(--eu-teal);
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+/* Under the player: Aria and her words at its start, the clip's buttons at its end. */
+.clipRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  inline-size: var(--clip-w);
+  max-inline-size: 100%;
+}
+.clipControls {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  min-block-size: 48px;
+  margin-inline-start: auto;
+}
+.clipProblem {
+  inline-size: var(--clip-w);
+  max-inline-size: 100%;
+}
+.clipTime {
+  color: var(--eu-ink-2);
+  font-family: var(--eu-font-en);
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.clipActions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+/* One line under the row: what the student needs to know now, or else whose clip it is. */
+.clipLine {
+  display: grid;
+  min-block-size: 1.5em;
+  inline-size: var(--clip-w);
+  max-inline-size: 100%;
+  text-align: center;
+}
+.clipLine > * {
+  grid-area: 1 / 1;
+}
+.clipCredit {
+  color: var(--eu-muted);
+  font-size: 13px;
+}
+.clipCredit[hidden] {
+  display: block;
+  visibility: hidden;
+}
+.clipNote {
+  color: var(--eu-ink-2);
+  font-size: 14px;
 }
 
 /* ------------------------------ the step ------------------------------ */

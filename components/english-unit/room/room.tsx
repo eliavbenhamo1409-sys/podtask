@@ -3,7 +3,9 @@
 /**
  * The conversation room. The dashboard is gone: at the top the practice's
  * name, its part and its mode; in the centre Aria; under her the step; at
- * the bottom the controls.
+ * the bottom the controls. In Part C the clip takes the centre and Aria sits
+ * under it; the player stays the same through both sets, so moving on never
+ * loads the clip again.
  *
  * The server decides everything about the session (`SessionView`): which
  * step comes next, what may be asked, how much time is left. The room shows
@@ -27,6 +29,7 @@ import { ProblemState } from "@/components/english-unit/shell/states";
 import { Button, Dialog, Notice, SrOnly } from "@/components/english-unit/ui/ui";
 import { AnswerStep } from "./answer-step";
 import { ChooseStep } from "./choose-step";
+import { ClipPlayer, type ClipHandle, type ClipTrouble } from "./clip-player";
 import { FinishedStep } from "./finished-step";
 import { ReadyStep } from "./ready-step";
 import { RoomSkeleton } from "./room-skeleton";
@@ -118,7 +121,10 @@ function Room({ view, onView, refresh }: { view: SessionView; onView(view: Sessi
   const [mustSkip, setMustSkip] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [noticeOpen, setNoticeOpen] = useState(false);
+  const [clipPlaying, setClipPlaying] = useState(false);
+  const [clipTrouble, setClipTrouble] = useState<ClipTrouble | null>(null);
   const afterNotice = useRef<(() => void) | null>(null);
+  const clipHandle = useRef<ClipHandle | null>(null);
   const { speaker } = voice;
   const sessionId = view.id;
 
@@ -191,6 +197,8 @@ function Room({ view, onView, refresh }: { view: SessionView; onView(view: Sessi
   const say = useCallback(
     async (lines: readonly string[]) => {
       const pressed = typeof navigator !== "undefined" && navigator.userActivation?.isActive === true;
+      // Aria never speaks over the clip.
+      clipHandle.current?.pause();
       const outcome = await speaker.speak(lines);
       if (outcome === "done") {
         silentAfterPress.current = 0;
@@ -221,6 +229,8 @@ function Room({ view, onView, refresh }: { view: SessionView; onView(view: Sessi
 
   const report = useCallback((next: RoomProblem | null) => setProblem(next), []);
   const openFinish = useCallback(() => setFinishOpen(true), []);
+  const pauseClip = useCallback(() => clipHandle.current?.pause(), []);
+  const silence = useCallback(() => speaker.stop(), [speaker]);
 
   // A timed session whose time ran out while no answer was open (choosing a set): what is left is closed by the clock.
   const step = view.step;
@@ -260,6 +270,7 @@ function Room({ view, onView, refresh }: { view: SessionView; onView(view: Sessi
     report,
     setFiles,
     say,
+    pauseClip,
     setActivity,
     openFinish,
     openNotice,
@@ -268,6 +279,9 @@ function Room({ view, onView, refresh }: { view: SessionView; onView(view: Sessi
   };
 
   const finished = step.kind === "finished";
+  const clip = step.kind === "answer" ? step.clip : null;
+  // The clip plays only on a Part C answer: a step without it says nothing of one.
+  const watching = clip !== null && clipPlaying;
   const aria: AriaState = finished
     ? "completed"
     : !online
@@ -291,7 +305,13 @@ function Room({ view, onView, refresh }: { view: SessionView; onView(view: Sessi
             ? t("status.saving")
             : busy !== null
               ? t("status.working")
-              : t(`status.idle.${step.kind}`);
+              : watching
+                ? t("status.watching")
+                : clip && clipTrouble
+                  ? t(`status.clipTrouble.${clipTrouble}`)
+                  : clip
+                    ? t("status.idle.clip")
+                    : t(`status.idle.${step.kind}`);
 
   const problemTone = problem ? (CALM.has(problem.key) ? "info" : WARN.has(problem.key) ? "warn" : "error") : "info";
 
@@ -356,9 +376,32 @@ function Room({ view, onView, refresh }: { view: SessionView; onView(view: Sessi
       break;
   }
 
+  const presence = <AriaPresence aria={aria} status={status} compact={clip !== null} />;
+
   return (
-    <div className={styles.room}>
-      <Stage view={view} aria={aria} status={status} remaining={remaining} />
+    <div className={styles.room} data-layout={clip ? "clip" : undefined}>
+      <Stage view={view} remaining={remaining} presence={clip ? null : presence} />
+      {clip ? (
+        <section className={styles.clipArea} aria-label={t("clip.label")}>
+          <ClipPlayer
+            key={clip.video_id}
+            clip={clip}
+            exam={view.mode === "exam"}
+            captions={view.clip_captions}
+            replay={step.kind === "answer" && step.replay}
+            locked={activity !== "idle"}
+            hush={voice.speaking}
+            busy={busy !== null}
+            skipping={busy === "clip"}
+            handle={clipHandle}
+            aside={presence}
+            silence={silence}
+            onPlaying={setClipPlaying}
+            onTrouble={setClipTrouble}
+            onSkip={(detail) => act("clip", "student.clip_failed", { session_id: sessionId, detail })}
+          />
+        </section>
+      ) : null}
       {body}
 
       <Dialog
@@ -397,12 +440,24 @@ function Room({ view, onView, refresh }: { view: SessionView; onView(view: Sessi
   );
 }
 
-/** Aria's panel: the practice's name, its part and its mode; Aria; what is happening, in words; and where the session is. */
-function Stage({ view, aria, status, remaining }: { view: SessionView; aria: AriaState; status: string; remaining: number | null }) {
+/** Aria and what is happening, in words. Under the clip in Part C, smaller and beside her words. */
+function AriaPresence({ aria, status, compact }: { aria: AriaState; status: string; compact: boolean }) {
+  return (
+    <div className={styles.presence} data-compact={compact ? "true" : undefined}>
+      <AriaStage state={aria} size={compact ? "var(--room-aria-small)" : "var(--room-aria)"} />
+      <p className={styles.status} role="status">
+        {status}
+      </p>
+    </div>
+  );
+}
+
+/** Aria's panel: the practice's name, its part and its mode; Aria (unless she sits under the clip); and where the session is. */
+function Stage({ view, remaining, presence }: { view: SessionView; remaining: number | null; presence: ReactNode }) {
   const t = useTranslations("euSession");
   const title = view.kind === "part" && view.part ? t("kind.part", { part: view.part }) : t(`kind.${view.kind}`);
   return (
-    <header className={styles.stage}>
+    <header className={styles.stage} data-slim={presence ? undefined : "true"}>
       <div className={styles.top}>
         <h1 className={styles.title}>
           {title}
@@ -419,10 +474,7 @@ function Stage({ view, aria, status, remaining }: { view: SessionView; aria: Ari
           ) : null}
         </div>
       </div>
-      <AriaStage state={aria} size="var(--room-aria)" />
-      <p className={styles.status} role="status">
-        {status}
-      </p>
+      {presence}
       {view.progress.length > 1 ? (
         <ol className={styles.progress} aria-label={t("progress.label")}>
           {view.progress.map((slot) => (

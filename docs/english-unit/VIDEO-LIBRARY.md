@@ -174,26 +174,64 @@ Each set:
 
 ## 7. The player
 
-What the student's player has to do. The room does not show Part C clips
-yet; this is the specification it is built to.
+`components/english-unit/room/clip-player.tsx`, with the YouTube helpers in
+`lib/english-unit/client/youtube.ts`. Checked in a desktop browser on
+2026-12-08 with the three built-in clips, in practice and in a simulation.
 
-- The official YouTube embed only, from the start of the range to its end.
+- The official YouTube embed only (`youtube-nocookie.com/embed` and the
+  IFrame API), from the start of the range to its end. Nothing is downloaded
+  or copied. The room keeps one player for the whole of Part C, so both sets
+  and every new attempt use the clip that is already loaded.
 - The page sends a referrer with the embed request (the browser default,
   `strict-origin-when-cross-origin`). YouTube refuses an embed that comes
-  with none (error 153); errors 101 and 150 mean the owner does not allow
-  embedding.
+  with none (error 153).
+- The range: the embed starts at the start of the range, and the player
+  pauses a quarter of a second before its end, so YouTube's end screen (more
+  videos) never appears. `end` stays in the embed address as a backstop. A
+  replay that YouTube begins before the start is moved to the start.
+- Sounds never overlap. The clip stops Aria's voice when it starts; Aria's
+  voice and the microphone pause it; it does not play while a recording is
+  made or saved, even when the video itself is touched.
 - The student may watch the clip again as often as time allows, before she
-  records (COBE-SPECIFICATION.md, section 8).
+  records (COBE-SPECIFICATION.md, section 8). The answer step's `replay` says
+  whether she may: always outside an exam, and in an exam only in Part C
+  (`COBE_EXAM.clipMayBeReplayed`), where the questions may be heard again as
+  well.
+- Learning and practice keep YouTube's own controls as well (seeking,
+  captions, full screen).
 - Exam mode shows no transcript, no translation, no captions and no help,
-  except accommodations approved under the protocol. YouTube's own player
-  offers captions (clip 2 has Hebrew and Arabic tracks) and a caption key,
-  and no embed setting removes only the caption button. So in exam mode the
-  player hides YouTube's controls and keyboard (`controls=0`,
-  `disablekb=1`), gives its own play and replay buttons through the IFrame
-  API, and keeps captions off. This has to be checked in a browser when the
-  player is built.
-- A clip that does not play closes Part C as unavailable content, never as a
-  zero (`student.clip_failed`).
+  except accommodations approved under the protocol. YouTube's player offers
+  captions (clip 2 has Hebrew and Arabic tracks) and a caption key, and no
+  embed setting removes only the caption button. So in exam mode the embed
+  has no controls and no keyboard (`controls=0`, `disablekb=1`), the video
+  is not a stop of its own in the tab order, and the room's buttons play it,
+  pause it and start it again. Where a teacher set the captions
+  accommodation (`clip_captions`), English captions start on
+  (`cc_load_policy=1`, `cc_lang_pref=en`).
+- Captions stay off in an exam without the accommodation. YouTube remembers
+  a viewer who turned captions on in another video and shows them even with
+  `controls=0`, and no documented setting turns them off. So the player
+  unloads YouTube's captions module when it is ready and each time the clip
+  plays (`hideCaptions`, which calls `unloadModule`). That method is not in
+  the IFrame API reference. In the browser check captions stayed off after
+  playing, after "From the start", and after a click on the video and the
+  "c" key; it has to be checked again whenever YouTube changes its player,
+  because if it stops working, a student who once turned captions on
+  elsewhere would see them in an exam.
+- Nothing is put over the player (YouTube's Required Minimum
+  Functionality): what the student needs to know ("the clip is loading",
+  "paused while you record", "the clip has ended") is said under it, in a
+  live region. YouTube's own title and "Watch on YouTube" link stay as
+  YouTube shows them. YouTube's API replaces the iframe's `title` with the
+  video's title.
+- A clip that does not load: the room says why (YouTube does not allow it
+  here, it is gone, YouTube cannot be reached, or another error) and offers
+  to try again. After a second failure it also offers to go on without the
+  clip, behind a confirmation. Going on closes Part C as unavailable content,
+  never as a zero (`student.clip_failed`, with YouTube's error code as the
+  detail). YouTube reports a video that does not exist with the same codes as
+  one whose owner does not allow embedding (101, 150), so the message names
+  YouTube, not the owner.
 
 ## 8. What is still open
 
@@ -205,3 +243,12 @@ yet; this is the specification it is built to.
   approved, a clip she practised on comes back in her simulation.
 - The analysis service (an action that drafts a clip's analysis with a
   multimodal model, for a person to review) is not built.
+- The player was checked on a desktop browser only. On a phone the first
+  play may need a touch on the video itself (the room says so when "Play"
+  does nothing for two and a half seconds); this is not yet checked on iOS
+  or Android.
+- Recording while a clip is on screen was not tried in a browser: the
+  browser used for the check has no microphone. Aria's voice pausing the
+  clip was checked.
+- Keeping captions off relies on a method that is not in YouTube's IFrame
+  API reference (section 7).

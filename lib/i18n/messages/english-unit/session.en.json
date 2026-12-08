@@ -30,10 +30,17 @@
       "listening": "Recording. Aria is listening.",
       "saving": "Saving the recording…",
       "working": "One moment…",
+      "watching": "The clip is playing.",
+      "clipTrouble": {
+        "retry": "Try loading the clip again.",
+        "retryOrSkip": "Try again, or go on without the clip.",
+        "skip": "You can go on without the clip."
+      },
       "idle": {
         "ready": "When everything is ready, start.",
         "choose": "Choose one of the two sets.",
-        "answer": "When you're ready, press the microphone and answer in English."
+        "answer": "When you're ready, press the microphone and answer in English.",
+        "clip": "Watch the clip, then press the microphone and answer in English."
       }
     },
     "problem": {
@@ -129,6 +136,36 @@
         "more": "You can add another recording, or finish the answer.",
         "start": "Answer both questions in one recording. An answer shorter than {seconds} seconds doesn't count.",
         "startTarget": "In this part you speak for {min} to {max} seconds."
+      }
+    },
+    "clip": {
+      "label": "The clip",
+      "frameTitle": "Clip: {title}, by {creator}",
+      "play": "Watch the clip",
+      "pause": "Pause",
+      "resume": "Continue",
+      "again": "Watch again",
+      "fromStart": "From the start",
+      "time": "Time in the clip:",
+      "loading": "Loading the clip…",
+      "ended": "The clip has ended. You can watch it again, or answer now.",
+      "endedOnce": "The clip has ended. Now answer the questions.",
+      "locked": "The clip is paused while you record.",
+      "stuck": "If the clip doesn't start, tap it.",
+      "failed": {
+        "title": "The clip didn't load",
+        "blocked": "YouTube doesn't allow this clip to be shown here.",
+        "missing": "The clip is no longer available on YouTube.",
+        "unreachable": "YouTube can't be reached. The network may be blocking it.",
+        "failed": "Something went wrong showing the clip.",
+        "retry": "Try again",
+        "skip": "Go on without the clip"
+      },
+      "skip": {
+        "title": "Go on without the clip?",
+        "body": "The questions about the clip will be closed without an answer. This doesn't count as a zero: they're marked as content that wasn't available.",
+        "stay": "Stay",
+        "confirm": "Go on without the clip"
       }
     },
     "help": {

@@ -44,7 +44,7 @@ export function AnswerStep({ tools, step, bar }: { tools: RoomTools; step: Answe
   const device = useTranslations("euDevice");
   const shell = useTranslations("euShell");
   const locale = useLocale() as UiLocale;
-  const { view, mic, voice, voiceState, busy, online, remaining, act, call, report, fail, say, setActivity, setFiles, openNotice, submitted } = tools;
+  const { view, mic, voice, voiceState, busy, online, remaining, act, call, report, fail, say, pauseClip, setActivity, setFiles, openNotice, submitted } = tools;
   const { speaker } = voice;
   const { recorder } = mic;
   const titleRef = useStepFocus<HTMLHeadingElement>();
@@ -127,8 +127,9 @@ export function AnswerStep({ tools, step, bar }: { tools: RoomTools; step: Answe
 
   async function start() {
     report(null);
-    // Never record over Aria.
+    // Never record over Aria or the clip.
     speaker.stop();
+    pauseClip();
     // The first press may ask the browser for the microphone; its answer is shown under the question.
     if (!(await mic.open())) return;
     try {
@@ -300,8 +301,8 @@ export function AnswerStep({ tools, step, bar }: { tools: RoomTools; step: Answe
   const support = step.support;
   const target = step.rules.target_seconds;
   const takes = Array.from({ length: step.files }, (_, index) => index + 1);
-  // In the exam the questions are heard once (a second time would be help, and the exam has none).
-  const canHearAgain = (!scripted || !heard) && voiceState !== "unavailable";
+  // The server says whether the lines may be heard again: in an exam only in Part C, with its clip; elsewhere a second hearing would be help, and the exam has none.
+  const canHearAgain = (step.replay || !heard) && voiceState !== "unavailable";
   const micProblem = MIC_PROBLEMS.has(mic.status) ? mic.status : null;
   const micDisabled = !recording && (saving || busy !== null || full || unsent !== null || expired || mic.status === "opening");
 

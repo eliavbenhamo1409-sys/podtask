@@ -264,8 +264,15 @@ export type SessionStep =
       /** The lines to read aloud, exactly as written, before the student answers. */
       say: string[];
       set: SetPromptView;
-      /** Part C: the clip to watch before answering (and again, as often as time allows). */
+      /** Part C: the clip to watch before answering (and again, while `replay` allows). */
       clip: ClipView | null;
+      /**
+       * Whether the lines, and the clip in Part C, may be heard and watched
+       * again on this device. Always outside an exam. In an exam the questions
+       * are heard once, except in Part C, where the clip and its questions may
+       * be viewed again, time permitting (`COBE_EXAM.clipMayBeReplayed`).
+       */
+      replay: boolean;
       rules: RecordingRules;
       /** Files recorded so far for this answer. */
       files: number;

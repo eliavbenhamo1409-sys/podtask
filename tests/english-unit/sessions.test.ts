@@ -439,6 +439,7 @@ test("exam mode on the server: fixed lines, keywords not wording, no help, no sw
   const a = answerStep(chosen);
   assert.deepEqual(a.set.keywords, [["think"], ["affect", "daily life"]]);
   assert.equal(a.support, null);
+  assert.equal(a.replay, false, "in an exam the questions are heard once");
   await refused(go(w, PEOPLE.noa, "student.set_swap", { session_id }), "swap_not_in_this_mode");
   for (const action of ["repeat_question", "explain_question", "help", "retry"] as const) {
     await refused(go(w, PEOPLE.noa, "student.help", { response_id: a.response_id, action }), "help_not_in_this_mode");
@@ -454,11 +455,13 @@ test("exam mode on the server: fixed lines, keywords not wording, no help, no sw
   const b = answerStep(await answer(w, PEOPLE.noa, chosen));
   assert.equal(b.response, "B");
   assert.equal(b.say[0], "Part B. Your project.");
+  assert.equal(b.replay, false);
   await refused(go(w, PEOPLE.noa, "student.help", { response_id: a.response_id, action: "retry" }), "help_not_in_this_mode");
 
   const c1 = answerStep(await answer(w, PEOPLE.noa, await go(w, PEOPLE.noa, "student.session_view", { session_id }), 70));
   assert.equal(c1.response, "C1");
   assert.ok(c1.clip, "the clip is part of the Part C step");
+  assert.equal(c1.replay, true, "the clip and its questions may be viewed again, time permitting (S7 p.2)");
   assert.equal(JSON.stringify(c1).includes(content.c2.questions[0]), false, "the second set is not sent with the first");
   for (const marker of [...FORBIDDEN_IN_A_STUDENT_VIEW, "SUPPORT-"]) assert.equal(JSON.stringify(c1).includes(marker), false, `${marker} never leaves the server in an exam`);
   assert.deepEqual(
@@ -486,6 +489,7 @@ test("a clip plays without its own captions in a simulation unless a teacher set
   await addContent(w.store, "approved");
   const practised = await startPart(w, PEOPLE.lior, "C");
   assert.ok(answerStep(practised.view).clip, "a Part C step carries its clip");
+  assert.equal(answerStep(practised.view).replay, true);
   assert.equal(practised.view.clip_captions, true, "practice: the student may turn the captions on");
   const plain = await startSimulation(w, PEOPLE.lior);
   assert.equal(plain.view.clip_captions, false, "an exam: no captions without the accommodation");

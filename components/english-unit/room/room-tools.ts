@@ -15,7 +15,7 @@ export type AnswerStepView = Extract<SessionStep, { kind: "answer" }>;
 export type FinishedStepView = Extract<SessionStep, { kind: "finished" }>;
 
 /** The one change that is on its way to the server, if any. */
-export type Busy = "begin" | "choose" | "swap" | "submit" | "discard" | "help" | "retry" | "finish";
+export type Busy = "begin" | "choose" | "swap" | "submit" | "discard" | "help" | "retry" | "finish" | "clip";
 
 /** What the microphone is doing, as the answer step reports it. */
 export type Activity = "idle" | "listening" | "processing";
@@ -51,8 +51,10 @@ export interface RoomTools {
   report(problem: RoomProblem | null): void;
   /** Changes how many files the current answer has, after a recording was saved or deleted. */
   setFiles(files: number): void;
-  /** Reads lines aloud, as written. */
+  /** Reads lines aloud, as written. The Part C clip pauses first. */
   say(lines: readonly string[]): Promise<SpeakOutcome>;
+  /** Pauses the Part C clip, if one is on screen: before the microphone opens. */
+  pauseClip(): void;
   setActivity(activity: Activity): void;
   openFinish(): void;
   /** Opens the notice; `then` runs once the student has confirmed it. */

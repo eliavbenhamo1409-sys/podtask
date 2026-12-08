@@ -22,6 +22,7 @@
  * whose time ran out and that nobody closed.
  */
 import type { ClipView, SessionStep, SessionView, SetPromptView } from "../api/types.ts";
+import { COBE_EXAM } from "../cobe-structure.ts";
 import { loadConsent } from "../consent.ts";
 import { modePolicy, type ModePolicy } from "../modes.ts";
 import { getRubric } from "../rubric-registry.ts";
@@ -322,6 +323,7 @@ export async function buildSessionView(ctx: ViewContext, session: EuSessionRow, 
         say: scripted ? examAnswerLines(current.response, set) : setLines(set),
         set: prompt,
         clip: video ? clipView(video) : null,
+        replay: !scripted || (video !== null && COBE_EXAM.clipMayBeReplayed),
         rules: recordingRules(getRubric(session.rubric_id), current.response),
         files: open.files.length,
         support: revealedSupport(policy, set.support, open.assistance.events),
