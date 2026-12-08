@@ -268,11 +268,17 @@ export class RoomVoice {
 
   /* ------------------------------ what the room tells Aria ------------------------------ */
 
-  /** The step on screen settled (its lines read, or only written): Aria is told, and a voice that waited for the reading to end may open. */
+  /**
+   * The step on screen settled (its lines read, or only written): Aria is
+   * told, and a voice that waited for the reading to end may open. While an
+   * answer is being recorded she is not told now: she knows the student is
+   * answering, and a word about the step would be a word into the answer.
+   * The note is still kept for the next connection.
+   */
   stepSettled(note: string): void {
     this.step = note;
-    if (this.voice) this.voice.note(note);
-    else this.startWhenClear();
+    if (!this.voice) this.startWhenClear();
+    else if (!this.hushes.has("recording")) this.voice.note(note);
   }
 
   /** A room note (`live-voice-core.ts`); dropped while no voice is live. */

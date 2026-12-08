@@ -249,6 +249,7 @@ test("on Live the browser's offer opens the session: the view names the engine, 
     for (const wording of [set.intro, set.questions[0], set.questions[1]]) assert.ok(voice.includes(wording), "she knows the sets, to talk about them");
   }
   assert.match(voice, /Never read a set yourself and never change its wording/);
+  assert.match(voice, /- step: the screen moved on; .*Say one short sentence that invites the student to go on.*Never read, repeat or rephrase the questions\. If the student is recording an answer .*say nothing\./, "after a step was read she invites, never reads, and never speaks into an answer");
   assert.match(voice, /Interruption policy/);
   assert.match(voice, /Backchannel policy/);
   assert.match(voice, /# Handing over/);

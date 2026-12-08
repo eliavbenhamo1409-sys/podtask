@@ -420,6 +420,18 @@ test("notes go to a live voice only; the step's note is kept for the next connec
   latest().set({ status: "reconnecting" });
   latest().set({ status: "live" });
   assert.equal(latest().notes.at(-1), next, "a reconnection hears the latest step");
+
+  // She pressed record before the step settled: Aria knows she is answering, and is told the step only on a later connection.
+  const sent = latest().notes.length;
+  room.hush("recording", true, { input: false });
+  room.note(answerStartedNote("C1"));
+  const during = stepNote({ kind: "answer", response: "C1", attempt: 1, clip: true }, false);
+  room.stepSettled(during);
+  assert.deepEqual(latest().notes.slice(sent), [answerStartedNote("C1")], "no word about the step into her answer");
+  room.hush("recording", false);
+  latest().set({ status: "reconnecting" });
+  latest().set({ status: "live" });
+  assert.equal(latest().notes.at(-1), during);
 });
 
 test("the screen reads once Aria has had her turn: at once while she is quiet, after her reply to a submitted answer, never past the limit", async (t) => {
