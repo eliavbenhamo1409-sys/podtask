@@ -186,13 +186,15 @@ function Room({ view, onView, refresh }: { view: SessionView; onView(view: Sessi
   );
 
   const act = useCallback(
-    async <N extends EuActionName>(key: Busy, action: N, input: EuInput<N>): Promise<EuOutput<N> | null> => {
+    async <N extends EuActionName>(key: Busy, action: N, input: EuInput<N>, told?: (output: EuOutput<N>) => void): Promise<EuOutput<N> | null> => {
       if (busyRef.current !== null) return null;
       busyRef.current = key;
       setBusy(key);
       setProblem(null);
       try {
         const output = await call(action, input);
+        // Before the view: the step it brings reads on arrival, and the session it ends says goodbye.
+        told?.(output);
         if (isSessionView(output) && output.id === sessionId) apply(output);
         return output;
       } catch (error) {

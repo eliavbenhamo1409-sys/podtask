@@ -36,7 +36,7 @@ export interface LiveRoom {
   setOn(on: boolean): void;
   /** The switch is on, but the microphone could not be turned on: the voice waits for the student to turn it on. */
   needsMic: boolean;
-  /** The conversation is about to open: the microphone is being asked for. */
+  /** The conversation is about to open: the microphone is being asked for, or the voice is wanted and waits its turn to open. */
   joining: boolean;
   /** The session has not begun: Aria joins when it does. */
   waiting: boolean;
@@ -132,7 +132,8 @@ export function useLiveVoice({ view, mic, online, call }: { view: SessionView; m
     on,
     setOn: writeSwitch,
     needsMic: conversing && !micOn && !micPending,
-    joining: micPending,
+    // Also a voice that is wanted and not opened yet: the moment before it opens, or while it waits for a reading, a clip or a recording to end.
+    joining: micPending || (wanted && snapshot.status === "off"),
     waiting: offered && on && view.status === "created",
   };
 }

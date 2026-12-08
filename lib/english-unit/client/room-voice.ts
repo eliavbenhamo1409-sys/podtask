@@ -90,7 +90,7 @@ export class RoomVoice {
 
   private readonly hushes = new Map<HushReason, { input: boolean }>();
   private hearing = true;
-  /** The note of the step on screen, once it settled: sent to every new connection. */
+  /** The note of the step on screen, from when it settled until it is left: sent to every new connection. */
   private step: string | null = null;
   private helpHandler: HelpHandler | null = null;
   /** Until when (performance.now) a reply to a submitted answer is expected, and whether it came. */
@@ -193,7 +193,7 @@ export class RoomVoice {
     if (this.wanted && !this.voice && this.hushes.size === 0) this.start();
   }
 
-  /** The session is over: Aria says goodbye, then the voice closes. Nothing new is opened for it. */
+  /** The session is over: Aria says goodbye, then the voice closes. Nothing new is opened for it: a voice that drops during the goodbye closes at once (`start`). */
   finish(note: string): void {
     this.wanted = false;
     if (!this.voice || this.snapshot.status !== "live") {
@@ -244,6 +244,12 @@ export class RoomVoice {
     this.detach = [
       voice.subscribe(() => {
         const next = voice.getSnapshot();
+        // The session is over and the voice dropped while Aria said goodbye: it closes here. Nothing is opened again for a session that has ended.
+        if (this.goodbye !== null && next.status !== "live") {
+          this.cancelGoodbye();
+          this.stop();
+          return;
+        }
         // Every new connection (the first, and each one after a drop) is told where the room is.
         if (next.status === "live" && !live && this.step !== null) voice.note(this.step);
         live = next.status === "live";
@@ -279,6 +285,16 @@ export class RoomVoice {
     this.step = note;
     if (!this.voice) this.startWhenClear();
     else if (!this.hushes.has("recording")) this.voice.note(note);
+  }
+
+  /**
+   * The step on screen was left (another follows, or the session is over):
+   * its note is no longer where the room is. A voice that joins before the
+   * next step has settled is told nothing of the old one; it hears of the
+   * new step once that has been read.
+   */
+  stepLeft(): void {
+    this.step = null;
   }
 
   /** A room note (`live-voice-core.ts`); dropped while no voice is live. */

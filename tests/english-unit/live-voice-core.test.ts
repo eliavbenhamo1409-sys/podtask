@@ -37,7 +37,7 @@ import {
   VoiceTimings,
   type LiveEvent,
 } from "../../lib/english-unit/client/live-voice-core.ts";
-import { LIVE_OFF, type HushReason, type LiveVoiceOptions, type LiveVoiceSnapshot } from "../../lib/english-unit/client/live-voice.ts";
+import { LIVE_OFF, LiveVoice, type HushReason, type LiveVoiceOptions, type LiveVoiceSnapshot } from "../../lib/english-unit/client/live-voice.ts";
 import { RoomVoice, type VoiceLike } from "../../lib/english-unit/client/room-voice.ts";
 import { Reader, type ReadClip } from "../../lib/english-unit/client/reading-voice.ts";
 import type { SpeakOutcome } from "../../lib/english-unit/client/speech.ts";
@@ -207,6 +207,49 @@ test("captions: her words as she says them, a long turn keeps its latest words, 
 });
 
 /* ------------------------------ what the room tells Aria ------------------------------ */
+
+test("captions are of what can be heard: words that come while her sound is off are not shown, and never join what she says next", () => {
+  const captions = new Captions();
+  captions.delta("Go on when you are ready.", 0);
+  captions.end(1500);
+  assert.equal(captions.said, "Go on when you are ready.");
+
+  // The screen reads, or an answer is recorded: she is not heard, whatever she says.
+  captions.heard = false;
+  captions.delta("I am listening.", 5000);
+  captions.delta(" Take your time.", 5200);
+  assert.equal(captions.text, "Go on when you are ready.", "her last heard words stay as they were");
+  assert.equal(captions.said, "Go on when you are ready.");
+
+  captions.heard = true;
+  captions.delta("Thank you.", 9000);
+  assert.equal(captions.text, "Thank you.", "what she says next stands alone");
+  captions.end(10_500);
+  assert.equal(captions.said, "Thank you.");
+});
+
+test("the voice keeps her words to what is heard: each hush stops the captions, and its end lets them through", () => {
+  const voice = new LiveVoice({
+    open: async () => ({ grant: null, reason: "not_configured" }),
+    track: () => null,
+    studentLevel: () => 0,
+    help: HELP,
+    onToolCall: () => {},
+    onMetric: () => {},
+  });
+  // A message of the data channel, handed over as the browser hands it (no connection is opened here).
+  const words = (delta: string) => (voice as unknown as { handle(data: unknown): void }).handle(JSON.stringify({ type: "session.output_transcript.delta", delta }));
+  words("Hello.");
+  assert.equal(voice.getSnapshot().caption, "Hello.");
+  for (const reason of ["reading", "clip", "recording"] as const) {
+    voice.hush(reason, true, { input: false });
+    words(" Unheard.");
+    assert.equal(voice.getSnapshot().caption, "Hello.", `${reason}: her sound is off, her words are not shown`);
+    voice.hush(reason, false);
+  }
+  words(" Heard again.");
+  assert.equal(voice.getSnapshot().caption, "Hello. Heard again.");
+});
 
 test("the room's notes: each begins with the prefix, names its kind, and carries nothing a student could smuggle in", () => {
   const notes = [
@@ -432,6 +475,59 @@ test("notes go to a live voice only; the step's note is kept for the next connec
   latest().set({ status: "reconnecting" });
   latest().set({ status: "live" });
   assert.equal(latest().notes.at(-1), during);
+});
+
+test("a step that was left is no longer where the room is: a voice that joins while the next one is read hears nothing of it", () => {
+  const { room, voices, latest } = roomVoice();
+  room.want(true);
+  room.stepSettled(STEP_A);
+  latest().set({ status: "live" });
+  assert.deepEqual(latest().notes, [STEP_A]);
+
+  // She chose a set: the choice is left, and the set is being read when the connection drops and comes back.
+  room.stepLeft();
+  latest().set({ status: "reconnecting" });
+  latest().set({ status: "live" });
+  assert.deepEqual(latest().notes, [STEP_A], "nothing of the step that was left");
+  const next = stepNote({ kind: "answer", response: "A", attempt: 1, clip: false }, true);
+  room.stepSettled(next);
+  assert.equal(latest().notes.at(-1), next, "the new step, once it has been read");
+
+  // The session ended, its voice closed, and she asked to answer again: the voice that opens hears of the new attempt once it has settled, and nothing of the first.
+  room.stepLeft();
+  room.want(false);
+  room.want(true);
+  assert.equal(voices.length, 2);
+  latest().set({ status: "live" });
+  assert.deepEqual(latest().notes, [], "the first attempt's note is not told again");
+  const again = stepNote({ kind: "answer", response: "A", attempt: 2, clip: false }, true);
+  room.stepSettled(again);
+  assert.deepEqual(latest().notes, [again]);
+});
+
+test("Aria hears of an answer before the screen moves on: the next reading waits for her word, and a session it ends is told after it", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  const { room, latest } = roomVoice(() => Date.now());
+  room.want(true);
+  room.stepSettled(STEP_A);
+  const voice = latest();
+  voice.set({ status: "live" });
+
+  // The order the room keeps (`act`'s `told`, before the new view): the answer's note, then the step is left, then the next step asks to read.
+  // Code that follows the view runs after the new step's effects in a browser, where the reading would not wait and the ending would come first.
+  room.answerSubmitted(answerSubmittedNote("C1"));
+  room.stepLeft();
+  const reading = watch(room.quiet());
+  await elapse(t, 7900);
+  assert.equal(reading.done, false, "the next step's reading waits for her word about the answer");
+  await elapse(t, 200);
+  assert.equal(reading.done, true, "and no longer than her moment to start it");
+
+  // The last answer of the session: the screen shows the ending at once.
+  room.answerSubmitted(answerSubmittedNote("C2"));
+  room.stepLeft();
+  room.finish(sessionEndingNote());
+  assert.deepEqual(voice.notes.slice(-2), [answerSubmittedNote("C2"), sessionEndingNote()], "the answer, then the ending");
 });
 
 test("the screen reads once Aria has had her turn: at once while she is quiet, after her reply to a submitted answer, never past the limit", async (t) => {
@@ -712,6 +808,32 @@ test("at the end Aria says goodbye, then the voice closes by itself; a new attem
 
   room.close();
   assert.equal(second.closed, true, "leaving the room closes it at once");
+});
+
+test("a voice that drops while Aria says goodbye closes there: nothing reconnects for a session that has ended", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { room, voices, latest } = roomVoice();
+  room.want(true);
+  room.stepSettled(STEP_A);
+  const voice = latest();
+  voice.set({ status: "live" });
+  room.finish(sessionEndingNote());
+  assert.equal(voice.closed, false);
+
+  // The connection drops. The voice itself would ask the server for a new one; the room closes it, and the screen has no line about it.
+  voice.set({ status: "reconnecting" });
+  assert.equal(voice.closed, true, "no reconnection for a finished session");
+  assert.equal(room.getSnapshot().status, "off");
+  t.mock.timers.tick(120_000);
+  assert.equal(voices.length, 1, "and nothing new is opened, then or when the goodbye would have ended");
+
+  // A new attempt after that opens a voice as usual, and a drop in the middle of a session still reconnects by itself.
+  room.want(true);
+  assert.equal(voices.length, 2);
+  latest().set({ status: "live" });
+  latest().set({ status: "reconnecting" });
+  assert.equal(latest().closed, false);
+  assert.equal(room.getSnapshot().status, "reconnecting");
 });
 
 test("help the backend asks for goes through the step on screen, and the backend hears what the screen did", async () => {

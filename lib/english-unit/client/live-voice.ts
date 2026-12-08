@@ -476,7 +476,10 @@ export class LiveVoice {
   }
 
   private applyOutput(): void {
-    if (this.audio) this.audio.muted = this.outputMuted();
+    const muted = this.outputMuted();
+    if (this.audio) this.audio.muted = muted;
+    // Her words follow her sound: what she says unheard is not captioned.
+    this.captions.heard = !muted;
   }
 
   /** Her microphone is muted to Aria: by her own choice, or while the room has the floor. */

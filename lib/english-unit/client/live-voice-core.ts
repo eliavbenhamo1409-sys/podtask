@@ -314,14 +314,22 @@ export class VoiceTimings {
 
 /* ------------------------------ captions ------------------------------ */
 
-/** Aria's words as she says them: `text` is what she is saying now (or said last), `said` her last finished utterance. */
+/**
+ * Aria's words as she says them: `text` is what she is saying now (or said
+ * last), `said` her last finished utterance. A caption is of what can be
+ * heard: while the room keeps her sound off (the screen reads, a clip
+ * plays, an answer is recorded) `heard` is false and her words are not
+ * taken, so nothing she was not heard saying is shown or announced as said.
+ */
 export class Captions {
   text = "";
   said: string | null = null;
+  heard = true;
   private lastAt = 0;
   private ended = false;
 
   delta(delta: string, now: number): void {
+    if (!this.heard) return;
     if (this.ended && now - this.lastAt >= LIVE_TUNING.captionGapMs) this.text = "";
     this.ended = false;
     this.lastAt = now;

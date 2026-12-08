@@ -254,10 +254,10 @@ export function AnswerStep({ tools, step, bar }: { tools: RoomTools; step: Answe
 
   async function submit() {
     speaker.stop();
-    const next = await act("submit", "student.answer_submit", { response_id: step.response_id, reason: "done" });
+    // Aria hears of the answer before the screen moves on: the next step's reading waits for her word about it, and a session this answer ends tells her so after it, never before.
+    const next = await act("submit", "student.answer_submit", { response_id: step.response_id, reason: "done" }, () => room.answerSubmitted(answerSubmittedNote(step.response)));
     if (!next) return;
     submitted(step.response_id);
-    room.answerSubmitted(answerSubmittedNote(step.response));
   }
 
   async function discard() {

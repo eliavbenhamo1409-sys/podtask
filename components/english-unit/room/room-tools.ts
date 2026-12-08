@@ -45,8 +45,11 @@ export interface RoomTools {
   live: LiveRoom;
   /** Seconds left on the exam clock, counted down on this device from the server's figure. Null when the session has no clock. */
   remaining: number | null;
-  /** One change at a time, with its errors handled. A session the server answers with is put on screen. Resolves null when it failed or another change is running. */
-  act<N extends EuActionName>(key: Busy, action: N, input: EuInput<N>): Promise<EuOutput<N> | null>;
+  /**
+   * One change at a time, with its errors handled. A session the server answers with is put on screen. Resolves null when it failed or another change is running.
+   * `told` runs once the server has answered and before the new view is on screen: what follows the `await` runs after the new step's effects, which is too late for anything the new step must already know.
+   */
+  act<N extends EuActionName>(key: Busy, action: N, input: EuInput<N>, told?: (output: EuOutput<N>) => void): Promise<EuOutput<N> | null>;
   /** A call that runs next to others (a recording's upload target, its commit). The caller passes errors to `fail`. */
   call<N extends EuActionName>(action: N, input: EuInput<N>, options?: { signal?: AbortSignal }): Promise<EuOutput<N>>;
   /** Shows what went wrong. `retry` is offered when the same thing can be tried again. */

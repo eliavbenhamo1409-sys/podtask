@@ -138,7 +138,7 @@ export function useReadOnEntry(tools: Pick<RoomTools, "say" | "voice" | "live" |
   useEffect(() => {
     if (!enabled || text === "") {
       settled.current?.(false);
-      return;
+      return () => room.stepLeft();
     }
     let live = true;
     void room
@@ -155,6 +155,8 @@ export function useReadOnEntry(tools: Pick<RoomTools, "say" | "voice" | "live" |
     return () => {
       live = false;
       speaker.stop();
+      // The step is left: a voice that joins from here on is not told of it.
+      room.stepLeft();
     };
   }, [enabled, say, speaker, room, recorder, text]);
 }
