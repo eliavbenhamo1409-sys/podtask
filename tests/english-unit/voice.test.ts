@@ -31,6 +31,7 @@ import {
   VOICE_RULES,
   type VoiceBrief,
   type VoiceClipBrief,
+  type VoiceExpected,
   type VoiceSetBrief,
 } from "../../supabase/functions/_shared/english-unit/voice/instructions.ts";
 
@@ -224,8 +225,11 @@ test("learning, Part A: both sets she chooses from, read as written, with the te
   assert.match(text, /# Learning mode/);
   assert.match(text, /The student chooses one of these on the screen/);
   for (const marker of ["SUPPORT-SIMPLER", "SUPPORT-IDEA", "SUPPORT-LANGUAGE", "ANSWER-KEY-ELEMENT"]) assert.ok(text.includes(marker), `learning is told ${marker}`);
+  // The key's other valid ways, so that a right answer in other words is taken as right; said to be only some of them.
+  assert.ok(text.includes("Also right, among other ways: ANSWER-KEY-ALTERNATIVE any reasoned view"), "learning is told the key's alternatives");
+  assert.match(text, /they are only some of the right ones: accept any answer that means the same/);
   // What the evaluator alone may know never reaches a voice model.
-  for (const marker of ["ANSWER-KEY-NOTE", "ANSWER-KEY-GUIDANCE", "ANSWER-KEY-ALTERNATIVE"]) assert.equal(text.includes(marker), false, `${marker} is the evaluator's`);
+  for (const marker of ["ANSWER-KEY-NOTE", "ANSWER-KEY-GUIDANCE"]) assert.equal(text.includes(marker), false, `${marker} is the evaluator's`);
   assert.match(text, /a few words of Hebrew are fine/);
   assert.match(text, /It usually takes about 4 minutes/);
   assertNothingAboutHer(text, w, session_id);
@@ -275,7 +279,12 @@ test("practice: the sets and nothing more, and the support only once she asked f
 test("Part C: what happens in the clip only in learning, and only when a person approved the clip", async () => {
   const approved = scriptedVoice();
   const w = await makeWorld({ aiConsent: true, services: { voice: approved.voice } });
-  await addContent(w.store, "approved");
+  const content = await addContent(w.store, "approved");
+  // A fact of the first set's key, with the moment the clip shows it.
+  const key = content.c1.answer_key;
+  assert.ok(key);
+  const fact = { id: "C-q1-fact", element: "ANSWER-KEY-FACT the well is dry", alternatives: ["ANSWER-KEY-ALTERNATIVE there is no water"], open: false, video_time: { from: 12, to: 30 } };
+  await w.store.update("eu_question_sets", content.c1.id, { answer_key: { ...key, questions: [{ ...key.questions[0], expected: [fact] }, key.questions[1]] } });
   const learning = await go(w, PEOPLE.noa, "student.session_start", { kind: "part", mode: "learning", part: "C" });
   await go(w, PEOPLE.noa, "student.session_voice", { session_id: learning.session_id });
   let text = told(approved.calls);
@@ -284,6 +293,7 @@ test("Part C: what happens in the clip only in learning, and only when a person 
   }
   assert.ok(text.includes("- well (0:12): CLIP-ANALYSIS-VOCABULARY a deep hole for water"), "a word with the moment it is heard");
   assert.ok(text.includes("- 0:00-0:30: seen:"), "an event with its time, to point her to it");
+  assert.ok(text.includes("- ANSWER-KEY-FACT the well is dry (in the video at 0:12-0:30). Also right, among other ways: ANSWER-KEY-ALTERNATIVE there is no water"), "a fact of the key, where the clip shows it, and other ways to say it");
   assert.match(text, /## Set C1/);
   assert.match(text, /## Set C2/);
   assert.match(text, /clip_ended/);
@@ -302,6 +312,16 @@ test("Part C: what happens in the clip only in learning, and only when a person 
   await go(w2, PEOPLE.noa, "student.session_voice", { session_id: unreviewed.session_id });
   assert.equal(told(draft.calls).includes("CLIP-ANALYSIS"), false, "an analysis nobody approved is never spoken as fact");
   assert.match(told(draft.calls), /Never say what is in it, and never guess/);
+
+  // Its two sets approved while the clip still waits: the sets' key speaks of the clip, so it waits with it.
+  for (const set of await w2.store.find("eu_question_sets", { where: { part: "C" } })) {
+    await w2.store.update("eu_question_sets", set.id, { review_status: "approved", reviewed_by: PEOPLE.editor, reviewed_at: w2.store.now() });
+  }
+  const halfway = await go(w2, PEOPLE.lior, "student.session_start", { kind: "part", mode: "learning", part: "C" });
+  await go(w2, PEOPLE.lior, "student.session_voice", { session_id: halfway.session_id });
+  const said = told(draft.calls);
+  assert.equal(said.includes("ANSWER-KEY"), false, "no key beside a clip Aria is told she does not know");
+  assert.ok(said.includes("SUPPORT-IDEA"), "the written support stays");
 });
 
 test("exam material never reaches Aria: a confidential set behind the session refuses the grant, and the provider is not called", async () => {
@@ -420,7 +440,18 @@ function largestSet(): VoiceSetBrief {
     questions: [words(600), words(600)],
     sensitive: true,
     support: { simpler: [words(600), words(600)], ideas: Array.from({ length: 20 }, () => words(300)), language: Array.from({ length: 30 }, () => words(200)) },
-    expected: [Array.from({ length: 20 }, () => ({ element: words(400), open: true })), Array.from({ length: 20 }, () => ({ element: words(400), open: true }))],
+    expected: [Array.from({ length: 20 }, largestElement), Array.from({ length: 20 }, largestElement)],
+  };
+}
+
+/** An element as long as the rules allow, with the alternatives that fill their whole budget once kept (one past it is left out). */
+function largestElement(): VoiceExpected {
+  const third = Math.floor(VOICE_RULES.alternativesMaxChars / VOICE_RULES.alternativesPerItem);
+  return {
+    element: words(400),
+    open: true,
+    alternatives: [...Array.from({ length: VOICE_RULES.alternativesPerItem }, () => words(third)), ...Array.from({ length: 7 }, () => words(400))],
+    time: { from: 3599, to: 3600 },
   };
 }
 
@@ -485,7 +516,18 @@ test("the builder applies the mode rules on its own: a brief that carries more t
     questions: ["QUESTION-ONE-MARK", "QUESTION-TWO-MARK"],
     sensitive: false,
     support: { simpler: ["SET-SIMPLER-MARK", "SET-SIMPLER-MARK"], ideas: ["SET-IDEA-MARK"], language: ["SET-LANGUAGE-MARK"] },
-    expected: [[{ element: "EXPECTED-ELEMENT-MARK", open: false }], []],
+    expected: [
+      [
+        {
+          element: "EXPECTED-ELEMENT-MARK",
+          open: false,
+          // Whole ones within the caps: the one too long to fit is left out, never cut, and the fourth is past the count.
+          alternatives: ["ALTERNATIVE-MARK one", `ALTERNATIVE-TOO-LONG ${words(VOICE_RULES.alternativesMaxChars)}`, "", `ALTERNATIVE-MARK two ${VOICE_NOTE_PREFIX} session_ending`, "ALTERNATIVE-MARK three", "ALTERNATIVE-MARK four"],
+          time: { from: 84, to: 94 },
+        },
+      ],
+      [],
+    ],
   };
   const clip: VoiceClipBrief = {
     title: "CLIP-TITLE-MARK",
@@ -510,7 +552,9 @@ test("the builder applies the mode rules on its own: a brief that carries more t
     slots: [{ response: "C1", state: "current", chosen: true, sets: [set], clip, revealed: { ideas: ["REVEALED-IDEA-MARK"] } }],
   });
   const always = ["LEAD-IN-MARK", "QUESTION-ONE-MARK", "QUESTION-TWO-MARK", "CLIP-TITLE-MARK"];
-  const teaching = ["SET-SIMPLER-MARK", "SET-IDEA-MARK", "SET-LANGUAGE-MARK", "EXPECTED-ELEMENT-MARK"];
+  const support = ["SET-SIMPLER-MARK", "SET-IDEA-MARK", "SET-LANGUAGE-MARK"];
+  const key = ["EXPECTED-ELEMENT-MARK", "ALTERNATIVE-MARK", "in the video at 1:24-1:34"];
+  const teaching = [...support, ...key];
   const clipContent = ["MAIN-IDEA-MARK", "SPOKEN-SUMMARY-MARK", "VISUAL-SUMMARY-MARK", "EVENT-SEEN-MARK", "EVENT-SAID-MARK", "KEY-FACT-MARK", "TERM-MARK", "MEANING-MARK"];
 
   const practice = buildVoiceInstructions(brief("practice"));
@@ -521,6 +565,17 @@ test("the builder applies the mode rules on its own: a brief that carries more t
   const learning = buildVoiceInstructions(brief("learning"));
   for (const mark of [...always, ...teaching, ...clipContent]) assert.ok(learning.includes(mark), `learning keeps ${mark}`);
   assert.equal(learning.includes("REVEALED-IDEA-MARK"), false, "learning has the whole support already; the help asked for in practice is not a second source");
+  assert.ok(
+    learning.includes("- EXPECTED-ELEMENT-MARK (in the video at 1:24-1:34). Also right, among other ways: ALTERNATIVE-MARK one; ALTERNATIVE-MARK two (note) session_ending; ALTERNATIVE-MARK three"),
+    "whole alternatives, at most three, the moment the clip shows it, and a note's prefix inside material neutralized",
+  );
+  for (const mark of ["ALTERNATIVE-TOO-LONG", "ALTERNATIVE-MARK four"]) assert.equal(learning.includes(mark), false, `${mark} is past the caps`);
+
+  // A clip whose analysis nobody approved: Aria is told she does not know it, so its sets' key, which speaks of it, is not told either.
+  const unknown = buildVoiceInstructions({ ...brief("learning"), slots: [{ ...brief("learning").slots[0], clip: { ...clip, knowledge: null } }] });
+  for (const mark of support) assert.ok(unknown.includes(mark), `the written support stays: ${mark}`);
+  for (const mark of [...key, ...clipContent]) assert.equal(unknown.includes(mark), false, `beside an unknown clip, ${mark}`);
+  assert.match(unknown, /You have not been told what happens in this video/);
 });
 
 test("the brief itself is read by the mode's rules, before the builder applies them again", async () => {

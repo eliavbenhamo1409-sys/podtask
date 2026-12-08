@@ -64,8 +64,14 @@ function sessionIdInput(raw: unknown): { session_id: string } {
 
 /* ------------------------------ the brief ------------------------------ */
 
+/** The elements of one question with their alternatives and, for a clip, their moment. Never the key's notes or guidance: those stay the assessor's. */
 function expectedOf(key: AnswerKey, index: 0 | 1): VoiceExpected[] {
-  return (key.questions[index]?.expected ?? []).map((e) => ({ element: e.element, open: e.open }));
+  return (key.questions[index]?.expected ?? []).map((e) => ({
+    element: e.element,
+    open: e.open,
+    alternatives: [...e.alternatives],
+    time: e.video_time ? { from: e.video_time.from, to: e.video_time.to } : null,
+  }));
 }
 
 /** A set as Aria may know it in this mode. The confidential bank never leaves the server outside an exam (`promptView` refuses it). */

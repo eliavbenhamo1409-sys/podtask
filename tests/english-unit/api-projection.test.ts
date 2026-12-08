@@ -13,8 +13,8 @@
  *    session does not use.
  * The instructions written for a voice reach her browser too. In practice they
  * are held to the same markers as her screen at the same step. In learning
- * they carry teaching material (`voice/instructions.ts`), but never an answer
- * key's alternatives, notes or guidance.
+ * they carry teaching material (`voice/instructions.ts`), with an approved
+ * key's elements and alternatives, but never its notes or guidance.
  *
  * In memory only: what is searched is how the views are built, field by field,
  * which does not depend on the store (on-postgres.test.ts compares the stores).
@@ -33,8 +33,8 @@ const NOA = PEOPLE.noa;
 
 /** Never on a student's screen, in any mode. */
 const NEVER = ["ANSWER-KEY", "CLIP-ANALYSIS"];
-/** Never in a voice's instructions, not even in learning. */
-const NEVER_SPOKEN = ["ANSWER-KEY-ALTERNATIVE", "ANSWER-KEY-NOTE", "ANSWER-KEY-GUIDANCE"];
+/** Never in a voice's instructions, not even in learning: the key's notes and guidance are the assessor's. */
+const NEVER_SPOKEN = ["ANSWER-KEY-NOTE", "ANSWER-KEY-GUIDANCE"];
 
 const ANSWER =
   "I think students should have less homework. We are at school until three and then we have more work at home. " +

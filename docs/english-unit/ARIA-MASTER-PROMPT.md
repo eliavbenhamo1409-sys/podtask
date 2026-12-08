@@ -86,7 +86,7 @@ and clip, her project in a Part B session, and the help actions of the mode.
 | --- | --- | --- |
 | The lead-in and two questions of each set of the session | Yes, as written | Yes, as written |
 | The written support (simpler wording, ideas, useful language) | All of it | Only what she asked for on the open answer, as her screen shows it |
-| What a good answer could include | Approved sets only: the elements, with open ones marked; never the alternatives, notes or guidance | No |
+| What a good answer could include | Approved sets only, and for a clip's sets only when the clip is approved too: the elements, with open ones marked, some of the alternatives (whole, within `VOICE_RULES`) and a Part C fact's moment; never the notes or guidance | No |
 | The clip | Its title; what happens in it, for an approved clip only (events, summaries, main idea, key facts, words) | Its title only |
 | Her project (Part B sessions) | `projectForModels`, within its cap | The same |
 | Her name, school, class or any id | Never | Never |

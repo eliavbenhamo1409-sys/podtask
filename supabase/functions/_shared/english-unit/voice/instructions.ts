@@ -8,8 +8,12 @@
  *
  * - In learning mode, teaching material: a set's written support and, only
  *   where a person approved the content, what a good answer could include
- *   and what happens in the clip. An analysis nobody approved is never
- *   spoken as fact.
+ *   and what happens in the clip. What a good answer could include comes
+ *   with some of the other valid ways to meet each part (the answer key's
+ *   alternatives) and, for a clip, where it is seen or heard, so that Aria
+ *   accepts a right answer in other words and can point to the moment. An
+ *   analysis nobody approved is never spoken as fact, and the answer key's
+ *   notes and guidance stay the assessor's.
  * - When the session has Part B, the student's project as
  *   `projectForModels` gives it, within a size cap.
  *
@@ -52,6 +56,9 @@ export const VOICE_RULES = {
   supportItems: 6,
   /** What a good answer could include, per question. */
   expectedItems: 5,
+  /** Other valid ways to meet one of those: whole ones only, at most this many, within this many characters in all. */
+  alternativesPerItem: 3,
+  alternativesMaxChars: 160,
   clipEvents: 12,
   clipFacts: 6,
   clipWords: 10,
@@ -93,6 +100,10 @@ export interface VoiceExpected {
   element: string;
   /** A personal element (an opinion, a reaction): any reasoned answer meets it. */
   open: boolean;
+  /** Some other valid ways to meet it: the answer key's own list, which never names them all. */
+  alternatives: string[];
+  /** Part C: where the clip shows or says it, in seconds as its player shows them. */
+  time: { from: number; to: number } | null;
 }
 
 export interface VoiceClipBrief {
@@ -305,11 +316,37 @@ function supportLines(support: Partial<QuestionSupport>): string[] {
   return out;
 }
 
+/** Whole alternatives within the caps: a cut one could read as a different answer, so one that does not fit is left out. */
+function alternativesOf(alternatives: readonly string[]): string[] {
+  const kept: string[] = [];
+  let room = VOICE_RULES.alternativesMaxChars;
+  for (const alternative of alternatives) {
+    if (kept.length === VOICE_RULES.alternativesPerItem) break;
+    const text = line(alternative);
+    if (text === "" || text.length > room) continue;
+    kept.push(text);
+    room -= text.length;
+  }
+  return kept;
+}
+
+function expectedLine(e: VoiceExpected): string {
+  const parts = [`- ${cut(e.element, VOICE_RULES.itemMaxChars)}`];
+  if (e.open) parts.push(" (any reasoned answer meets this)");
+  if (e.time) parts.push(` (in the video at ${time(e.time.from)}-${time(e.time.to)})`);
+  const others = alternativesOf(e.alternatives);
+  if (others.length > 0) parts.push(`. Also right, among other ways: ${others.join("; ")}`);
+  return parts.join("");
+}
+
 function expectedLines(expected: [VoiceExpected[], VoiceExpected[]]): string[] {
-  const out = ["A good answer could include (one way among many: other answers can be just as good, and an opinion is never wrong):"];
+  const out = [
+    "A good answer could include (one way among many: other answers can be just as good, and an opinion is never wrong).",
+    "Where other ways are listed, they are only some of the right ones: accept any answer that means the same, in the student's own words.",
+  ];
   expected.forEach((elements, index) => {
     if (elements.length === 0) return;
-    out.push(`Question ${index + 1}:`, ...elements.slice(0, VOICE_RULES.expectedItems).map((e) => `- ${cut(e.element, VOICE_RULES.itemMaxChars)}${e.open ? " (any reasoned answer meets this)" : ""}`));
+    out.push(`Question ${index + 1}:`, ...elements.slice(0, VOICE_RULES.expectedItems).map(expectedLine));
   });
   return out;
 }
@@ -327,7 +364,9 @@ function sets(brief: VoiceBrief): string {
       out.push(`Lead-in: ${line(set.intro)}`, `Question 1: ${line(set.questions[0])}`, `Question 2: ${line(set.questions[1])}`);
       if (set.sensitive) out.push("A personal topic: if the student would rather not talk about it, tell them they can choose another set on the screen.");
       if (brief.mode === "learning" && set.support) out.push(...supportLines(set.support));
-      if (brief.mode === "learning" && set.expected) out.push(...expectedLines(set.expected));
+      // A clip's set speaks of what the clip shows: only when Aria is told what happens in it, never beside "you have not been told".
+      const clipKnown = slot.clip === null || slot.clip.knowledge !== null;
+      if (brief.mode === "learning" && set.expected && clipKnown) out.push(...expectedLines(set.expected));
     });
     if (brief.mode === "practice" && slot.revealed) out.push("Help the student already asked for on this answer:", ...supportLines(slot.revealed));
   }

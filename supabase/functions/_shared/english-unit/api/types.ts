@@ -19,8 +19,9 @@
  * In practice they hold no more than her screen at the same step, and the
  * projection test holds them to the same markers. In learning they carry
  * teaching material (the written support and, for approved content only,
- * what a good answer could include and what happens in the clip), never an
- * answer key's alternatives, notes or guidance, and never exam material.
+ * what a good answer could include with some of the other valid ways to meet
+ * it, and what happens in the clip), never an answer key's notes or
+ * guidance, and never exam material.
  */
 import type { ConsentState } from "../consent.ts";
 import type { ResponseResult, ResultKind, ResultStanding, SessionResult } from "../results.ts";

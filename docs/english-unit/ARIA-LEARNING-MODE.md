@@ -34,6 +34,16 @@ instructions say so in those words.
   an opinion is never wrong). For an approved Part C clip she is given what
   happens in it, with times, so she can point the student to a moment. She
   is told never to add anything that is not written there.
+- **Other right answers.** Each element of an approved key comes with some
+  of the other valid ways to meet it (the key's alternatives), and a Part C
+  fact with the moment the clip shows it. The spec asks that she know which
+  other answers may be right. She is told the list names only some of them,
+  and to accept any answer that means the same in the student's own words.
+  The alternatives are kept whole, at most 3 per element and 160 characters
+  in all (`VOICE_RULES`); one that does not fit is left out, never cut.
+- **A clip nobody approved.** She is told she does not know what happens in
+  it, so the key of its sets, which speaks of it, is not given either, even
+  when the sets themselves were approved.
 - **After an answer** she may say one thing that worked, one thing to
   improve and a better way to say something, and offer another try.
 - **Help on her own.** She calls `use_help` when the student asks for help,
@@ -49,7 +59,8 @@ infinitive or the plural). Hebrew is allowed in learning mode only.
 
 ## What she is never given
 
-- An answer key's alternatives, evaluator notes or grading guidance.
+- An answer key's evaluator notes or grading guidance: those are the
+  assessor's.
 - What a good answer includes, or what happens in a clip, when nobody
   approved it.
 - Anything from the confidential bank.
@@ -70,6 +81,14 @@ built. The intro creates no evidence for the learning profile.
 ## Tests
 
 `tests/english-unit/voice.test.ts`: the teaching material in learning, the
-answer key only where a person approved it, the clip's content only for an
-approved clip, the intro, the rules of the mode, and the builder applying
-the mode rules on its own.
+answer key (elements, alternatives within their caps, a fact's moment) only
+where a person approved it, nothing of a clip's sets beside a clip nobody
+approved, the clip's content only for an approved clip, the intro, the
+rules of the mode, and the builder applying the mode rules on its own.
+
+What this opens: everything in the instructions reaches the student's
+browser, and a simulation may draw the same practice-bank sets that
+learning taught (`content-rules.ts`). Learning already gave the elements;
+the alternatives add other wordings of the same ideas. Whether a simulation
+should leave out the sets a student learned with is a product decision,
+still open.
