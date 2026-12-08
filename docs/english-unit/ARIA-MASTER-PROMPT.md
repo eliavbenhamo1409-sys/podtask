@@ -10,7 +10,9 @@ The server side of Aria's live voice in the unit. Code, under
 - `voice/notes.ts`: the notes the room sends during a session, shared with
   the room's code so the two never drift apart.
 - `voice/live-provider.ts`: the GPT-Live adapter; `voice/reading-provider.ts`:
-  the natural reading of fixed lines.
+  the natural reading of fixed lines; `voice/recorded.ts`: a simulation's
+  lines, recorded in advance with that reading and played from the unit's
+  own store.
 - `usecases/student-voice.ts`: the brief (`loadVoiceBrief`), the grant
   (`student.session_voice`), a fixed line read aloud (`student.read_aloud`)
   and the timings (`student.voice_metric`).
@@ -40,7 +42,7 @@ ARIA-EXAM-MODE.md. Speed: VOICE-PERFORMANCE.md.
 | --- | --- | --- |
 | Learning | Yes, with AI consent on record, the current notice read and a provider configured | Aria, with the instructions below; the sets are read by the screen, word for word, in a natural voice |
 | Practice | Yes, the same gate | The same |
-| Exam | Never | Fixed lines read word for word by the device (ARIA-EXAM-MODE.md) |
+| Exam | Never | Fixed lines, word for word: played from recordings made in advance in Aria's voice, or read by the device. No model is in the room (ARIA-EXAM-MODE.md) |
 
 ## The grant (`student.session_voice`)
 
@@ -117,7 +119,9 @@ and clip, her project in a Part B session, and the help actions of the mode.
 | Scores, skill levels, earlier sessions, other students | Never | Never |
 
 - **Exam material never reaches Aria.** A set from the confidential bank is
-  shown only in an exam, and no voice model takes part in one.
+  shown only in an exam, and no voice model takes part in one while it
+  runs. (Its lines can be recorded in advance by a speech synthesis, which
+  is sent each line's text once and writes no word: `ARIA-EXAM-MODE.md`.)
 - **Two layers.** `loadVoiceBrief` reads only what the mode allows. The
   builder then applies the same rules again on its own: a brief that carries
   more than its mode allows still yields only what the mode allows. Each
@@ -239,9 +243,10 @@ kept for a later accessibility setting.
 - Nothing that identifies her: no name, school, class or id. Tested.
 - In a Part B session, her project's words reach the voice provider. The
   notice says that what is known about her project is used by Aria, and
-  since version 2026.12.3 its item "A live conversation with Aria" names
-  the live voice and its provider, OpenAI (`PRIVACY-AND-SECURITY.md`,
-  sections 2.1 and 6).
+  since version 2026.12.3 its item on the live conversation (called "A
+  live conversation with Aria, and the voice that reads" since 2026.12.4)
+  names the live voice and its provider, OpenAI
+  (`PRIVACY-AND-SECURITY.md`, sections 2.1 and 6).
 - The provider is asked not to store the session (`store: false`) and is
   given a one-way safety identifier, never her id.
 - No emotion detection, personality analysis or accent judgment: the rules

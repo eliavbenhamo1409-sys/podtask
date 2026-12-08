@@ -365,6 +365,14 @@ code keeps it apart:
 - A practice set for a confidential clip is refused, because it would show
   which clip the bank holds (`practice_set_for_confidential_clip` in
   `validate-video.ts`).
+- One path takes its wording out of the unit. When an administrator
+  records a simulation's lines, the lead-in and questions of every
+  approved set a simulation may use, this bank's included, are sent to
+  the reading provider once, as text to be spoken (`voice/recorded.ts`;
+  `PRIVACY-AND-SECURITY.md`, section 6). No student sees or hears
+  anything through it before her simulation. Whether a bank that is meant
+  to stay unseen may be sent to a provider is the owner's decision before
+  anything is recorded.
 
 These paths are tested with test rows only. No real exam material has been
 entered, and who would write it and under what agreement is an open

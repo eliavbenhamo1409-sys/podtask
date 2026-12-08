@@ -106,7 +106,7 @@ view presents it as one.
 - **Aria in Part B** is told about the project (above), so in a learning or
   practice session with Part B the project also reaches the live voice
   provider. That needs the same AI consent, which every grant checks.
-- **The notice** (version 2026.12.3, item "project") says that what she
+- **The notice** (version 2026.12.4, item "project") says that what she
   writes and the document she uploads are kept in her account, that the
   document is analysed by an AI service only with that consent, that what is
   known about the project is used for the Part B questions and by Aria, that

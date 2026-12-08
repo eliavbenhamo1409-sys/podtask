@@ -179,8 +179,10 @@ one only when its Part A and Part B sets were approved too
 
 Steps 2 to 4 are done on the content screens, open to the roles
 `content_admin` and `eu_admin`: `/englishunit/content` (the library: whether a
-simulation can be built at each level and whether it would be full, the
-clips, the sets by part), `/englishunit/content/videos/<id>` (one clip: the
+simulation can be built at each level and whether it would be full, how
+many of a simulation's lines are recorded in Aria's voice, with a button
+for an `eu_admin` that records the missing ones, the clips, the sets by
+part), `/englishunit/content/videos/<id>` (one clip: the
 player exactly as a student gets it, in practice or in a simulation; the
 playback check; review and publication; the analysis, with buttons that
 play each event; the clip's two sets) and `/englishunit/content/sets/<id>`

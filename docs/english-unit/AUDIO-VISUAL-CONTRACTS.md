@@ -2,9 +2,9 @@
 
 | | |
 | --- | --- |
-| Status | Partly built. The recording, its upload and storage, a teacher's listening, the reading voice, the clip player and Aria's live voice are built and tested in code; the recorder and the player were checked in a desktop browser only. The live voice (section 6) and the natural reading voice (section 3) are connected to OpenAI in code, behind the unit's own key, and have **not been run against the provider**: no key was set where they were built. The room's side of both was walked by hand in a desktop browser against a local stand-in for the provider (section 8, item 1), which shows the room's wiring and nothing about the provider. No real voice has been measured by the speech detector. |
-| Verified against | The code at commit 2ba91ff, by reading it and by the tests named in each section. The exam rules about lengths and files are in `SCORING-RULES.md` and `COBE-SPECIFICATION.md`; this page states none of them. |
-| Code described | `lib/english-unit/client/recorder.ts`, `upload.ts`, `speech.ts`, `reading-voice.ts`, `live-voice.ts`, `live-voice-core.ts`, `room-voice.ts`, `youtube.ts`; `components/english-unit/room/` (`answer-step.tsx`, `choose-step.tsx`, `clip-player.tsx`, `live-panel.tsx`, `room.tsx`, `room-parts.tsx`, `use-devices.ts`, `use-live-voice.ts`); under `supabase/functions/_shared/english-unit/`: `services.ts` (`EU_LIMITS`, `VoiceService`, `ReadingService`), `usecases/student-sessions.ts`, `usecases/student-voice.ts`, `voice/` (`instructions.ts`, `notes.ts`, `live-provider.ts`, `reading-provider.ts`), `evaluation/audio.ts` and `wav.ts`; `supabase/functions/eu/index.ts`; `lib/english-unit/server/dev-voice.ts` |
+| Status | Partly built. The recording, its upload and storage, a teacher's listening, the reading voice, the clip player and Aria's live voice are built and tested in code; the recorder and the player were checked in a desktop browser only. The live voice (section 6) and the natural reading voice (section 3) are connected to OpenAI in code, behind the unit's own key, and have **not been run against the provider**: no key was set where they were built. The room's side of both was walked by hand in a desktop browser against a local stand-in for the provider (section 8, item 1), which shows the room's wiring and nothing about the provider. The recorded voice of a simulation (section 3) is built and tested in code and was walked the same way; **nothing has been recorded with the provider**, so no simulation anywhere plays a recording yet. No real voice has been measured by the speech detector. |
+| Verified against | The code at commit dadac96, by reading it and by the tests named in each section. The exam rules about lengths and files are in `SCORING-RULES.md` and `COBE-SPECIFICATION.md`; this page states none of them. |
+| Code described | `lib/english-unit/client/recorder.ts`, `upload.ts`, `speech.ts`, `reading-voice.ts`, `reading-plan.ts`, `live-voice.ts`, `live-voice-core.ts`, `room-voice.ts`, `youtube.ts`; `components/english-unit/room/` (`answer-step.tsx`, `choose-step.tsx`, `ready-step.tsx`, `clip-player.tsx`, `live-panel.tsx`, `room.tsx`, `room-parts.tsx`, `use-devices.ts`, `use-live-voice.ts`); the recorded voice's card in `components/english-unit/content/library.tsx`; under `supabase/functions/_shared/english-unit/`: `services.ts` (`EU_LIMITS`, `VoiceService`, `ReadingService`), `usecases/student-sessions.ts`, `usecases/student-voice.ts`, `usecases/content.ts` (`content.voice_view`, `content.voice_record`), `voice/` (`instructions.ts`, `notes.ts`, `live-provider.ts`, `reading-provider.ts`, `recorded.ts`), `sessions/exam-script.ts`, `evaluation/audio.ts` and `wav.ts`; `supabase/functions/eu/index.ts`; `lib/english-unit/server/dev-voice.ts` |
 | Open items | Section 8 |
 
 This page fixes what each side of an audio or video exchange may expect from
@@ -66,14 +66,15 @@ delete them all and record again.
 ## 3. The reading voice
 
 A step's fixed lines are read aloud word for word: the lead-in and
-questions of a set, or the simulation's fixed lines. There are two voices,
-and neither writes words of its own, so nothing can be rephrased, added or
-hinted at.
+questions of a set, or the simulation's fixed lines. Three voices can read
+them, and none writes words of its own, so nothing can be rephrased, added
+or hinted at. Which one reads a step is decided in one place
+(`reading-plan.ts`).
 
-**The device's voice** (`speech.ts`) reads in an exam and a simulation
-always, and everywhere when the natural voice is not offered or fails. It is
-picked from the device's English voices (US, then British; a voice of the
-device itself before a network one).
+**The device's voice** (`speech.ts`) reads wherever neither of the other
+two does, and takes over when one of them fails. It is picked from the
+device's English voices (US, then British; a voice of the device itself
+before a network one).
 
 **The natural voice** (`reading-voice.ts`, `student.read_aloud`,
 `voice/reading-provider.ts`) reads in learning and practice only, for a
@@ -82,6 +83,13 @@ configured (the live voice's gate, section 6). It is a speech synthesis
 (OpenAI's `gpt-4o-mini-tts`, voice `marin`): it turns given text into
 sound and is told to change no word.
 
+**The recorded voice** (`voice/recorded.ts`) reads a simulation: the same
+speech synthesis, run in advance and stored, so that a simulation plays
+sound the unit already holds and asks no provider for anything (its rules
+are below).
+
+The natural voice:
+
 | Rule | How |
 | --- | --- |
 | Only the line on screen | The browser asks for a line by its place in the step; the server takes the text from the session's own view, never from the browser, so nothing else can be read with it |
@@ -89,7 +97,26 @@ sound and is told to change no word.
 | The clip is the line | Each clip comes back with its text; the room plays it only if that text is the line on its screen |
 | One line at a time | The next line is fetched while one plays; a line read once is kept on the server instance and in the room, so "listen again" costs nothing |
 | Any failure falls back | No clip within 8 seconds, a different text, a clip that will not play: the device's voice reads on from that line, so every line is heard. After two failures in a visit the natural voice is not asked again |
-| Never in an exam | `read_aloud` answers `exam_mode` and the provider is never called; the room gives an exam no natural source at all |
+| Never from an exam | From an exam or a simulation `read_aloud` calls no provider, whatever her consent: it hands over a recording made in advance or answers `not_recorded` |
+
+The recorded voice of a simulation:
+
+| Rule | How |
+| --- | --- |
+| What is recorded | The script's spoken lines (`examSpokenScript`: 17 today), and the lead-in and two questions of every set a person approved that a simulation may use at some level: Part A, Part B, and both sets of each clip a simulation may play. A set nobody approved is not recorded, so a simulation that uses one is read by the device |
+| Who records | A unit administrator (`eu_admin`), with the button of a card in the content library (`content.voice_record`): 8 lines a call, asked again by the screen until none is missing. Everyone with a content role sees how many lines are recorded (`content.voice_view`): counts, never a line's wording |
+| What is sent, and when | At recording only: the line's text and the delivery instruction, to the reading provider, once per line. Nothing about any student. The wording of approved sets of the confidential bank is part of it |
+| What is stored | The sound (`eu_reading_audio`) and, apart from it, a row with no words (`eu_readings`): the recorded voice's id, a hash of the line's words, its length, the sound's type and size, the service it was recorded with, and when. A line is found by that hash; a line is recorded once in each voice. The audit log keeps that lines were recorded and how many (`voice.record`), never their words |
+| One recorded voice | `aria-1` is one provider, model, voice and delivery. A change of any of them is a new id, and lines recorded under another id are never played. With a reading service of another name nothing is recorded and the card says why (`voice_changed`); the same with none configured (`not_configured`) |
+| One voice per simulation | A session is read from the recordings only when every line it will read was recorded by the time it was created (`recorded_reading` in her view): the sentence of the equipment check, the script, both offered sets of Part A, Part B, both sets of Part C. Otherwise the device's voice reads all of it, to its end, and lines recorded meanwhile change nothing for her. The form of a simulation is locked, so the answer does not change while it lasts |
+| Every student | The recordings play with or without AI consent. Her session calls no provider and sends nothing of hers |
+| Only the line on screen | As for the natural voice: a line is asked for by its place in the step, taken from the session's own view, handed over with its text, and played only if that text is the line on screen |
+| Before she begins | The instructions stay in writing. Only their first sentence is spoken, as the sample of the equipment check; where the device will read, the sample is the device's own sentence. So she hears the voice that will read her simulation |
+| Any failure falls back | No recording within 4 seconds, a different text, a clip that will not play: the device's voice reads on from that line to the end of that step. The next step asks for the recordings again; after two failures in a visit the device reads alone |
+| A line read once is kept | The room keeps each clip by its words, so a line heard when the sets were offered is not fetched again when the chosen set is read, and "listen again" asks the server for nothing |
+| Nobody has listened | The room plays a recording only under the exact words it was made from. That it says those words, and says them well, is checked by no person: a step where a person listens and approves is not built (section 8, item 2) |
+
+What a reading ends as, whichever voice read:
 
 | Outcome | Meaning | What the room does |
 | --- | --- | --- |
@@ -101,15 +128,27 @@ sound and is told to change no word.
 "Speaking" is reported only between the engine's own start and end events,
 or while a clip actually plays (`NEURAL-INTERFACE.md`). Tests:
 `aria-state.test.ts`, the five reading-voice tests (on a faked engine), the
-five natural-reading tests in `live-voice-core.test.ts` (on a faked audio
-element and device), and in `voice-live.test.ts` the provider's request,
-its failures and `read_aloud`'s gate (on a stub of the provider).
+eight reading tests in `live-voice-core.test.ts` (on a faked audio element
+and device: the natural voice, which voice reads in each mode, lines read
+alone by their place, the 4-second wait, the equipment check), in
+`voice-live.test.ts` the provider's request, its failures and
+`read_aloud`'s gate (on a stub of the provider), and
+`voice-recorded.test.ts` (7 tests, in memory and on Postgres, on a stub of
+the provider): what is listed for recording; recording by an
+administrator, in calls of 8, each line once, leaving sound and counts and
+never words; no provider, another provider, a provider that fails; a whole
+simulation of a student without AI consent, each line her steps read, with
+no call to the provider; extra time; one voice per simulation; learning
+and practice as they were.
 
 The provider retires its current speech models on 2027-01-06
-(`VOICE-PERFORMANCE.md`). The model is an option and any failure leaves the
-line to the device's voice, so a retired model degrades to the device's
-reading, never to silence. Clips rendered and checked in advance are the
-lasting path (section 8).
+(`VOICE-PERFORMANCE.md`). For the natural voice the model is an option and
+any failure leaves the line to the device's voice, so a retired model
+degrades to the device's reading, never to silence. For the recorded voice
+it means more: lines already recorded keep playing, and a set approved
+after that date cannot be recorded in the same voice, so a simulation that
+uses it is read by the device until all the lines are recorded again in a
+new voice (section 8, item 3).
 
 ## 4. The clip (Part C)
 
@@ -174,7 +213,7 @@ being made asks the server for nothing.
 
 | Rule | Value |
 | --- | --- |
-| Modes | learning and practice only; an exam (also a simulation) gets no grant and the provider is never called |
+| Modes | learning and practice only; an exam (also a simulation) gets no grant and the provider is never called. What reads a simulation is section 3's recorded voice or the device, never this one |
 | Who | a student with AI consent on record who read the current notice (it names the provider), in an open session of her own |
 | How often | 8 grants per session in 10 minutes |
 | What the session is sent | the voice's instructions, the backend's prompt, the greeting, the `use_help` tool (backend only); `store: false`; a one-way safety identifier (a hash), never who she is |
@@ -274,8 +313,9 @@ local stand-in (section 8, item 1).
   connected, so none is sent today. The live voice hears the microphone
   only during a conversation, with the same consent, and never in an exam;
   nothing of the conversation is stored.
-- No generative voice takes part in an exam or a simulation: their fixed
-  lines are read by the device's voice.
+- No model takes part in an exam or a simulation while it runs, and no
+  provider is called from one: its fixed lines are played from recordings
+  made in advance, or read by the device's voice.
 
 ## 8. Open items
 
@@ -297,20 +337,65 @@ local stand-in (section 8, item 1).
    provider. The walk found the five defects fixed in 2ba91ff.
    It shows the room's wiring and nothing about the provider: what the
    model says and when, how it takes two notes in a row or a note that
-   arrives with its greeting, how long it takes, how it sounds. Part C (a
-   clip, and a step that follows a submitted answer) and a simulation were
-   not walked, because the development world offers its test students no
-   clip and no simulation that can start; those paths rest on the tests
-   alone. Of thirteen connections one never opened on the stand-in's side;
-   the room opened another after its 12-second limit, and it did not
-   happen again.
-2. A provider voice in an exam or a simulation: today the device's voice
-   reads their fixed lines, as written. Whether a natural voice may read
-   them (clips rendered in advance, the same for every student) is the
-   owner's decision; nothing of it is built.
-3. The speech models behind the natural reading are retired on 2027-01-06.
-   Before then: clips rendered and checked in advance, another model, or
-   the device's voice alone (the owner's decision).
+   arrives with its greeting, how long it takes, how it sounds. The live
+   voice in Part C (a clip, and a step that follows a submitted answer)
+   was not walked and rests on the tests alone. The development world has
+   a clip, and a simulation that can start, only after a reset with the
+   `review` seed, which approves what a simulation needs at 5 units; that
+   walk did not use them, and item 2's did. Of thirteen connections one
+   never opened on the stand-in's side; the room opened another after its
+   12-second limit, and it did not happen again.
+2. The recorded voice of a simulation: nothing has been recorded with the
+   provider, and no person has heard a recording.
+   What was done instead, on 2026-12-09: a walk by hand in a desktop
+   browser against the same local stand-in, on a development world reset
+   with the `review` seed. A stub answered each speech request with a
+   quiet hum; a synthetic tone was the microphone; the server was kept
+   from reaching any other host. Walked that way:
+   - the administrator's card: 0 of 17 and 0 of 15 lines at first. One
+     press recorded all 32 in four calls and moved focus to the result.
+     The stub received 32 requests, each a different line, with the model
+     and the voice of section 3;
+   - a whole simulation of a student without AI consent, at 5 units. The
+     equipment check played the first sentence of the instructions from
+     its recording. Every step was then read from the recordings: the
+     room asked the server for 32 lines and each came back as a recording
+     (the equipment check, 12 lines of Part A's offer, 1 more for the
+     chosen set, whose other three were kept from the offer, 6 of Part B,
+     7 and 5 of Part C). "Listen again" asked the server for nothing. The
+     device's voice was asked for no line, and the stub received no
+     request while the simulation ran;
+   - a student at 4 units, whose simulation uses sets nobody approved:
+     the equipment check and the first step of Part A asked the device's
+     voice, and no recording was asked for, although those lines of the
+     script were recorded;
+   - a student with AI consent: the same recorded reading, no conversation
+     panel, and again no request to the stub;
+   - a recording that fails in the middle of a step (the third line of
+     Part A's offer was dropped on its way to the room): the two lines
+     before it played, the device's voice was asked for the rest of that
+     step, and the next step played from the recordings again.
+   What that walk cannot show: how a recording sounds (the stub's clips
+   are a hum), and the device's voice, which the test browser lists and
+   never speaks. There the room showed the lines in writing, as it should;
+   after the failed recording the wording stayed on screen until a reading
+   completed, and that answer was marked for the teacher as shown in
+   writing. Extra time was not walked (its test passes). The walk found
+   one defect, a line said twice on the administrator's card, fixed in
+   dadac96.
+   Open before any recording with the provider: its terms and agreement,
+   because the wording of the confidential bank's approved sets is sent
+   (`PRIVACY-AND-SECURITY.md`, section 13); and a step where a person
+   listens to each recording and approves it before students hear it,
+   which is not built.
+3. The speech model behind the natural reading and the recorded voice is
+   retired by the provider on 2027-01-06. Lines recorded before then keep
+   playing. From then on a set that is approved or changed cannot be
+   recorded in the same voice, and a simulation that uses it is read by
+   the device until every line is recorded again under a new recorded
+   voice (a new id in `RECORDED_VOICE`, with another model). For learning
+   and practice: another model, or the device's voice alone. The owner's
+   decision.
 4. Phones: the player and the recorder were checked on a desktop browser
    only; a phone may need a touch on the video for its first play (the room
    says so), not checked on iOS or Android.

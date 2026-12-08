@@ -42,7 +42,9 @@ sample.
 
 The natural reading of fixed lines reports no timings: a clip that does not
 arrive within 8 seconds hands the line to the device's voice
-(`AUDIO-VISUAL-CONTRACTS.md`, section 3).
+(`AUDIO-VISUAL-CONTRACTS.md`, section 3). Nor does the recorded voice of a
+simulation, whose clips come from the unit's own database and are waited
+for 4 seconds.
 
 ## What is stored
 
@@ -98,7 +100,9 @@ first pilot).
   same session is not greeted again: Aria says she is back.
 - **A quick handover.** The reasoning model behind the voice runs at a low
   effort and is asked for short answers.
-- **The exam does not wait on a model.** Its lines are read by the device.
+- **The exam does not wait on a model.** Its lines are played from
+  recordings made in advance and kept by the unit, or read by the device;
+  no provider is called while it runs.
 
 ## Open
 
@@ -106,7 +110,13 @@ first pilot).
   on real devices and networks in the pilot, per engine.
 - Decide the sample size behind a p95.
 - Nothing reads these numbers yet: no dashboard, no alert.
-- The speech models behind the natural reading are retired on 2027-01-06;
-  the reading falls back to the device's voice, and the lasting choice
-  (clips rendered in advance, another model, or the device alone) is the
-  owner's (`AUDIO-VISUAL-CONTRACTS.md`, section 8).
+- The speech model behind the natural reading and the recorded voice of a
+  simulation is retired on 2027-01-06. The natural reading falls back to
+  the device's voice; recorded lines keep playing, and new ones cannot be
+  made in the same voice. What follows is the owner's choice
+  (`AUDIO-VISUAL-CONTRACTS.md`, section 8, item 3).
+- How long a recorded line takes to reach the room was never measured on
+  a deployment. On the development server, in memory and with a stub's
+  clips, the sentence of the equipment check began about 70 milliseconds
+  after the press, and a step's first line about 20 milliseconds after
+  the server's answer; that says nothing about a real database or network.

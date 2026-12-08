@@ -3,7 +3,7 @@
 | | |
 | --- | --- |
 | Status | Written and tested on Postgres (`pglite`, built from the whole migration chain). **Not applied to any database, and the `eu` edge function is not deployed.** The only Supabase project is the production one that podtask.org uses, so applying this migration changes the live product's database; it needs the owner's explicit approval for that change (`CLAUDE.md`). |
-| Verified against | `supabase/migrations/20261207000001_english_unit.sql` at commit 57f71f1, by reading it and by `tests/english-unit/sql-store.test.ts` (13 tests) and `on-postgres.test.ts` (168 tests: the engine suites again on Postgres), all passing on 2026-12-08 |
+| Verified against | `supabase/migrations/20261207000001_english_unit.sql` at commit dadac96, by reading it and by `tests/english-unit/sql-store.test.ts` (13 tests) and `on-postgres.test.ts` (176 tests: the engine suites again on Postgres), all passing on 2026-12-09 |
 | Code described | The migration; `supabase/functions/_shared/english-unit/` `tables.ts` (row types), `sql-schema.ts` (the column map), `store.ts` (the store contract), `memory-store.ts` and `sql-store.ts` (its two implementations), `http/` (the edge function's Postgres and storage adapters), `supabase/functions/eu/index.ts` |
 | Open items | Section 9 |
 
@@ -11,8 +11,8 @@
 
 Purely additive. It creates:
 
-- 19 tables, all named `eu_*`, in `public` (section 3);
-- 9 unique indexes and 28 ordinary indexes on them;
+- 21 tables, all named `eu_*`, in `public` (section 3);
+- 10 unique indexes and 28 ordinary indexes on them;
 - one function, `eu_purge_student` (section 4);
 - two private storage buckets, `eu-recordings` and `eu-documents`
   (section 6).
@@ -69,8 +69,17 @@ tables (the function runs as `service_role`, never as the owner).
 | `eu_school_assessments` | A school's own assessment of a session, on its own scale, never shown as a COBE score | | |
 | `eu_skill_evidence` | What one answer showed about one learner skill, with its weight | yes | |
 | `eu_learning_profiles` | The learning profile drawn from the evidence: goal, skills | | key `student_id` |
-| `eu_audit_log` | Who did what: actor, role, action (one of 23 in a CHECK list), target, ids; never content or grades | yes | |
+| `eu_audit_log` | Who did what: actor, role, action (one of 24 in a CHECK list), target, ids; never content or grades | yes | |
 | `eu_voice_metrics` | Timings a live voice client reports (no audio, no text) | yes | |
+| `eu_reading_audio` | The sound of one line of a simulation, recorded in advance in Aria's voice: one clip as base64, at most 2 MiB | | |
+| `eu_readings` | That recording's row, with no words: the recorded voice's id, a hash of the line's text, its length, the sound's type and size, the service it was recorded with, when. Its key is the sound's (`on delete cascade`), so a row always has its sound | | `voice`, `line_hash` |
+
+The last two belong to no student and name nobody (`voice/recorded.ts`;
+`AUDIO-VISUAL-CONTRACTS.md`, section 3). The sound is kept apart from its
+row so that asking which lines are recorded loads no sound. They are
+kept in the database, not in a bucket: `student.read_aloud` hands a clip
+over in its own answer. `eu_purge_student` does not know them, and an
+account's deletion does not touch them.
 
 Every table also has a hidden `seq` column (identity) that keeps the order
 rows were written in; the store uses it as the default order and to break
@@ -165,3 +174,9 @@ Not done. In order, each step only with the owner's approval for it:
    keep some of it: a legal question (`PRIVACY-AND-SECURITY.md`).
 4. Consent rows are not tied to a class: a school's AI consent stays in
    force after she leaves its class (`PRIVACY-AND-SECURITY.md`).
+5. The recorded lines are base64 text in a table: a few hundred short
+   clips if every set of today's bank were approved. Whether a private
+   bucket should hold them instead is open. Nothing removes a recording:
+   no action discards one line's recording to make it again, and
+   recordings of a voice that is no longer in use stay until someone
+   deletes them.

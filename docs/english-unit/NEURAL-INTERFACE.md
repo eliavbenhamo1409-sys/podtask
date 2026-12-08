@@ -31,7 +31,7 @@ applies wins:
 | --- | --- | --- | --- | --- |
 | completed | The session is over | the session's step | idle, dimmed, with the yellow check | the session ended |
 | reconnecting | The browser says it is offline | the browser's `online` and `offline` events | idle, dimmed | offline |
-| speaking | The reading voice is speaking, or Aria's live voice is heard | the speech engine's own `start` and `end` events (`Speaker`), a natural clip that is really playing (`Reader`), or the level of the live voice's audio as it plays, while it is not silenced (`LiveVoice`) | speaking (for the reading the sphere breathes on its own; with the live voice it follows her voice's level) | Aria is speaking |
+| speaking | The reading voice is speaking, or Aria's live voice is heard | the speech engine's own `start` and `end` events (`Speaker`), a clip of the natural or the recorded voice that is really playing (`Reader`), or the level of the live voice's audio as it plays, while it is not silenced (`LiveVoice`) | speaking (for the reading the sphere breathes on its own; with the live voice it follows her voice's level) | Aria is speaking |
 | listening | The microphone is recording, or the live voice hears the student speak | the answer step's recorder; the microphone's level above a threshold while Aria can hear her | listening (sparks flow inward) | listening |
 | processing | An answer is being saved, a request to the server is running, or the model behind the live voice is working | the answer step, the room's one running request, the live session's handover events (closed after 25 seconds without an answer) | thinking (nodes fire) | saving, or working |
 | idle | Nothing of the above | | idle (the slow turn, a slow pulse) | what to do next |

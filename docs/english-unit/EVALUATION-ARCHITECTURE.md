@@ -119,8 +119,9 @@ Two more requirements of that section:
 
 - A voice model never decides a score. Nothing of the conversation is in
   `EvaluationRequest`, the evaluation runs after the answer was submitted,
-  and in exam mode no generative voice model takes part at all
-  (`MODE_POLICIES.exam.liveVoice` is `false`).
+  and in exam mode no voice model takes part at all
+  (`MODE_POLICIES.exam.liveVoice` is `false`; its lines are recordings
+  made in advance or the device's voice, `ARIA-EXAM-MODE.md`).
 - The heavier checks are kept for where they matter. A second evaluation
   runs for every simulation answer and, in practice, only when the first
   evaluation calls for it.
