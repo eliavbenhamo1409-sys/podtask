@@ -23,7 +23,8 @@ import { useEu, useEuQuery, type EuPrefetched } from "@/lib/english-unit/client/
 import { euRoutes } from "@/lib/english-unit/client/routes";
 import type { EuActionName, EuInput, EuOutput, SessionView } from "@/lib/english-unit/types";
 import { ClockIcon } from "@/components/podtask/icons";
-import { AriaStage, type AriaState } from "@/components/english-unit/aria/aria-stage";
+import { AriaStage } from "@/components/english-unit/aria/aria-stage";
+import { ariaStateOf, type AriaState } from "@/components/english-unit/aria/aria-state";
 import { NoticeDialog } from "@/components/english-unit/legal/notice-dialog";
 import { ProblemState } from "@/components/english-unit/shell/states";
 import { Button, Dialog, Notice, SrOnly } from "@/components/english-unit/ui/ui";
@@ -282,17 +283,7 @@ function Room({ view, onView, refresh }: { view: SessionView; onView(view: Sessi
   const clip = step.kind === "answer" ? step.clip : null;
   // The clip plays only on a Part C answer: a step without it says nothing of one.
   const watching = clip !== null && clipPlaying;
-  const aria: AriaState = finished
-    ? "completed"
-    : !online
-      ? "reconnecting"
-      : voice.speaking
-        ? "speaking"
-        : activity === "listening"
-          ? "listening"
-          : activity === "processing" || busy !== null
-            ? "processing"
-            : "idle";
+  const aria = ariaStateOf({ finished, online, speaking: voice.speaking, activity, busy: busy !== null });
   const status = finished
     ? t("status.completed")
     : !online

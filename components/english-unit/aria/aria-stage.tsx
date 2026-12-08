@@ -21,20 +21,14 @@ import dynamic from "next/dynamic";
 import { CheckBadge } from "@/components/podtask/check-badge";
 import type { MindState, MindTone } from "@/components/podtask/neural-mind";
 import { cx } from "@/components/english-unit/ui/ui";
+import { MIND_OF, type AriaState } from "./aria-state";
 import styles from "./aria.module.css";
+
+export type { AriaState } from "./aria-state";
 
 const NeuralMind = dynamic(() => import("@/components/podtask/neural-mind").then((module) => module.NeuralMind), { ssr: false });
 
-export type AriaState = "idle" | "listening" | "processing" | "speaking" | "reconnecting" | "completed";
-
-const MIND: Record<AriaState, MindState> = {
-  idle: "idle",
-  listening: "listening",
-  processing: "thinking",
-  speaking: "speaking",
-  reconnecting: "idle",
-  completed: "idle",
-};
+const MIND: Readonly<Record<AriaState, MindState>> = MIND_OF;
 
 /** `size` is a CSS length (a number is pixels), so that the stage can follow the screen's width without a script. */
 export function AriaStage({ state = "idle", size = 200, tone = "night", className }: { state?: AriaState; size?: number | string; tone?: MindTone; className?: string }) {

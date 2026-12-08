@@ -476,3 +476,56 @@ test("a listen is logged before the recording is handed over, even when handing 
   await assert.rejects(go(w, PEOPLE.tamar, "teacher.response_view", { response_id: responseId }), /object not found/);
   assert.equal((await auditRows(w, "recording.access")).length, 1);
 });
+
+test("acceptance 20 (teacher layer): she listens, changes the grades twice, and every decision stays, in the order it was made", async () => {
+  const w = await makeWorld({ aiConsent: true, services: { evaluation: PROVIDERS } });
+  await addContent(w.store);
+  const responseId = await practiceAnswer(w, PEOPLE.noa);
+
+  // She listens: the recording and the transcript are handed over, and the log said who asked first.
+  const opened = await go(w, PEOPLE.tamar, "teacher.response_view", { response_id: responseId });
+  assert.ok(opened.evaluation);
+  assert.equal(opened.evaluation.score.status, "scored");
+  assert.ok(opened.evaluation.transcript.length > 0);
+  assert.equal(opened.recordings.length, 1);
+  assert.match(opened.recordings[0].url, /ttl=/);
+  assert.deepEqual(opened.reviews, []);
+  assert.deepEqual([opened.in_force?.source, opened.in_force?.reviewed], ["evaluation", false]);
+  assert.equal((await auditRows(w, "recording.access")).length, 1);
+
+  const evaluationId = opened.evaluation.id;
+  const first = { topic_development: 70, delivery: 75, vocabulary: 70, language: 60 };
+  const second = { topic_development: 88, delivery: 80, vocabulary: 78, language: 70 };
+  const reasons = ["The examples were not about the question.", "Listened again: both questions were answered well."];
+  await go(w, PEOPLE.tamar, "teacher.review_decide", { response_id: responseId, evaluation_id: evaluationId, decision: "adjusted", criteria: first, reason: reasons[0] });
+  const afterFirst = await go(w, PEOPLE.tamar, "teacher.response_view", { response_id: responseId });
+  await go(w, PEOPLE.tamar, "teacher.review_decide", { response_id: responseId, evaluation_id: evaluationId, decision: "adjusted", criteria: second, reason: reasons[1] });
+  const afterSecond = await go(w, PEOPLE.tamar, "teacher.response_view", { response_id: responseId });
+
+  // Her latest decision is in force; the evaluation it judged is untouched.
+  assert.equal(afterSecond.evaluation?.id, evaluationId);
+  assert.deepEqual(afterSecond.evaluation?.score, opened.evaluation.score);
+  assert.deepEqual([afterSecond.in_force?.source, afterSecond.in_force?.reviewed], ["teacher", true]);
+  assert.notEqual(afterFirst.in_force?.display, afterSecond.in_force?.display);
+  assert.deepEqual(afterSecond.in_force?.score, afterSecond.reviews[1].score);
+
+  // The history: both decisions, oldest first, each with who made it, the grades, the reason and the score it gave.
+  assert.deepEqual(
+    afterSecond.reviews.map((review) => [review.decision, review.criteria, review.reason, review.reviewer_name]),
+    [
+      ["adjusted", first, reasons[0], "Tamar Golan"],
+      ["adjusted", second, reasons[1], "Tamar Golan"],
+    ],
+  );
+  assert.deepEqual(afterSecond.reviews[0], afterFirst.reviews[0], "a later decision leaves the earlier one as it was");
+  await assert.rejects(() => w.store.update("eu_reviews", afterSecond.reviews[0].id, { reason: "changed" }), /append-only/);
+
+  // Every listen and every decision is in the log, the decisions without a grade.
+  assert.equal((await auditRows(w, "recording.access")).length, 3);
+  const decisions = await auditRows(w, "review.decide");
+  assert.deepEqual(
+    decisions.map((row) => row.details.review_id),
+    afterSecond.reviews.map((review) => review.id),
+  );
+  for (const row of decisions) assert.deepEqual(Object.keys(row.details).sort(), ["decision", "evaluation_id", "review_id"]);
+});
