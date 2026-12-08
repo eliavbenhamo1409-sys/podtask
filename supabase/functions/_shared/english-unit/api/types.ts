@@ -761,7 +761,8 @@ export interface EuApi {
 
   /* ---- student: practice and sessions ---- */
   "student.practice_view": { input: { part: ExamPart }; output: PracticeView };
-  "student.simulation_view": { input: Record<string, never>; output: { available: boolean; blockers: string[]; limit_seconds: number; extra_time_percent: number | null; history: SessionSummaryView[]; resume: { session_id: Uuid } | null } };
+  /** `full`: a simulation started now would count as a full one (every piece of content approved); otherwise its result has no total. */
+  "student.simulation_view": { input: Record<string, never>; output: { available: boolean; blockers: string[]; full: boolean; limit_seconds: number; extra_time_percent: number | null; history: SessionSummaryView[]; resume: { session_id: Uuid } | null } };
   "student.session_start": { input: SessionStartInput; output: { session_id: Uuid } };
   "student.session_view": { input: { session_id: Uuid }; output: SessionView };
   "student.session_begin": { input: { session_id: Uuid }; output: SessionView };

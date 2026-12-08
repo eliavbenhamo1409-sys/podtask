@@ -484,8 +484,14 @@ test("a simulation takes the sets a person approved first, and counts as a full 
   assert.deepEqual((await level5())?.full_blockers, ["part_a_not_approved", "part_b_not_approved"], "one approved Part A set is not enough: the exam offers two, on different topics");
   await review(w, "set", otherA.id, "approved");
   assert.deepEqual((await level5())?.full_blockers, ["part_b_not_approved"]);
+  const toHer = async () => {
+    const view = await go(w, PEOPLE.noa, "student.simulation_view", {});
+    return [view.available, view.full];
+  };
+  assert.deepEqual(await toHer(), [true, false], "she is told before she starts that the result would have no total");
   await review(w, "set", lastB.id, "approved");
   assert.deepEqual(await level5(), { level: 5, ready: true, blockers: [], full_blockers: [] });
+  assert.deepEqual(await toHer(), [true, true]);
 
   const exam = await go(w, PEOPLE.noa, "student.session_start", { kind: "simulation", mode: "exam" });
   const form = (await w.store.get("eu_sessions", exam.session_id))?.form ?? [];

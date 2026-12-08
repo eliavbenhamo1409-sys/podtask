@@ -212,6 +212,50 @@
   font-size: 14px;
 }
 
+/* ------------------------------ simulation ------------------------------ */
+.taken {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.takenRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding-block: 12px;
+  border-block-end: 1px solid var(--eu-line);
+}
+.takenRow:last-child {
+  border-block-end: 0;
+}
+.takenText {
+  display: grid;
+  gap: 2px;
+}
+.takenMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  color: var(--eu-ink-2);
+  font-size: 14px;
+}
+.simCard {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+.simCardText {
+  display: grid;
+  gap: 4px;
+  max-inline-size: 60ch;
+}
+
 /* ------------------------------ results ------------------------------ */
 .result {
   display: grid;

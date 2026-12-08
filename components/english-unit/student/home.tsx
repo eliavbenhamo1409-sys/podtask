@@ -15,10 +15,11 @@
  */
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { useRouter } from "@/lib/i18n/navigation";
 import { useEuAction, useEuQuery, type EuPrefetched } from "@/lib/english-unit/client/provider";
 import { euRoutes } from "@/lib/english-unit/client/routes";
 import { useStartSession } from "@/lib/english-unit/client/use-start-session";
-import type { ExamPart, HomeView, OnboardResult, PartCardView, UiLocale, UnitLevel } from "@/lib/english-unit/types";
+import type { EuRole, ExamPart, HomeView, OnboardResult, PartCardView, UiLocale, UnitLevel } from "@/lib/english-unit/types";
 import { ArrowIcon } from "@/components/podtask/icons";
 import { AriaStage } from "@/components/english-unit/aria/aria-stage";
 import { NoticeDialog } from "@/components/english-unit/legal/notice-dialog";
@@ -162,6 +163,30 @@ function PartCard({ card }: { card: PartCardView }) {
   );
 }
 
+/* ------------------------------ the simulation ------------------------------ */
+
+const SIMULATION_CONTENT_BLOCKERS: ReadonlySet<string> = new Set(["no_part_a_sets", "no_part_b_set", "no_approved_clip"]);
+
+/** The way to the full simulation, always shown: a student should know it is there, and why it is not open yet. */
+function SimulationCard({ simulation }: { simulation: HomeView["simulation"] }) {
+  const t = useTranslations("eu.home.simulation");
+  const blocked = simulation.blockers.some((code) => SIMULATION_CONTENT_BLOCKERS.has(code));
+  return (
+    <Card as="section" className={styles.simCard} aria-labelledby="eu-home-sim">
+      <div className={styles.simCardText}>
+        <h2 className={styles.partTitle} id="eu-home-sim">
+          {t("title")}
+        </h2>
+        <p className={styles.partDesc}>{blocked ? t("notYet") : t("ready")}</p>
+        {simulation.taken > 0 ? <p className={styles.partState}>{t("taken", { count: simulation.taken })}</p> : null}
+      </div>
+      <ButtonLink tone="secondary" size="small" href={euRoutes.simulation()}>
+        {t("action")}
+      </ButtonLink>
+    </Card>
+  );
+}
+
 /* ------------------------------ the screen ------------------------------ */
 
 function Home({ view, onView }: { view: HomeView; onView(view: HomeView): void }) {
@@ -290,6 +315,8 @@ function Home({ view, onView }: { view: HomeView; onView(view: HomeView): void }
         ))}
       </section>
 
+      {next.kind === "onboard" ? null : <SimulationCard simulation={view.simulation} />}
+
       <NoticeDialog
         open={noticeOpen}
         onClose={() => setNoticeOpen(false)}
@@ -302,8 +329,23 @@ function Home({ view, onView }: { view: HomeView; onView(view: HomeView): void }
   );
 }
 
+/** Where an account that is not a student belongs in the unit, or null. Only areas whose pages exist. */
+function areaFor(roles: readonly EuRole[]): string | null {
+  if (roles.includes("content_admin") || roles.includes("eu_admin")) return euRoutes.content();
+  return null;
+}
+
 export function HomeScreen({ initial }: { initial: Promise<EuPrefetched<"student.home">> }) {
   const home = useEuQuery("student.home", {}, { initial });
+  const router = useRouter();
+  // The unit's address is the student's home. An editor who opens it is taken to her own area, not refused.
+  const refused = home.error?.status === 403;
+  const who = useEuQuery("account.whoami", {}, { enabled: refused, staleMs: 5 * 60_000 });
+  const elsewhere = refused && who.data ? areaFor(who.data.roles) : null;
+  useEffect(() => {
+    if (elsewhere) router.replace(elsewhere);
+  }, [elsewhere, router]);
+  if (elsewhere || (refused && who.loading)) return <HomeSkeleton />;
   if (home.error) return <ProblemState error={home.error} onRetry={() => void home.refresh()} retrying={home.fetching} />;
   if (!home.data) return <HomeSkeleton />;
   return <Home view={home.data} onView={home.set} />;

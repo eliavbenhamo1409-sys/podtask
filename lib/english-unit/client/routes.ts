@@ -12,6 +12,7 @@ export const EU_BASE = "/englishunit";
 export const euRoutes = {
   home: () => EU_BASE,
   practice: (part: ExamPart) => `${EU_BASE}/practice/${part.toLowerCase()}`,
+  simulation: () => `${EU_BASE}/simulation`,
   session: (id: string) => `${EU_BASE}/session/${id}`,
   results: (id: string) => `${EU_BASE}/results/${id}`,
   content: () => `${EU_BASE}/content`,

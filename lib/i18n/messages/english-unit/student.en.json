@@ -49,6 +49,13 @@
         "goal": "Our goal today: {goal}",
         "nothing": "There is no practice content at your level right now. It will appear here as soon as it is added.",
         "action": "Start with Aria"
+      },
+      "simulation": {
+        "title": "Full simulation",
+        "ready": "All three parts in one go, against the clock, as in the exam.",
+        "notYet": "There are not enough checked questions for a simulation at your level yet. Meanwhile you can practise each part on its own.",
+        "taken": "{count, plural, =1 {You took one simulation} other {You took # simulations}}",
+        "action": "To the simulation"
       }
     },
     "parts": {
@@ -255,6 +262,48 @@
         "any": "Another short session with Aria.",
         "action": "Practice with Aria",
         "failed": "The session didn't start. You can try again."
+      }
+    },
+    "simulation": {
+      "back": "Back to the overview",
+      "minutes": "{minutes} minutes",
+      "title": "Full simulation",
+      "lead": "The exam as it is: all three parts in one go, against the clock, with no help. Aria reads the questions, and you answer in English.",
+      "resume": {
+        "title": "You have a simulation in progress",
+        "body": "Its clock keeps running. You can go back to it now.",
+        "action": "Continue the simulation"
+      },
+      "start": {
+        "title": "Start a simulation",
+        "action": "Start the simulation",
+        "oneAtATime": "One simulation at a time. Once the open one ends, you can start a new one.",
+        "partial": "Some of the questions have not been checked by the content team yet. At the end you get an assessment of each answer, but no total score.",
+        "failed": "We could not open the simulation. Nothing was lost, and you can try again."
+      },
+      "blocked": {
+        "content": "There are not enough checked questions for a simulation at your level yet. Meanwhile you can practise each part on its own.",
+        "notice": "Before your first recording: one minute on what is recorded and who can hear it.",
+        "noticeAction": "Read and continue"
+      },
+      "facts": {
+        "title": "What the simulation is",
+        "parts": "Part A (25 points), Part B (25 points) and Part C (50 points), one after the other.",
+        "time": "{minutes} minutes for the whole simulation.",
+        "timeExtra": "{minutes} minutes for the whole simulation, including the {percent}% extra time your teacher set.",
+        "noHelp": "No help and no scores during the simulation, as in the exam.",
+        "results": "At the end you get an assessment by the exam's rubric, which a teacher can review.",
+        "notOfficial": "This is practice. It is not the official Bagrut exam."
+      },
+      "history": {
+        "title": "Simulations you took",
+        "none": "You have not taken a simulation yet.",
+        "interrupted": "Cut short",
+        "score": "{display} out of 100",
+        "noResult": "No result",
+        "waiting": "{count, plural, =1 {One answer waiting for an assessment} other {# answers waiting for an assessment}}",
+        "open": "Results",
+        "openFor": "Results of the simulation of {when}"
       }
     }
   }

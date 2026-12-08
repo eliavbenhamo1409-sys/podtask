@@ -24,7 +24,7 @@ import * as v from "../api/validate.ts";
 import { COBE_EXAM } from "../cobe-structure.ts";
 import { loadConsent, mayRecord } from "../consent.ts";
 import { questionSetUsable } from "../content-rules.ts";
-import { simulationBlockers, usableClips, usableSets } from "../content-select.ts";
+import { fullSimulationBlockers, simulationBlockers, usableClips, usableSets } from "../content-select.ts";
 import { goalFor, learnerSkill } from "../memory/skills.ts";
 import { assertHelpAllowed, assertKindAllowed, assistanceLevel, modePolicy } from "../modes.ts";
 import { activeRubric } from "../rubric-registry.ts";
@@ -238,6 +238,8 @@ export const STUDENT_SESSION_ACTIONS: RegisteredAction[] = [
       return {
         available: blockers.length === 0,
         blockers,
+        // Said before she starts: a simulation on content nobody approved yet ends with no total (results.ts).
+        full: blockers.length === 0 && (await fullSimulationBlockers(store, student.unit_level)).length === 0,
         limit_seconds: examLimitSeconds(student),
         extra_time_percent: extraTimePercent(student),
         history,
