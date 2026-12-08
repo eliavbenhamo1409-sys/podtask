@@ -166,6 +166,12 @@ The questions, the lead-in and the simpler wording are never cut: the
 content rules bound them. The largest session the content and project rules
 allow stays under the cap (tested, in both modes).
 
+What is seen and what is said in one clip event are cut at 150 characters
+each, and an event's times are the video's own, as its player shows them,
+so that Aria can point the student to a moment. The three built-in clips fit
+whole: nothing of their analyses is cut (`content-clips.test.ts`;
+VIDEO-LIBRARY.md).
+
 ## Turn-taking
 
 `VOICE_TURN` is "patient" in both modes. Aria waits through the pauses, word

@@ -343,7 +343,7 @@ function clipSection(clip: VoiceClipBrief, mode: VoiceMode): string {
   }
   const half = Math.floor(VOICE_RULES.itemMaxChars / 2);
   out.push(
-    "What happens in it, as a person who watched it wrote it down:",
+    "What happens in it, from a written analysis of the video (times as its player shows them):",
     ...known.events.slice(0, VOICE_RULES.clipEvents).map((event) => {
       const said = event.spoken.trim() === "" ? "" : `; said: ${cut(event.spoken, half)}`;
       return `- ${time(event.from)}-${time(event.to)}: seen: ${cut(event.visual, half)}${said}`;

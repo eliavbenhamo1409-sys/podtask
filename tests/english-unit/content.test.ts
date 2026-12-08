@@ -29,7 +29,9 @@ import { call, dispatch, EuError, type EuActionName, type EuInput, type EuOutput
 import { EU_REGISTRY } from "../../supabase/functions/_shared/english-unit/api/actions.ts";
 import { questionSetUsable } from "../../supabase/functions/_shared/english-unit/content-rules.ts";
 import { usableClips } from "../../supabase/functions/_shared/english-unit/content-select.ts";
-import { BUILTIN_QUESTION_SETS } from "../../supabase/functions/_shared/english-unit/content/index.ts";
+import { BUILTIN_QUESTION_SETS, BUILTIN_VIDEOS } from "../../supabase/functions/_shared/english-unit/content/index.ts";
+import { PART_C_SETS } from "../../supabase/functions/_shared/english-unit/content/part-c.ts";
+import type { VoiceService } from "../../supabase/functions/_shared/english-unit/services.ts";
 import type { AuditAction, EuQuestionSetRow } from "../../supabase/functions/_shared/english-unit/tables.ts";
 import { makeWorld, PEOPLE, type TestWorld } from "../../supabase/functions/_shared/english-unit/testing/world.ts";
 import type { SessionMode } from "../../supabase/functions/_shared/english-unit/types.ts";
@@ -487,12 +489,13 @@ test("taking content out and bringing it back", async () => {
 test("the built-in content: installed by an administrator, once, and never over a person's edit", async () => {
   const w = await makeWorld();
   await refused(go(w, EDITOR, "content.install_builtin", {}), "forbidden");
-  assert.deepEqual(await go(w, PEOPLE.admin, "content.install_builtin", {}), { installed: BUILTIN_QUESTION_SETS.length, updated: 0 });
+  const builtin = BUILTIN_VIDEOS.length + BUILTIN_QUESTION_SETS.length;
+  assert.deepEqual(await go(w, PEOPLE.admin, "content.install_builtin", {}), { installed: builtin, updated: 0 });
   assert.deepEqual(await go(w, PEOPLE.admin, "content.install_builtin", {}), { installed: 0, updated: 0 });
   assert.equal((await logged(w, "content.install")).length, 1, "an installation that adds nothing is not logged");
 
   let home = await go(w, EDITOR, "content.home", {});
-  assert.deepEqual(home.builtin, { available: BUILTIN_QUESTION_SETS.length, installed: BUILTIN_QUESTION_SETS.length, outdated: 0 });
+  assert.deepEqual(home.builtin, { available: builtin, installed: builtin, outdated: 0 });
   const listed = home.sets.find((set) => set.id === BUILTIN_QUESTION_SETS[0].id);
   assert.ok(listed);
   assert.deepEqual(
@@ -510,6 +513,118 @@ test("the built-in content: installed by an administrator, once, and never over 
   home = await go(w, EDITOR, "content.home", {});
   assert.equal(home.sets.length, BUILTIN_QUESTION_SETS.length + 1);
   assert.equal(home.builtin.outdated, 0);
+});
+
+test("the built-in clips, from installation to a simulation: played by a person, published, practised, approved", async () => {
+  const told: string[] = [];
+  const voice: VoiceService = {
+    async mint(input) {
+      told.push(input.instructions);
+      return { engine: "realtime", model: "voice-test", client_secret: "ek_test_clips", expires_at: "2026-12-08T12:00:00.000Z" };
+    },
+  };
+  const w = await makeWorld({ aiConsent: true, services: { voice } });
+  const [water, zebras, hearing] = BUILTIN_VIDEOS;
+  const setsOf = (videoId: string) => PART_C_SETS.filter((set) => set.video_id === videoId);
+  await go(w, PEOPLE.admin, "content.install_builtin", {});
+
+  // Installed, nothing of Part C is open: no clip has been played in the product's own player yet.
+  const partsOpen = async (who: string) => (await go(w, who, "student.home", {})).parts.map((part) => part.available);
+  const simulation = async (who: string) => (await go(w, who, "student.simulation_view", {})).blockers;
+  assert.deepEqual(await partsOpen(PEOPLE.noa), [true, true, false]);
+  assert.deepEqual(await simulation(PEOPLE.noa), ["no_approved_clip"]);
+  await refused(go(w, PEOPLE.noa, "student.session_start", { kind: "part", mode: "practice", part: "C" }), "no_published_clip");
+  for (const video of BUILTIN_VIDEOS) {
+    assert.deepEqual((await videoView(w, video.id)).status.publish_blockers, ["playback_not_verified"], video.key);
+    assert.deepEqual(await publish(w, "video", video.id), { published: false, blockers: ["playback_not_verified"] });
+  }
+
+  // An editor plays each clip and publishes it; its two sets go out with it, and the installer leaves what she did alone.
+  for (const video of BUILTIN_VIDEOS) {
+    await go(w, EDITOR, "content.video_playback", { video_id: video.id, provider_ref: video.provider_ref, embeddable: true, detail: "played in the editor's browser" });
+    assert.deepEqual(await publish(w, "video", video.id), { published: true, blockers: [] });
+  }
+  for (const set of PART_C_SETS) assert.equal((await setView(w, set.id)).set.publication_status, "published", set.key);
+  assert.deepEqual(await go(w, PEOPLE.admin, "content.install_builtin", {}), { installed: 0, updated: 0 });
+  assert.equal((await videoView(w, water.id)).video.publication_status, "published");
+
+  // Practice opens at once, at each student's level: level 5 gets all three clips, level 4 the two B1 clips.
+  assert.deepEqual(await partsOpen(PEOPLE.noa), [true, true, true]);
+  const listed = async (who: string) => (await go(w, who, "student.practice_view", { part: "C" })).clips.map((clip) => [clip.video_id, clip.reviewed]);
+  assert.deepEqual(await listed(PEOPLE.noa), [
+    [hearing.id, false],
+    [water.id, false],
+    [zebras.id, false],
+  ]);
+  assert.deepEqual(await listed(PEOPLE.dana), [
+    [hearing.id, false],
+    [water.id, false],
+  ]);
+
+  // A practice answer on a clip: the player gets the video and its range; the analysis and the answer key stay on the server.
+  const practice = await go(w, PEOPLE.noa, "student.session_start", { kind: "part", mode: "practice", part: "C", video_id: zebras.id });
+  const begun = await go(w, PEOPLE.noa, "student.session_begin", { session_id: practice.session_id });
+  assert.equal(begun.step.kind, "answer");
+  const step = begun.step.kind === "answer" ? begun.step : null;
+  assert.deepEqual(step?.clip, {
+    video_id: zebras.id,
+    provider: "youtube",
+    provider_ref: zebras.provider_ref,
+    source_url: zebras.source_url,
+    title: zebras.title,
+    creator: zebras.creator,
+    start: 95,
+    end: 273,
+  });
+  const [first, second] = setsOf(zebras.id);
+  assert.deepEqual([step?.response, step?.set.set_id, step?.set.questions], ["C1", first.id, first.questions]);
+  const shownToHer = JSON.stringify(begun);
+  const secrets = [
+    zebras.main_idea,
+    zebras.spoken_summary,
+    zebras.key_facts[0],
+    zebras.events[0].visual,
+    zebras.events[0].spoken,
+    first.answer_key?.questions[0].expected[0].element ?? "",
+    first.answer_key?.questions[0].notes ?? "",
+    second.questions[0],
+  ];
+  for (const secret of secrets) assert.equal(shownToHer.includes(secret), false, `her screen gets: ${secret}`);
+
+  // Aria in learning knows what happens in a clip only once a person approved it.
+  const learning = await go(w, PEOPLE.lior, "student.session_start", { kind: "part", mode: "learning", part: "C", video_id: zebras.id });
+  await go(w, PEOPLE.lior, "student.session_voice", { session_id: learning.session_id });
+  assert.match(told[told.length - 1], /Never say what is in it, and never guess/);
+  assert.equal(told[told.length - 1].includes(zebras.main_idea), false);
+
+  // No simulation before a person stands behind a clip and both of its sets.
+  for (const set of [first, second]) await review(w, "set", set.id, "approved", "Checked against the clip.");
+  assert.deepEqual(await simulation(PEOPLE.noa), ["no_approved_clip"], "the sets alone are not enough");
+  await review(w, "video", zebras.id, "approved", "Every event checked against the video.");
+  assert.deepEqual(await simulation(PEOPLE.noa), []);
+  assert.deepEqual(await simulation(PEOPLE.dana), ["no_approved_clip"], "a clip for level 5 builds no simulation at level 4");
+  assert.deepEqual(await listed(PEOPLE.noa), [
+    [hearing.id, false],
+    [water.id, false],
+    [zebras.id, true],
+  ]);
+
+  // Approved, the analysis reaches Aria in learning, with times as the player shows them.
+  await go(w, PEOPLE.lior, "student.session_voice", { session_id: learning.session_id });
+  const brief = told[told.length - 1];
+  assert.ok(brief.includes(zebras.main_idea));
+  assert.ok(brief.includes(`- 1:35-1:48: seen: ${zebras.events[0].visual}; said: ${zebras.events[0].spoken}`));
+
+  // The simulation's Part C is that clip, even though she practised on it: with one approved clip there is no other.
+  const exam = await go(w, PEOPLE.noa, "student.session_start", { kind: "simulation", mode: "exam" });
+  const form = (await w.store.get("eu_sessions", exam.session_id))?.form ?? [];
+  assert.deepEqual(
+    form.filter((slot) => slot.response === "C1" || slot.response === "C2").map((slot) => [slot.response, slot.video?.video_id, slot.chosen?.question_set_id]),
+    [
+      ["C1", zebras.id, first.id],
+      ["C2", zebras.id, second.id],
+    ],
+  );
 });
 
 test("the content area's audit log holds ids, keys and decisions, never the content", async () => {

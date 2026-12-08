@@ -224,7 +224,11 @@ export interface ExpectedElement {
   element: string;
   /** Other ways the same idea can validly be met. */
   alternatives: string[];
-  /** Part C: where in the clip this is established, in seconds from the clip start. */
+  /**
+   * Part C: where this is established, in seconds of the provider's video
+   * (as its player shows them, not from the start of the playback range).
+   * Always inside the clip's playback range (`validate-video.ts`).
+   */
   video_time?: { from: number; to: number } | null;
   /** True when the element is personal (opinion, reaction): any reasoned position meets it. */
   open: boolean;

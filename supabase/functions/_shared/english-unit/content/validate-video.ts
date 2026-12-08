@@ -7,7 +7,7 @@
  * code may carry a detail after a colon (`unknown_level:6`). A problem of a
  * set has the set's key in front, and `validateVideoLibrary` puts the clip's
  * key in front of everything that belongs to one clip
- * (`zebra-stripes: c.zebra-stripes.1: bad_video_time:q1.family`).
+ * (`zebra-stripes: c.zebra-stripes.set-1: bad_video_time:q1.social`).
  *
  * What is checked here is form, never truth: that a record has what the
  * player, the evaluator and the content rules rely on. Whether an event

@@ -170,6 +170,7 @@ outside these places.
 | Part A offers two sets and one is chosen | `FormSlot.offered`, `FormSlot.chosen` in `tables.ts` | none yet |
 | At most two files per answer; they are measured as one recording, in order | `EuResponseRow.files`; `measureRecording` in `evaluation/wav.ts` | E-01 |
 | What exam mode allows | `MODE_POLICIES.exam` in `modes.ts`: no help, no live voice model, a server-kept clock, feedback only after the session, choices as in the exam | none yet |
+| Part C: one clip, a first set of basic understanding and a second of interpretation, answers based on what the clip shows and says | `validateVideoSets` in `content/validate-video.ts`; the built-in clips in `content/part-c.ts` (VIDEO-LIBRARY.md) | `content-clips.test.ts` |
 
 Test ids are listed in `SOURCE-TRACEABILITY.md`, section 5.
 

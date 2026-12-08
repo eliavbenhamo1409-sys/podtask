@@ -20,7 +20,7 @@ import {
   type SkillEstimate,
 } from "../../supabase/functions/_shared/english-unit/index.ts";
 import { EU_REGISTRY } from "../../supabase/functions/_shared/english-unit/api/actions.ts";
-import { BUILTIN_QUESTION_SETS } from "../../supabase/functions/_shared/english-unit/content/index.ts";
+import { BUILTIN_QUESTION_SETS, BUILTIN_VIDEOS } from "../../supabase/functions/_shared/english-unit/content/index.ts";
 import { builtinStatus, installBuiltinContent } from "../../supabase/functions/_shared/english-unit/content/install.ts";
 import { synthRecording } from "../../supabase/functions/_shared/english-unit/evaluation/mock-provider.ts";
 import { chooseGoal, estimateSkill, EVIDENCE_RULES, partLevel } from "../../supabase/functions/_shared/english-unit/memory/profile.ts";
@@ -342,12 +342,15 @@ test("settings: the level and the languages are hers to change", async () => {
 
 test("the built-in bank installs once, follows the code while untouched, and never overrides a person", async () => {
   const w = await makeWorld();
-  assert.deepEqual(await builtinStatus(w.store), { available: BUILTIN_QUESTION_SETS.length, installed: 0, outdated: 0 });
-  assert.deepEqual(await installBuiltinContent(w.store), { installed: BUILTIN_QUESTION_SETS.length, updated: 0 });
+  const builtin = BUILTIN_VIDEOS.length + BUILTIN_QUESTION_SETS.length;
+  assert.deepEqual(await builtinStatus(w.store), { available: builtin, installed: 0, outdated: 0 });
+  assert.deepEqual(await installBuiltinContent(w.store), { installed: builtin, updated: 0 });
   assert.deepEqual(await installBuiltinContent(w.store), { installed: 0, updated: 0 });
   assert.equal(await w.store.count("eu_question_sets"), BUILTIN_QUESTION_SETS.length);
+  assert.equal(await w.store.count("eu_videos"), BUILTIN_VIDEOS.length);
 
   // A student of either level has Part A and Part B to practise at once, and no simulation before a person approves content.
+  // Part C waits until an editor has played a clip in the product's player and published it.
   const home = await go(w, PEOPLE.noa, "student.home", {});
   assert.deepEqual(home.parts.map((p) => p.available), [true, true, false]);
   assert.deepEqual(home.simulation.blockers, ["no_approved_clip"]);
