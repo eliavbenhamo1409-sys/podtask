@@ -26,6 +26,7 @@ import { NoticeDialog } from "@/components/english-unit/legal/notice-dialog";
 import { areaFor, useWhoAmIPromise } from "@/components/english-unit/shell/shell-parts";
 import { ProblemState } from "@/components/english-unit/shell/states";
 import { Button, ButtonLink, Card, Choices, En, Notice, Pill, TextInput, flipInRtl } from "@/components/english-unit/ui/ui";
+import { unavailableKey } from "./part-words";
 import { HomeSkeleton } from "./skeletons";
 import styles from "./student.module.css";
 
@@ -34,13 +35,6 @@ type SchoolGrade = 10 | 11 | 12;
 function firstName(name: string | null): string | null {
   const first = (name ?? "").trim().split(/\s+/)[0];
   return first ? first : null;
-}
-
-/** Why a part cannot be practised now, in words. Only content can make a part unavailable. */
-export function unavailableKey(blockers: readonly string[]): "no_published_sets" | "no_published_clip" | "other" {
-  if (blockers.includes("no_published_clip")) return "no_published_clip";
-  if (blockers.includes("no_published_sets")) return "no_published_sets";
-  return "other";
 }
 
 /* ------------------------------ onboarding ------------------------------ */
@@ -188,6 +182,34 @@ function SimulationCard({ simulation }: { simulation: HomeView["simulation"] }) 
   );
 }
 
+/** The way to her project (Part B), the home's second action (specification §06). Optional, so it never asks for more than a click. */
+function ProjectCard({ project }: { project: HomeView["project"] }) {
+  const t = useTranslations("eu.home.project");
+  const title = project.title?.trim() ?? "";
+  return (
+    <Card as="section" className={styles.simCard} aria-labelledby="eu-home-project">
+      <div className={styles.simCardText}>
+        <h2 className={styles.partTitle} id="eu-home-project">
+          {t("title")}
+        </h2>
+        <p className={styles.partDesc}>
+          {!project.exists
+            ? t("none")
+            : title
+              ? t.rich("has", {
+                  title,
+                  name: (chunks) => <bdi dir="auto">{chunks}</bdi>,
+                })
+              : t("untitled")}
+        </p>
+      </div>
+      <ButtonLink tone="secondary" size="small" href={euRoutes.project()}>
+        {project.exists ? t("continue") : t("start")}
+      </ButtonLink>
+    </Card>
+  );
+}
+
 /* ------------------------------ the screen ------------------------------ */
 
 function Home({ view, onView }: { view: HomeView; onView(view: HomeView): void }) {
@@ -316,7 +338,12 @@ function Home({ view, onView }: { view: HomeView; onView(view: HomeView): void }
         ))}
       </section>
 
-      {next.kind === "onboard" ? null : <SimulationCard simulation={view.simulation} />}
+      {next.kind === "onboard" ? null : (
+        <div className={styles.moreActions}>
+          <SimulationCard simulation={view.simulation} />
+          <ProjectCard project={view.project} />
+        </div>
+      )}
 
       <NoticeDialog
         open={noticeOpen}

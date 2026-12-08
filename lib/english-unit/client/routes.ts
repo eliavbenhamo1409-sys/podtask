@@ -17,6 +17,8 @@ export const euRoutes = {
   results: (id: string) => `${EU_BASE}/results/${id}`,
   /** Her project for Part B: what she writes about it, and its document when one can be read. */
   project: () => `${EU_BASE}/project`,
+  /** Her progress: the goal of her next practice, where she stands part by part and skill by skill, and her sessions. */
+  progress: () => `${EU_BASE}/progress`,
   settings: () => `${EU_BASE}/settings`,
   /**
    * The page a guardian opens from the link a student passes on. The link's

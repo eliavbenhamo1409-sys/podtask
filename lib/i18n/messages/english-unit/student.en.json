@@ -56,6 +56,14 @@
         "notYet": "There are not enough checked questions for a simulation at your level yet. Meanwhile you can practise each part on its own.",
         "taken": "{count, plural, =1 {You took one simulation} other {You took # simulations}}",
         "action": "To the simulation"
+      },
+      "project": {
+        "title": "My project",
+        "none": "In Part B you present your project. You can describe it here in your own words; it is optional.",
+        "has": "Your project: <name>{title}</name>",
+        "untitled": "You have started describing your project.",
+        "start": "Tell us about your project",
+        "continue": "Continue working on your project"
       }
     },
     "parts": {
@@ -553,6 +561,69 @@
         "deleteConfirm": "Delete",
         "deleted": "Your project was deleted.",
         "failed": "We could not delete it. Try again in a moment."
+      }
+    },
+    "progress": {
+      "back": "Home",
+      "title": "My progress",
+      "lead": "Where you stand in each part and each skill, and the sessions you did. A level appears only when several sessions stand behind it, never after a single answer, so at first most of this is still empty.",
+      "goal": {
+        "title": "The goal of your next practice",
+        "skill": "Skill: {skill}",
+        "also": "And, if needed: {skills}",
+        "none": "There is no goal for your next practice yet. It is chosen from your assessed answers."
+      },
+      "parts": {
+        "title": "By exam part",
+        "answers": "{answers, plural, =1 {You answered once} other {You answered # times}} {sessions, plural, =1 {in one session} other {in # sessions}}",
+        "last": "Last answer: {date}",
+        "stand": "Where you stand:",
+        "notYet": "Not enough practice yet to say"
+      },
+      "skills": {
+        "title": "Skill by skill",
+        "words": "The words Building, Steady and Strong describe what your answers have shown so far. They are not a score, and they change as you practise.",
+        "none": "There is not enough practice yet to say where you stand in any skill. A level appears after several sessions in which the skill was assessed.",
+        "sessions": "{count, plural, =0 {Not assessed yet} =1 {Assessed in one session} other {Assessed in # sessions}}",
+        "notYet": "Not enough practice yet"
+      },
+      "history": {
+        "title": "Your latest sessions",
+        "none": "No sessions here yet. A session appears here once you have submitted an answer in it.",
+        "simulations": "{count, plural, =0 {You have not taken a full simulation yet.} =1 {You took one full simulation.} other {You took # full simulations.}}",
+        "toSimulation": "To the simulation",
+        "what": {
+          "part": "Part {part}",
+          "focus": "Focused practice",
+          "simulation": "Full simulation",
+          "intro": "Introduction",
+          "withMode": "{subject} · {mode}"
+        },
+        "mode": {
+          "learning": "learning",
+          "practice": "practice",
+          "exam": "exam"
+        },
+        "status": {
+          "created": "Not started",
+          "active": "Still open",
+          "abandoned": "Stopped midway",
+          "interrupted": "Cut off"
+        },
+        "result": {
+          "outOf100": "{score} out of 100",
+          "points": "{points} of {outOf} points",
+          "draft": "The system's assessment · draft",
+          "reviewed": "Checked by a teacher",
+          "learning": "Learning sessions have no score",
+          "intro": "The introduction has no score",
+          "none": "No result",
+          "notEligible": "No score for this session",
+          "notAssessed": "The answers were not assessed",
+          "waiting": "{count, plural, =1 {No score yet: one answer is waiting} other {No score yet: # answers are waiting}}"
+        },
+        "open": "Results",
+        "openFor": "Results of {what}, {when}"
       }
     }
   }

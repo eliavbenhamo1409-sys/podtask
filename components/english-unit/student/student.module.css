@@ -256,11 +256,18 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px 24px;
+  padding: 22px;
 }
 .simCardText {
   display: grid;
   gap: 4px;
   max-inline-size: 60ch;
+}
+/* The home's two actions under the parts (§06): the simulation and the project. */
+.moreActions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
 }
 
 /* ------------------------------ results ------------------------------ */
@@ -742,6 +749,63 @@
   font-weight: 800;
 }
 
+/* ------------------------------ progress ------------------------------ */
+.goalLine {
+  color: var(--eu-navy);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.skillGroups {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.skillGroup {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding: 18px;
+  border: 1px solid var(--eu-line);
+  border-radius: var(--eu-radius-md);
+}
+.skillGroupWide {
+  grid-column: 1 / -1;
+}
+.skillList {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.skillListWide {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 28px;
+}
+.skillRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding-block: 10px;
+  border-block-end: 1px solid var(--eu-line);
+}
+.skillRow:last-child {
+  border-block-end: 0;
+}
+.skillText {
+  display: grid;
+  gap: 2px;
+  flex: 1 1 200px;
+}
+.skillName {
+  font-weight: 600;
+}
+.takenScore {
+  color: var(--eu-navy);
+}
+
 @media (max-width: 860px) {
   .parts {
     grid-template-columns: minmax(0, 1fr);
@@ -753,6 +817,12 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .projectGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .skillGroups {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .moreActions {
     grid-template-columns: minmax(0, 1fr);
   }
 }
@@ -770,6 +840,9 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .detailFields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .skillListWide {
     grid-template-columns: minmax(0, 1fr);
   }
 }

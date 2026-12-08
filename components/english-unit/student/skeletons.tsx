@@ -29,6 +29,17 @@ export function HomeSkeleton() {
           </Card>
         ))}
       </div>
+      <div className={styles.moreActions}>
+        {[0, 1].map((index) => (
+          <Card key={index} className={styles.simCard}>
+            <div className={styles.simCardText}>
+              <Skeleton width={160} height={24} />
+              <Skeleton width={260} height={18} />
+            </div>
+            <Skeleton width={150} height={44} radius={14} />
+          </Card>
+        ))}
+      </div>
     </div>
   );
 }
@@ -117,6 +128,56 @@ export function ResultsSkeleton() {
         <Skeleton width="100%" height={68} radius={12} />
         {[0, 1, 2, 3].map((index) => (
           <Skeleton key={index} width="100%" height={54} radius={12} />
+        ))}
+      </Card>
+    </div>
+  );
+}
+
+export function ProgressSkeleton() {
+  return (
+    <div className={styles.page} aria-busy>
+      <div className={styles.pageHead}>
+        <Skeleton width={90} height={20} />
+        <Skeleton width="30%" height={40} />
+        <Skeleton width="64%" height={22} />
+      </div>
+      <Card className={styles.panel}>
+        <Skeleton width="34%" height={22} />
+        <Skeleton width="80%" height={20} />
+      </Card>
+      <div className={styles.block}>
+        <Skeleton width="26%" height={22} />
+        <div className={styles.parts}>
+          {[0, 1, 2].map((index) => (
+            <Card key={index} className={styles.part}>
+              <Skeleton width={70} height={14} />
+              <Skeleton width="60%" height={24} />
+              <Skeleton width="80%" height={16} />
+              <Skeleton width="50%" height={16} />
+              <Skeleton width={110} height={44} radius={14} />
+            </Card>
+          ))}
+        </div>
+      </div>
+      <Card className={styles.panel}>
+        <Skeleton width="30%" height={22} />
+        <Skeleton width="70%" height={16} />
+        <div className={styles.skillGroups}>
+          {[0, 1, 2, 3].map((group) => (
+            <div key={group} className={group === 0 ? `${styles.skillGroup} ${styles.skillGroupWide}` : styles.skillGroup}>
+              <Skeleton width="40%" height={20} />
+              {[0, 1, 2].map((row) => (
+                <Skeleton key={row} width="100%" height={44} radius={10} />
+              ))}
+            </div>
+          ))}
+        </div>
+      </Card>
+      <Card className={styles.panel}>
+        <Skeleton width="32%" height={22} />
+        {[0, 1, 2].map((row) => (
+          <Skeleton key={row} width="100%" height={64} radius={10} />
         ))}
       </Card>
     </div>

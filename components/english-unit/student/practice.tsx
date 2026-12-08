@@ -20,7 +20,7 @@ import { BackIcon } from "@/components/podtask/icons";
 import { NoticeDialog } from "@/components/english-unit/legal/notice-dialog";
 import { ProblemState } from "@/components/english-unit/shell/states";
 import { Button, ButtonLink, Card, Choices, En, Eyebrow, Notice, Pill, flipInRtl } from "@/components/english-unit/ui/ui";
-import { unavailableKey } from "./home";
+import { unavailableKey } from "./part-words";
 import { PracticeSkeleton } from "./skeletons";
 import styles from "./student.module.css";
 

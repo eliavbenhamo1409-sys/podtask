@@ -243,6 +243,19 @@
     inline-size: 100%;
     margin-inline-start: 0;
     padding-block-end: 8px;
-    overflow-x: auto;
+  }
+  /* Every tab stays in sight: when they do not fit side by side, they shrink and a long name takes two lines, rather than a tab being pushed off screen. */
+  .navLink {
+    flex: 0 1 auto;
+    justify-content: center;
+    gap: 4px;
+    padding-inline: 8px;
+    font-size: 14px;
+    line-height: 1.2;
+    text-align: center;
+    white-space: normal;
+    /* Between words only: a tab's name is never broken inside a word. */
+    overflow-wrap: normal;
+    word-break: normal;
   }
 }
