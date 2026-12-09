@@ -152,6 +152,10 @@ project is the production one (`DATABASE-CONTRACTS.md`, section 8):
   voices (`EVALUATION-ARCHITECTURE.md`, section 16): no answer has been
   recorded for them in a browser, how they hear and grade a student's real
   voice is unknown, and nothing was calibrated.
+- The results page while a real assessment runs. It keeps looking for two
+  minutes since 866e889, a change type-checked and reasoned through against a
+  run where a second request found the first one's claim; it has not been
+  walked in a browser.
 - Aria's live voice against GPT-Live, and the natural reading against the
   speech service: the request as the provider takes it, the WebRTC
   connection, the events on its data channel, how Aria behaves in each
@@ -280,12 +284,11 @@ project is the production one (`DATABASE-CONTRACTS.md`, section 8):
 
 ## 8. Gates and running it locally
 
-At commit 148beda (2026-12-09):
+At commit 866e889 (2026-12-09):
 
 - `cd tests && npm test` (the whole test package: grading, pedagogy,
   grounding, the unit and SQL): 617 tests, all passing. The unit's own
-  suite (`npm run test:english-unit`) is 506 of them (the ten of
-  `evaluation-openai.test.ts` are new); 176 of those run the
+  suite (`npm run test:english-unit`) is 506 of them; 176 of those run the
   engine's suites again on Postgres with the real migration chain.
 - `cd tests && npm run check:english-unit` (the engine on its own, then with
   the tests): no errors.
@@ -295,7 +298,7 @@ At commit 148beda (2026-12-09):
   check above covers `_shared/english-unit/` and the tests, but not the
   function's own entry file, `supabase/functions/eu/index.ts`, which needs
   Deno; it has not been type-checked or run, section 6.)
-- On a clean checkout of 148beda: the tests above, `npm run check` and
+- On a clean checkout of 866e889: the tests above, `npm run check` and
   `next build` all passed, and the build output contains neither the
   development world's marker string, nor the name of the development key,
   nor anything of the evaluators' adapters (their prompt version, tool

@@ -639,6 +639,13 @@ when there is no key; the seeds' answers, whose recordings are tones made
 by code and would come back as "no words heard"; and answers recorded
 before the world kept track of uploads.
 
+While an answer is assessed, its results page shows it as "being
+assessed" and looks again every 4 seconds for two minutes
+(`components/english-unit/student/results.tsx`, since 866e889). The page's own
+request cannot be counted on to bring the result back: in development
+React sends it twice, and the second request finds the first one's claim
+and returns at once (`busy`, observed with a real assessment).
+
 ### The models
 
 What the developer's key could use on 2026-12-09, and what each model
@@ -703,8 +710,8 @@ On 2026-12-09, from a script outside the repository, through
 written for the test and spoken by the operating system's voices, an
 American English one and, in the mixed answer, a Hebrew one; no person was
 recorded. "Final" is the response's grade out of 100 before it becomes exam
-points. Run 1 asked for Delivery after the transcript, at the default
-temperature; run 2 ran as built.
+points. Run 1 asked for Delivery after the transcript, and for the full
+answer at the default temperature too; run 2 ran as built.
 
 | Answer | Run | Grades: Topic Development, Vocabulary, Language, Delivery | Second evaluation | Outcome | Time |
 | --- | --- | --- | --- | --- | --- |
@@ -761,6 +768,11 @@ five. A grade near a band's lowest grade is what `near_band_boundary` sends
 to a second evaluation, and a disagreement on the band withholds the grade
 (run 2 of the spoken instruction above). Five runs of one answer say
 nothing about other answers.
+
+`temperature: 0` made Delivery repeat itself; it did not make it right.
+The full answer had 78 from both evaluators at the default temperature
+(run 1) and 90 at `temperature: 0` (run 2): further apart than the 10
+points within which two evaluations count as agreeing.
 
 ### Not covered
 
