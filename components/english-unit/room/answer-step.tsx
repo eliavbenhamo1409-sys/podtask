@@ -28,7 +28,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { euErrorCode, isTransient } from "@/lib/english-unit/client/errors";
-import { answerStartedNote, answerSubmittedNote, helpUsedNote, stepNote, type HelpOutcome, type NoteStep } from "@/lib/english-unit/client/live-voice-core";
+import { answerStartedNote, answerSubmittedNote, helpUsedNote, stepNote, type HelpOutcome, type NoteStep, type StepPresenter } from "@/lib/english-unit/client/live-voice-core";
 import type { Recording } from "@/lib/english-unit/client/recorder";
 import { uploadFile } from "@/lib/english-unit/client/upload";
 import type { HelpAction, UiLocale } from "@/lib/english-unit/types";
@@ -94,13 +94,28 @@ export function AnswerStep({ tools, step, bar }: { tools: RoomTools; step: Answe
     files: step.files,
     clip: step.clip === null ? "none" : clipWatched || step.response === "C2" || step.files > 0 ? "watched" : "unwatched",
   };
+  // Who presented the step when it settled.
+  const [presenter, setPresenter] = useState<StepPresenter | null>(null);
   useReadOnEntry(
     tools,
     step.say,
     autoRead,
     () => setHeard(true),
-    (presenter) => room.stepSettled(stepNote(noted, presenter), stepNote(noted, presenter, true)),
+    (by) => {
+      room.stepSettled(stepNote(noted, by), stepNote(noted, by, true));
+      setPresenter(by);
+    },
   );
+  // The clip was seen to its end after the step had settled: a connection that opens from here hears that it was watched, in the settled note's words as the screen is now. In learning the questions are asked after the clip, so the step is to be presented anew; in practice Aria asked them before it (`RoomVoice.stepRenewed`).
+  const renewal = useRef<{ note: string; again: string } | null>(null);
+  useEffect(() => {
+    renewal.current = presenter === null ? null : { note: stepNote(noted, presenter), again: stepNote(noted, presenter, true) };
+  });
+  const watchedHere = step.clip !== null && clipWatched;
+  const askedAfterClip = view.mode === "learning";
+  useEffect(() => {
+    if (watchedHere && renewal.current) room.stepRenewed(renewal.current.note, renewal.current.again, askedAfterClip);
+  }, [room, watchedHere, presenter, askedAfterClip]);
 
   const full = step.files >= step.rules.max_files;
   const locked = recording || saving;

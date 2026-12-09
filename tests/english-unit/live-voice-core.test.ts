@@ -567,6 +567,33 @@ test("a voice never opens while the screen reads, a clip plays or an answer is r
   assert.deepEqual([...latest().hushes.keys()], [], "it opens with nothing hushed");
 });
 
+test("the room says what has the floor, and its listeners hear when the floor is freed", () => {
+  const { room, latest } = roomVoice();
+  let heard = 0;
+  room.subscribe(() => {
+    heard += 1;
+  });
+  room.want(true);
+  latest().set({ status: "live" });
+  room.hush("clip", true);
+  assert.equal(room.holds("clip"), true);
+  assert.equal(room.holds("reading"), false);
+  assert.equal(room.holds("recording"), false);
+
+  // Her voice fails for good while the clip plays. A step that waits to be read aloud hears when the clip stops, though nothing of the voice changes then.
+  latest().set({ status: "failed", problem: "connection_failed" });
+  const before = heard;
+  room.hush("clip", false);
+  assert.equal(room.holds("clip"), false);
+  assert.equal(heard, before + 1, "told once, as the clip stops");
+  assert.equal(room.getSnapshot().status, "failed", "and the voice is as it was");
+  room.hush("clip", false);
+  assert.equal(heard, before + 1, "nothing ended: nothing is told");
+  room.hush("recording", true, { input: false });
+  assert.equal(room.holds("recording"), true);
+  assert.equal(heard, before + 1, "a floor that is taken is no news to them");
+});
+
 test("notes go to a live voice only; the step's note is kept for the next connection", () => {
   const { room, latest } = roomVoice();
   room.want(true);
@@ -1148,6 +1175,184 @@ test("a pause between two of Aria's sentences is not the end of her presentation
   room.want(true);
   latest().set({ status: "live" });
   assert.deepEqual(latest().notes, [next]);
+});
+
+test("a step Aria has presented stays presented: a connection that goes while she talks about it later only has her pick up", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  const { room, latest } = roomVoice(() => Date.now());
+  const first = stepNote(answering("A"), "aria");
+  const again = stepNote(answering("A"), "aria", true);
+  room.want(true);
+  latest().set({ status: "live" });
+  room.stepSettled(first, again);
+
+  // She presents the set to its end, the student says something, and she talks with them about the question: a learning conversation.
+  latest().set({ speaking: true, caption: "Many teenagers spend hours on their phones. First: how do you use your phone on a normal day?" });
+  await elapse(t, 6000);
+  latest().set({ speaking: false });
+  await elapse(t, 5000);
+  latest().set({ speaking: true, caption: "That's a good start. And in the evening, do you" });
+  await elapse(t, 1200);
+  // The connection drops in the middle of that sentence. The set was presented long before: the connection that comes back does not start it again.
+  latest().set({ status: "reconnecting", speaking: false });
+  latest().set({ status: "live" });
+  assert.deepEqual(latest().notes, [first, again], "presented before the talk: she picks up");
+
+  // The same on the next step, for a student who switches her off in the middle of a later sentence. Her words run ahead of her sound: the first of them is what shows that the turn before was over.
+  room.stepLeft();
+  const next = stepNote(answering("C1", { clip: "watched" }), "aria");
+  const nextAgain = stepNote(answering("C1", { clip: "watched" }), "aria", true);
+  room.stepSettled(next, nextAgain);
+  latest().set({ speaking: true, caption: "Now two questions about the clip. What was the boy trying to do?" });
+  await elapse(t, 5000);
+  latest().set({ speaking: false });
+  await elapse(t, 4000);
+  latest().set({ caption: "Good. And" });
+  latest().set({ speaking: true });
+  await elapse(t, 300);
+  room.want(false);
+  room.want(true);
+  latest().set({ status: "live" });
+  assert.deepEqual(latest().notes, [nextAgain], "a new voice: she picks up");
+
+  // Before she has said anything about a step, the words of an earlier turn do not present it.
+  room.stepLeft();
+  const last = stepNote(answering("C2", { clip: "watched" }), "aria");
+  room.stepSettled(last, stepNote(answering("C2", { clip: "watched" }), "aria", true));
+  await elapse(t, 3000);
+  latest().set({ status: "reconnecting" });
+  latest().set({ status: "live" });
+  assert.equal(latest().notes.at(-1), last, "told, and silent since: presented by the connection that comes back");
+});
+
+test("when Aria's voice fails for good the room can tell whether she was ever there, and whether she had presented the step", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  const { room, latest } = roomVoice(() => Date.now());
+  const first = stepNote(answering("A"), "aria");
+  room.want(true);
+  assert.equal(room.joined(), false, "still opening");
+  // A network that blocks the voice: it tries again, and has never got through.
+  latest().set({ status: "reconnecting" });
+  assert.equal(room.joined(), false);
+  latest().set({ status: "live" });
+  assert.equal(room.joined(), true);
+  room.stepSettled(first, stepNote(answering("A"), "aria", true));
+  assert.equal(room.presentedStep(), false, "told, and nothing said yet");
+
+  // Cut off in the middle of presenting, and the connection does not come back: nobody has presented the step, so the screen has to read it.
+  latest().set({ speaking: true, caption: "Many teenagers spend hours" });
+  await elapse(t, 800);
+  latest().set({ status: "reconnecting", speaking: false });
+  assert.equal(room.joined(), true, "she was in the room: the screen keeps her words while she comes back");
+  latest().set({ status: "failed" });
+  assert.equal(room.presentedStep(), false);
+
+  // The student asks for her again. This time she presents the step to its end before the voice fails: nothing is left to read.
+  room.retry();
+  assert.equal(room.joined(), false, "a new voice, not in the room yet");
+  latest().set({ status: "live" });
+  assert.equal(latest().notes.at(-1), first, "not presented before: hers to present");
+  latest().set({ speaking: true, caption: "I'm back. Many teenagers spend hours on their phones. How do you use yours on a normal day?" });
+  await elapse(t, 7000);
+  latest().set({ speaking: false });
+  await elapse(t, 2000);
+  latest().set({ status: "failed" });
+  assert.equal(room.presentedStep(), true);
+
+  // The next step starts unpresented.
+  room.stepLeft();
+  assert.equal(room.presentedStep(), false);
+});
+
+test("a clip watched to its end renews the step; in learning the questions come after it, so her word before the clip is not their presentation", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  const { room, latest } = roomVoice(() => Date.now());
+  const unwatched = answering("C1", { clip: "unwatched" });
+  const watched = answering("C1", { clip: "watched" });
+  const [before, beforeAgain] = [stepNote(unwatched, "aria"), stepNote(unwatched, "aria", true)];
+  const [after, afterAgain] = [stepNote(watched, "aria"), stepNote(watched, "aria", true)];
+  assert.match(after, /has watched it\. Nothing was read aloud: yours to present\.$/);
+  room.want(true);
+  latest().set({ status: "live" });
+  room.stepSettled(before, beforeAgain);
+
+  // She says her word before the clip, to its end, and the student presses play. The connection goes while the clip plays.
+  latest().set({ speaking: true, caption: "Let's watch a short video. Press play when you are ready." });
+  await elapse(t, 4000);
+  latest().set({ speaking: false });
+  await elapse(t, 2000);
+  room.hush("clip", true);
+  latest().set({ status: "reconnecting" });
+  assert.equal(room.presentedStep(), true, "her word before the clip was heard to its end");
+
+  // The clip ends while she is away. Until here a new connection would have heard that the clip was not watched, and not to present the step again.
+  let heard = 0;
+  const unsubscribe = room.subscribe(() => {
+    heard += 1;
+  });
+  room.stepRenewed(after, afterAgain, true);
+  assert.equal(heard, 1, "a step that waits to be read aloud hears of it");
+  assert.equal(room.presentedStep(), false, "the questions have not been asked by anybody");
+  unsubscribe();
+  room.hush("clip", false);
+  latest().set({ status: "live" });
+  assert.equal(latest().notes.at(-1), after, "the clip was watched, and the questions are hers to ask");
+
+  // She asks them, to the end: a later connection only has her pick up, and hears that the clip was watched.
+  latest().set({ speaking: true, caption: "I'm back. What was the boy in the video trying to do?" });
+  await elapse(t, 4000);
+  latest().set({ speaking: false });
+  await elapse(t, 2000);
+  latest().set({ status: "reconnecting" });
+  latest().set({ status: "live" });
+  assert.equal(latest().notes.at(-1), afterAgain);
+
+  // On a voice that stays through the clip she hears of its end in the clip's own note, and nothing of the step is sent again. What she says after the clip is the presentation; what she said before it is not.
+  room.stepLeft();
+  room.stepSettled(before, beforeAgain);
+  latest().set({ speaking: true, caption: "Here is a short video. Press play." });
+  await elapse(t, 3000);
+  latest().set({ speaking: false });
+  await elapse(t, 2000);
+  room.hush("clip", true);
+  const told = latest().notes.length;
+  room.stepRenewed(after, afterAgain, true);
+  room.hush("clip", false);
+  assert.equal(latest().notes.length, told, "a live voice is not told the step again");
+  latest().set({ status: "reconnecting" });
+  assert.equal(room.presentedStep(), false, "the connection went before she asked the questions");
+  latest().set({ status: "live" });
+  assert.equal(latest().notes.at(-1), after);
+
+  // In practice she asked the two questions before the clip: the step stays presented, and a later connection only hears that the clip was watched.
+  room.stepLeft();
+  room.stepSettled(before, beforeAgain);
+  latest().set({ speaking: true, caption: "Watch the clip. First, what was the boy's problem? Second, how does he react? Watch it, and then answer." });
+  await elapse(t, 6000);
+  latest().set({ speaking: false });
+  await elapse(t, 2000);
+  room.hush("clip", true);
+  latest().set({ status: "reconnecting" });
+  let news = 0;
+  const off = room.subscribe(() => {
+    news += 1;
+  });
+  room.stepRenewed(after, afterAgain, false);
+  assert.equal(room.presentedStep(), true, "the questions were asked before the clip");
+  assert.equal(news, 0, "nothing is left to read aloud");
+  off();
+  room.hush("clip", false);
+  latest().set({ status: "live" });
+  assert.equal(latest().notes.at(-1), afterAgain);
+  assert.match(afterAgain, /has watched it\. You were on this step before the connection dropped: do not present it again\.$/);
+
+  // A step that has not settled, or was left, has nothing to renew.
+  room.stepLeft();
+  const sent = latest().notes.length;
+  room.stepRenewed(after, afterAgain, true);
+  latest().set({ status: "reconnecting" });
+  latest().set({ status: "live" });
+  assert.equal(latest().notes.length, sent, "nothing of the step that was left is told");
 });
 
 test("a set chosen by voice goes through the choosing step, and the backend hears what the screen did", async () => {

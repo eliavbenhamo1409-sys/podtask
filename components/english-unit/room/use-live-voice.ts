@@ -41,7 +41,14 @@ export interface LiveRoom {
   joining: boolean;
   /** The session has not begun: Aria joins when it does. */
   waiting: boolean;
-  /** A live conversation is on, or on its way: Aria presents each step herself, and the screen's words say so. False once the voice has failed: the screen reads aloud again. */
+  /**
+   * A live conversation is on, or on its way: Aria presents each step
+   * herself, and the screen's words say so. False once the voice has
+   * failed, and while a voice that has never got through is trying again
+   * (a network that blocks it): the screen reads aloud then, and its words
+   * say that. A voice that was in the room and dropped keeps the words
+   * while it comes back.
+   */
   leading: boolean;
 }
 
@@ -138,6 +145,6 @@ export function useLiveVoice({ view, mic, online, call }: { view: SessionView; m
     // Also a voice that is wanted and not opened yet: the moment before it opens, or while it waits for a reading, a clip or a recording to end.
     joining: micPending || (wanted && snapshot.status === "off"),
     waiting: offered && on && view.status === "created",
-    leading: coming && snapshot.status !== "failed",
+    leading: coming && snapshot.status !== "failed" && (snapshot.status !== "reconnecting" || room.joined()),
   };
 }

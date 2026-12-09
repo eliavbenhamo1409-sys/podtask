@@ -125,6 +125,16 @@ export function useStepFocus<T extends HTMLElement>() {
  * before. Either is left out when the student has meanwhile started an
  * answer or a reading of her own.
  *
+ * A step that was hers, and that she had not presented when her voice
+ * failed for good (the connection dropped and did not come back), is read
+ * aloud by the screen then: no step is left with nobody to present it.
+ * So is a learning step whose clip ends after her voice has failed: there
+ * the questions are asked after the clip (`RoomVoice.stepRenewed`). Never
+ * into a clip (the step is read when the clip stops), and not once the
+ * student has started an answer or a reading of her own. A voice the
+ * student switched off herself reads nothing: the step is written on the
+ * screen, and "hear again" is hers to press.
+ *
  * `onDone` runs when the screen read every line to the end. `onSettled`
  * runs once the step is ready for a conversation, with who presents it
  * (`StepPresenter`): Aria, the screen that has just read it, or nobody now
@@ -150,6 +160,21 @@ export function useReadOnEntry(tools: Pick<RoomTools, "say" | "voice" | "live" |
       return () => room.stepLeft();
     }
     let live = true;
+    // The step was given to Aria to present, and the screen has not read it.
+    let hers = false;
+    // Her voice has failed for good and the step is not presented: the screen reads it, as in a room without her. Looked at when her voice changes, when the floor is freed and when the step is to be presented anew (`RoomVoice.subscribe`).
+    const rescue = () => {
+      // Not into a clip: the step is read when it stops. A step she has presented is left alone, unless its clip ends later.
+      if (!live || !hers || room.getSnapshot().status !== "failed" || room.holds("clip") || room.presentedStep()) return;
+      hers = false;
+      if (recorder.isRecording || room.holds("recording") || speaker.getSnapshot().speaking) return;
+      void say(text.split("\n")).then((outcome) => {
+        if (!live || outcome !== "done") return;
+        done.current?.();
+        settled.current?.("screen");
+      });
+    };
+    const unsubscribe = room.subscribe(rescue);
     void room
       .quiet()
       .then(async (): Promise<StepPresenter> => {
@@ -162,10 +187,15 @@ export function useReadOnEntry(tools: Pick<RoomTools, "say" | "voice" | "live" |
         return "screen";
       })
       .then((presenter) => {
-        if (live) settled.current?.(presenter);
+        if (!live) return;
+        settled.current?.(presenter);
+        hers = presenter === "aria";
+        // Her voice may have failed while the step was settling.
+        rescue();
       });
     return () => {
       live = false;
+      unsubscribe();
       speaker.stop();
       // The step is left: a voice that joins from here on is not told of it.
       room.stepLeft();

@@ -10,7 +10,8 @@
  * Aria has heard it and said her piece, in the words that have her pick up
  * without presenting the step a second time. A connection that dropped
  * while she was still presenting hears the step as it first was: the
- * student did not hear it to the end.
+ * student did not hear it to the end. Once she has presented it, it stays
+ * presented, whatever she is saying when a later connection goes.
  *
  * Aria is there from the start: a connection opens as soon as the room
  * wants a voice, and the step on the screen waits a short while for her
@@ -118,9 +119,11 @@ export class RoomVoice {
    * The note of the step on screen, from when it settled until it is left:
    * sent to every new connection. `again` is what a connection hears once
    * Aria has presented the step (`presented`): she was told of it (`told`),
-   * has spoken since on that connection (`spoke`), and her turn was over
-   * when the connection went. A pause between two of her sentences is not
-   * the end of it (`midTurn`).
+   * has spoken since on that connection (`spoke`), and that turn of hers
+   * came to its end. A pause between two of her sentences is not the end
+   * of it (`midTurn`). It is noted the first time the turn is seen to be
+   * over, and kept: what she says about the step afterwards, and where a
+   * connection cuts it, changes nothing.
    */
   private step: { note: string; again: string } | null = null;
   private told = false;
@@ -154,6 +157,7 @@ export class RoomVoice {
 
   /* ------------------------------ for React ------------------------------ */
 
+  /** Listeners hear every change of the voice as the room shows it (`getSnapshot`), when the floor is freed (`hush`), and when the step is to be presented anew (`stepRenewed`). */
   subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
     return () => {
@@ -178,9 +182,9 @@ export class RoomVoice {
       this.replied = true;
       this.greeted = true;
     }
+    // Until this change she had said something about the step she was told of, her voice had stopped and no word of hers had come for a while: her turn was over, and the step is presented. Looked at on every change, before a new word of hers moves the clock, so it is seen at the latest when she next speaks or the connection goes (it dropped, or the student switched the voice off). A voice cut off in the middle of that first turn finishes nothing, and neither does one that goes in a pause between two sentences; one cut off in a later turn has presented the step already (the student is likeliest to switch her off while she talks).
+    if (this.snapshot.status === "live" && this.told && this.spoke && !this.snapshot.speaking && !this.midTurn(this.now())) this.presented = true;
     if (this.told && merged.speaking && merged.status === "live") this.spoke = true;
-    // The connection has gone (it dropped, or the student switched the voice off) after she was told of the step. She had presented it if she had said something and her turn was over. A voice cut off in the middle finishes nothing, and neither does one that goes in a pause between two sentences.
-    if (this.snapshot.status === "live" && merged.status !== "live" && this.told && this.spoke && !this.snapshot.speaking && !this.midTurn(this.now())) this.presented = true;
     if (merged.status === "live" && this.liveAt === null) this.liveAt = this.now();
     // Words of hers that have just come. They run ahead of her sound, so at the end of a turn the last of them came a while before her voice stopped, and nothing more is waited for.
     if (merged.caption !== this.snapshot.caption) this.voicedAt = this.now();
@@ -326,6 +330,21 @@ export class RoomVoice {
     return this.voice !== null && this.snapshot.status === "live";
   }
 
+  /** Aria has been in the room on the voice that is open: it went live at least once. False for a voice that is still trying to open for the first time, which may never get through (a network that blocks it). */
+  joined(): boolean {
+    return this.liveAt !== null;
+  }
+
+  /**
+   * Aria has presented the step on the screen (`presented`): false for a
+   * step she was cut off from, or was told of and never spoke about. The
+   * step asks when her voice has failed for good, to know whether the
+   * screen has to read it aloud instead (`useReadOnEntry`).
+   */
+  presentedStep(): boolean {
+    return this.presented;
+  }
+
   /**
    * The step on screen settled (presented by nobody yet, read aloud, or
    * only written): Aria is told, and a voice that waited for a reading to
@@ -341,6 +360,29 @@ export class RoomVoice {
     this.presented = false;
     if (!this.voice) this.startWhenClear();
     else if (!this.hushes.has("recording")) this.tellStep(this.voice);
+  }
+
+  /**
+   * The step on the screen changed after it settled: its clip was watched
+   * to the end. From here its note is told in the screen's latest words
+   * (the clip was watched). A live voice is not told the step again: it
+   * hears of the clip's end in its own note (`clip_ended`).
+   *
+   * `anew`: the step is to be presented again from here. In a learning
+   * session the questions about a clip are asked after it, so what Aria
+   * said about the step before the clip is not its presentation: what she
+   * says next is, and a connection that opens from here is given the step
+   * to present. Listeners hear of it: a step whose voice has failed is
+   * read aloud by the screen (`useReadOnEntry`). In practice she asked the
+   * questions before the clip, and the step stays as presented as it was.
+   */
+  stepRenewed(note: string, again: string, anew: boolean): void {
+    if (this.step === null) return;
+    this.step = { note, again };
+    if (!anew) return;
+    this.spoke = false;
+    this.presented = false;
+    for (const listener of [...this.listeners]) listener();
   }
 
   /** The step's note to a voice: as first told, or, once Aria has presented it, the words that have her pick up. */
@@ -449,8 +491,15 @@ export class RoomVoice {
     if (on) this.hushes.set(reason, options);
     else this.hushes.delete(reason);
     this.voice?.hush(reason, on, options);
-    // The floor is free again: a voice that waited for it may open.
-    if (!on) this.startWhenClear();
+    if (on) return;
+    // The floor is free again: a voice that waited for it may open, and a step that waited for it hears so (`holds`).
+    this.startWhenClear();
+    for (const listener of [...this.listeners]) listener();
+  }
+
+  /** This has the floor now: the screen's reading, a clip, or an answer being recorded (`hush`). Listeners hear when one of them ends. */
+  holds(reason: HushReason): boolean {
+    return this.hushes.has(reason);
   }
 
   /** The student's own switch: Aria hears her, or not. */
