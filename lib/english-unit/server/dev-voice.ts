@@ -19,6 +19,11 @@ import { speechReadingService } from "@/supabase/functions/_shared/english-unit/
 
 const KEY_VARIABLE = "EU_DEV_OPENAI_API_KEY";
 
+/** The developer's key as it is now, or null. Read on every call; the assessment uses it too (`dev-evaluation.ts`). */
+export function devKey(): string | null {
+  return process.env[KEY_VARIABLE]?.trim() || null;
+}
+
 let current: { key: string; voice: VoiceService; reading: ReadingService } | null = null;
 
 function redact(text: string): string {
@@ -26,7 +31,7 @@ function redact(text: string): string {
 }
 
 /** `fetch` that tells the terminal why a provider refused, without the key. */
-function telling(label: string): typeof fetch {
+export function telling(label: string): typeof fetch {
   return async (input, init) => {
     const response = await fetch(input, init);
     if (response.ok) return response;
@@ -38,7 +43,7 @@ function telling(label: string): typeof fetch {
 
 /** Puts the voice services in place, or takes them away, by whether the key is set now. */
 export function syncDevVoice(services: Pick<EuServices, "voice" | "reading">): void {
-  const key = process.env[KEY_VARIABLE]?.trim() || null;
+  const key = devKey();
   if (!key) {
     current = null;
     services.voice = null;

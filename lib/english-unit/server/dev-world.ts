@@ -20,6 +20,7 @@ import { installBuiltinContent } from "@/supabase/functions/_shared/english-unit
 import { draft, scriptedAssessor, scriptedSpeech, synthRecording, type AssessorScript } from "@/supabase/functions/_shared/english-unit/evaluation/mock-provider.ts";
 import { makeWorld, PEOPLE, type TestWorld } from "@/supabase/functions/_shared/english-unit/testing/world.ts";
 import { devGateOpen } from "./backend";
+import { evaluationForCall } from "./dev-evaluation";
 import { syncDevVoice } from "./dev-voice";
 
 export const EU_DEV_SENTINEL = "EU-DEV-WORLD-7f3a91";
@@ -50,16 +51,31 @@ export function personaUserId(cookieValue: string | undefined): string | null {
 
 interface DevWorld {
   world: TestWorld;
+  /**
+   * The recordings that arrived through the browser's upload, by path. With
+   * the developer's key only these are sent to the real assessment
+   * (`dev-evaluation.ts`); the seeds' tones keep the script.
+   */
+  uploads?: Set<string>;
+}
+
+/** A world built before uploads were kept has none on record: its earlier answers keep the script. */
+function uploadsOf(dev: DevWorld): Set<string> {
+  dev.uploads ??= new Set();
+  return dev.uploads;
 }
 
 // On `globalThis`, so that the world survives hot reloads of this module.
 const slot = globalThis as unknown as { __euDevWorld?: Promise<DevWorld> };
 
 /**
- * The local gate has no speech or assessment service. So that the screens
- * after an answer can be worked on, a student with AI consent on record
- * (Lior) is "assessed" by a script: the same transcript and the same grades
- * whatever was said. Nothing about it is real, and it exists only here.
+ * Without the developer's own key the local gate has no speech or
+ * assessment service. So that the screens after an answer can be worked
+ * on, a student with AI consent on record (Lior) is then "assessed" by a
+ * script: the same transcript and the same grades whatever was said.
+ * Nothing about it is real, and it exists only here. With the key, an
+ * answer recorded in the browser is transcribed and assessed for real
+ * (`dev-evaluation.ts`); the seeds' answers keep the script.
  */
 const DEV_TRANSCRIPT =
   "I think it depends on the person. For me, the best part of the week is when I have time for my friends and for music. " +
@@ -288,7 +304,7 @@ async function build(seed: "review" | "project" | null = null): Promise<DevWorld
     created_at: world.store.now(),
   });
   if (seed === "review") await seedReview(world);
-  return { world };
+  return { world, uploads: new Set() };
 }
 
 export function devWorld(): Promise<DevWorld> {
@@ -313,10 +329,16 @@ function cookieOf(request: Request, name: string): string | undefined {
 export async function devCall(personaCookie: string | undefined, action: string, input: unknown): Promise<{ ok: true; data: unknown } | { ok: false; code: string; status: number }> {
   if (!devGateOpen()) return { ok: false, code: "not_connected", status: 503 };
   try {
-    const { world } = await devWorld();
+    const dev = await devWorld();
+    const { world } = dev;
     // Aria's voice follows the developer's own key in `.env.local`, read now (`dev-voice.ts`).
     syncDevVoice(world.services);
-    const data = await dispatch(EU_REGISTRY, world.as(personaUserId(personaCookie)), action, JSON.parse(JSON.stringify(input ?? {})));
+    const wire = JSON.parse(JSON.stringify(input ?? {})) as unknown;
+    const context = world.as(personaUserId(personaCookie));
+    // So does the assessment of an answer recorded in the browser; the choice is this call's alone (`dev-evaluation.ts`).
+    const evaluation = await evaluationForCall(world.store, world.services.evaluation, uploadsOf(dev), wire);
+    const scoped = evaluation === world.services.evaluation ? context : { ...context, services: { ...context.services, evaluation } };
+    const data = await dispatch(EU_REGISTRY, scoped, action, wire);
     return { ok: true, data: data === undefined ? null : JSON.parse(JSON.stringify(data)) };
   } catch (error) {
     const { status, body } = errorBody(error);
@@ -335,11 +357,15 @@ export async function handleCall(request: Request): Promise<Response> {
 
 export async function handleUpload(request: Request, token: string): Promise<Response> {
   if (!devGateOpen()) return CLOSED();
-  const { world } = await devWorld();
+  const dev = await devWorld();
+  const { world } = dev;
   const bytes = new Uint8Array(await request.arrayBuffer());
-  const service = world.services.recordings.pending.has(token) ? world.services.recordings : world.services.documents.pending.has(token) ? world.services.documents : null;
+  const recording = world.services.recordings.pending.get(token);
+  const service = recording ? world.services.recordings : world.services.documents.pending.has(token) ? world.services.documents : null;
   if (!service) return json(404, { error: "upload_target_not_found" });
-  return service.fulfil(token, bytes) ? json(200, { ok: true }) : json(400, { error: "upload_refused" });
+  if (!service.fulfil(token, bytes)) return json(400, { error: "upload_refused" });
+  if (recording) uploadsOf(dev).add(recording.path);
+  return json(200, { ok: true });
 }
 
 const MIME: Record<string, string> = { wav: "audio/wav", pdf: "application/pdf", txt: "text/plain; charset=utf-8", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" };

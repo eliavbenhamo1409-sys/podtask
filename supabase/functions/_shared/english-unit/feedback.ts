@@ -72,6 +72,15 @@ const ABOUT_THE_PERSON: readonly RegExp[] = [
   he("אישיות"),
 ];
 
+/**
+ * True when a text talks about the person instead of the answer: traits,
+ * feelings, an accent, readiness for the exam. The evaluators' rationales
+ * and notes are held to the same list (`evaluation/openai-assessor.ts`).
+ */
+export function speaksAboutThePerson(text: string): boolean {
+  return ABOUT_THE_PERSON.some((pattern) => pattern.test(text));
+}
+
 /** Praise no single answer earns. */
 const ABSOLUTE_PRAISE: readonly RegExp[] = [
   /\b(?:perfect(?:ly)?|flawless(?:ly)?|impeccabl[ey]|native[- ]like)\b/i,

@@ -44,7 +44,6 @@ import {
   EVALUATION_POLICY,
   type AssessmentContext,
   type AssessmentProvider,
-  type CoverageDraft,
   type CriterionDraft,
   type EvaluationDeps,
   type EvaluationRequest,
@@ -172,7 +171,14 @@ async function runPass(
   canJudgeAudio: boolean,
 ): Promise<EvaluatorPass> {
   const flags: string[] = [];
-  const draft: CoverageDraft = await assessor.coverage(context);
+  // Delivery is judged from the sound alone, so it is asked for while the transcript is read: the
+  // answer waits for the longer of the two, not for both.
+  const hearing = canJudgeAudio ? assessor.assessDelivery(context, audio) : Promise.resolve(null);
+  const reading = (async () => {
+    const coverage = await assessor.coverage(context);
+    return { coverage, text: await assessor.assessTranscript(context, coverage) };
+  })();
+  const [{ coverage: draft, text }, heard] = await Promise.all([reading, hearing]);
   const expected = context.set.questions.length;
   const questions = context.set.questions.map((_, i) => {
     const q = draft.questions[i] ?? { addressed: false, evidence: [], note: "" };
@@ -189,9 +195,6 @@ async function runPass(
     elements_met: draft.elements_met ?? [],
     inaccuracies: verifyQuotes(draft.inaccuracies ?? [], context.segments, context.transcript),
   };
-
-  const text = await assessor.assessTranscript(context, draft);
-  const heard = canJudgeAudio ? await assessor.assessDelivery(context, audio) : null;
 
   const findings = {
     topic_development: toFinding(context.rubric, text.criteria.topic_development, "transcript", context.segments, context.transcript),
