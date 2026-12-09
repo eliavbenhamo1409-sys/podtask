@@ -25,9 +25,9 @@ import { Link } from "@/lib/i18n/navigation";
 import { ResultsSkeleton } from "./skeletons";
 import styles from "./student.module.css";
 
-/** How long to wait before looking again at answers that are still being assessed elsewhere, and how many times. */
+/** How long to wait before looking again at answers that are still being assessed, and how many times: two minutes in all, longer than a real assessment of a long answer takes. */
 const POLL_MS = 4000;
-const POLLS = 15;
+const POLLS = 30;
 
 /** Codes of a withheld total that a student needs to read (a practice is never a simulation; that needs no sentence). */
 const WITHHELD_SHOWN = new Set(["part_c_not_answered", "responses_without_a_score", "content_not_approved"]);
@@ -68,15 +68,18 @@ function useAssessWaiting(view: ResultsView, refresh: () => Promise<void>) {
     };
   }, [key, call, refresh]);
 
-  // An assessment that runs elsewhere (another tab, a worker) is looked at again a few times.
+  // An answer still being assessed is looked at again a few times, whoever runs it: another tab, a
+  // worker, or this page's own request. That request may outlive the effect that sent it (React runs
+  // effects twice in development, and the second request finds the first one's claim and returns at
+  // once), so its own refresh cannot be counted on. Looking is a read; the claim keeps the run single.
   useEffect(() => {
-    if (!pending || key !== "" || polls >= POLLS) return;
+    if (!pending || polls >= POLLS) return;
     const timer = setTimeout(() => {
       setPolls((count) => count + 1);
       void refresh();
     }, POLL_MS);
     return () => clearTimeout(timer);
-  }, [pending, key, polls, refresh]);
+  }, [pending, polls, refresh]);
 }
 
 function Results({ view, refresh }: { view: ResultsView; refresh: () => Promise<void> }) {
