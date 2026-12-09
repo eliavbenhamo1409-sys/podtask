@@ -296,7 +296,7 @@ presents:
 | The note ends with | When | What Aria does |
 | --- | --- | --- |
 | "Nothing was read aloud: yours to present." | Her voice was live when the step arrived, so the screen read nothing | Presents it ("Aria leads") |
-| "The screen has read it aloud." | No live voice was there, and the screen read the step | One short sentence that invites the student to go on; she does not present it again |
+| "The screen has read it aloud." | No live voice was there when the step arrived, or her voice failed for good before she had presented it, and the screen read the step | One short sentence that invites the student to go on; she does not present it again |
 | "It is written on the screen." | Nothing was read (a recording was on, the device cannot read) | The same |
 | "You were on this step before the connection dropped: do not present it again." | A new connection, after she had presented the step | Picks up in a few words |
 

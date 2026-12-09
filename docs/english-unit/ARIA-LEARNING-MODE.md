@@ -90,7 +90,9 @@ instructions say so in those words.
 - The screen shows the same sets in writing. It reads them aloud, word for
   word, in a natural voice (the device's voice when that fails) when the
   student asks to hear them again, and whenever no live voice is in the
-  room (`AUDIO-VISUAL-CONTRACTS.md`, sections 3 and 6).
+  room, also when her voice goes for good before she has presented a
+  step (after a clip that means its questions, which she asks only then)
+  (`AUDIO-VISUAL-CONTRACTS.md`, sections 3 and 6).
 - **Aria hears the answer the student records**, so that she can talk about
   it afterwards. She stays silent while it is recorded.
 - After an answer is submitted the next step waits for her reply.

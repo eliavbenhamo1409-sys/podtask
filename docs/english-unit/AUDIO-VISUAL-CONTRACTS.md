@@ -252,14 +252,24 @@ being made asks the server for nothing.
   or after the room was entered again (a word that she is back). Before
   the session begins the panel says that Aria joins when it does.
 - Aria leads (the owner's decision of 2026-12-09). When that wait is over
-  the step settles, and who presents it is decided there, once
+  the step settles, and who presents it is decided there
   (`useReadOnEntry`): if her voice is live (`RoomVoice.leads`) the step is
   hers and the screen reads nothing; if it is not (still joining,
   reconnecting, failed, off), the screen reads the step word for word as
   it always did; if nothing can be read (a recording is on, the device has
-  no voice) it stays in writing. A voice that fails in the middle of a
-  step does not start a reading: the text is on screen and "Hear again"
-  reads it; the next step is read by the screen.
+  no voice) it stays in writing.
+- No step is left with nobody to present it. A step that was Aria's, and
+  that she had not presented when her voice failed for good (it dropped
+  and was not opened again: the table above), is read aloud by the screen
+  at that moment, as in a room without her; the panel says then that Aria
+  keeps reading the questions. It is never read into a clip (it is read
+  when the clip stops), and not once the student has started an answer or
+  a reading of her own. A step she has presented starts no reading: the
+  text is on screen and "Hear again" reads it. Nor does a voice the
+  student switched off herself. While a voice that was in the room is
+  being opened again the step waits in writing, up to about half a minute
+  when the attempts run to their limit (section 8, item 1). The steps
+  after a failure are read by the screen.
 - The room never opens a connection while the screen reads, a clip plays or
   an answer is recorded, where her first words would play unheard: it opens
   one when that ends. A dropped connection is different: while the session
@@ -291,13 +301,32 @@ being made asks the server for nothing.
   until it is left: a connection that opens while the next step is still
   settling (after "answer again", or a reconnection) is told nothing of
   the step before, and hears of the new one once it has settled.
-- A step is presented once. A connection that opens after Aria was told of
-  the step and finished her turn about it hears the note in the form that
-  has her pick up ("do not present it again"). One that went while she was
+- A step is presented once, and stays presented. Aria has presented a
+  step when her first turn about it is over (the end of a turn is the one
+  above: her voice has stopped and no word of hers has come for 1.5
+  seconds). That is noted when it is first seen and holds until the step
+  is left. A connection that opens after it hears the note in the form
+  that has her pick up ("do not present it again"), also when it went
+  while she was talking about the step later. One that went while she was
   still presenting, or in a pause between two of her sentences, hears the
-  note as it first was: the student did not hear it to the end. (The end
-  of her turn is the one above: her voice has stopped and no word of hers
-  has come for 1.5 seconds.)
+  note as it first was: the student did not hear it to the end. A limit:
+  her word that she is back is a turn too, so after two drops in a row a
+  step can count as presented when only a part of it was heard. The text
+  is on screen, and "Hear again" reads it.
+- A clip watched to its end renews the step (Part C,
+  `RoomVoice.stepRenewed`). A connection that opens from there hears that
+  the clip was watched; before 348264a it was told what the screen showed
+  when the step settled ("has not watched it yet"). A live voice is not
+  told the step again: it hears of the clip's end in its own note
+  (`clip_ended`). What else follows depends on when the questions are
+  asked. In learning Aria asks them after the clip, so her word before it
+  (the lead-in, and what the questions will ask) is not their
+  presentation: when the clip ends the step is to be presented anew, a
+  connection that opens then is given it to present, and a voice that has
+  failed for good has the screen read it (the point above on a step with
+  nobody to present it). In practice she asked both questions before the
+  clip, and the step stays as presented as it was: a new connection only
+  has her pick up, and nothing is read.
 - A set the student chooses by voice goes through the step on screen: the
   model calls `choose_set` with "1", "2" or "other", and the step does what
   its own buttons do (`student.set_choose` with the first or second set it
@@ -333,6 +362,17 @@ connection after a failure. The microphone must be on; the room says so.
 While a conversation that is wanted has not opened yet (the microphone is
 being asked for, or the voice waits for a reading, a clip or a recording to
 end), the panel says that it is connecting.
+A step's own line says who presents it (`LiveRoom.leading`): the
+conversation ("Aria tells you about both sets and asks which you'd like")
+while a live conversation is on or on its way, and the reading ("Aria
+reads both sets") when there is none, once the voice has failed, and
+while a voice that has never got through is being tried again, when the
+screen is the one reading. A voice that was in the room and dropped keeps
+the conversation's words while it is opened again. One gap is left: where
+the voice never gets through and its first attempt runs to its limit, the
+screen starts to read after its 8 seconds of waiting, and the line names
+the conversation until that attempt is given up, 5.8 seconds into the
+reading in the walk of section 8.
 A problem is worded on screen (no AI consent, the notice not read, not
 configured, too many attempts, unavailable, the connection failed, the
 browser cannot do it), with the action that fixes it where there is one.
@@ -350,7 +390,14 @@ Tests: `voice.test.ts` (16 tests, the contract with a scripted service);
 `voice-live.test.ts` (the adapter's request on a stub of the provider, its
 refusals and failures, the gate on Live, `read_aloud`);
 `live-voice-core.test.ts` (speech edges, events, timings, captions, notes,
-help results, and the visit's turns on a fake voice). The WebRTC
+help results, and the visit's turns on a fake voice). What the room knows
+when her voice goes is tested there (a step that stays presented, whether
+she was ever in the room, what has the floor, a step renewed by its
+clip), and each of those tests was seen to fail when the line it covers
+is broken (nine such breaks, tried on a copy); the step's own decision to
+read (`useReadOnEntry`) and the line that says who presents
+(`LiveRoom.leading`) are the screen's wiring, have no automated test, and
+were walked by hand (section 8, item 1). The WebRTC
 connection itself has no automated test; it was walked by hand against a
 local stand-in, and then against the provider with recorded sentences for
 a microphone (section 8, item 1).
@@ -474,7 +521,92 @@ a microphone (section 8, item 1).
    ("Hear again"); a sentence spoken into that reading, unheard (now
    `reading_started`); and a line on the practice screen that promised a
    talk about the questions, which only learning has.
-   Not walked against the provider: Part B; a second viewing of the clip;
+   **With the connection cut or blocked, the same day.** Ten more
+   sessions in the same room, with the same stand-in microphone, to see
+   what the student meets when a voice that is wanted cannot come, or
+   goes. The connection was cut from inside the page (its data channel
+   closed), and new ones were kept from opening in one of two ways: the
+   browser refused to make a connection at all, so that every attempt
+   fails at once, or made one that can reach nobody, so that every
+   attempt runs to its 12 seconds. Neither is a network: what a school's
+   filter does to the voice was not seen. The first session ran at
+   1082b7f; four ran while 348264a was being written, and five on its
+   code as committed (Part C to the clip's end in each mode, the second
+   cut in Part A, the voice that never gets through walked again, and
+   the cut before the clip).
+   - A voice that never gets through, attempts running to their limit
+     (Part A, practice, at 1082b7f): the sets were on screen at once; the
+     screen began to read them 8.1 seconds after the press that begins the
+     session; the panel said it was connecting, and from 13.7 seconds
+     that the connection had dropped and was being opened again; the
+     voice was given up 42 seconds after the press, after three attempts,
+     for each of which the server opened a session with the provider that
+     nobody used; the next step was read at once. For those 42 seconds
+     the step's own line named the conversation while the screen was
+     reading. Walked again on 348264a, with the same times (the reading
+     at 8.1 seconds, the first attempt given up at 13.7, the voice at
+     41.7): the line named the conversation until 13.9 seconds, 5.8
+     seconds into the reading, and from the first retry it was the one of
+     a room without her; nothing was read a second time when the voice
+     was given up.
+   - The same, attempts failing at once (Part A, practice): three
+     attempts in 2.5 seconds, none of which reached the server; the
+     screen read the sets 2.5 seconds after the press, and its line was
+     the one of a room without her from the first retry.
+   - A cut while she presents the first step (Part A, practice, twice).
+     With attempts running to their limit: the panel said the connection
+     had dropped, the step's line kept the conversation's words, and 28
+     seconds later the voice was given up and the screen read both sets
+     at that moment, its line now the one of a room without her; "try
+     again" on an open connection told her "The screen has read it
+     aloud", and she said she was back and asked only which set. With
+     attempts failing at once: the screen began to read 2.5 seconds after
+     the cut.
+   - A cut 20 seconds after she had presented both sets to the end
+     (Part A, practice): the voice was given up 2.7 seconds later, and
+     nothing was read in the 16 seconds that followed; the set chosen
+     then was read by the screen at once.
+   - A cut before the clip, in practice (Part C): the cut came 2 seconds
+     after she was given the step, in her first sentence, and the clip
+     was started while the voice was being opened again; the voice was
+     given up 28 seconds after the cut, 19 seconds into the clip, and
+     nothing was read in the 25 seconds the clip went on playing; when
+     the student paused it the screen read the lead-in and both questions
+     at once (17 seconds of reading).
+   - A cut during the clip, in practice (Part C, twice; the clip watched
+     to its end in the second): nothing was read while the clip played,
+     and nothing when it ended, since she had asked both questions before
+     it; "try again" told her that the student "has watched it" and "do
+     not present it again", and she said: "I'm back. You just saw the
+     clip, so let's go to your recorded answer when you're ready."
+   - A cut during the clip, in learning (Part C): she had said the
+     lead-in and what the two questions will ask; the cut came 5 seconds
+     into the clip and the voice was given up 2.7 seconds later; nothing
+     was read for the rest of the clip (1:46); when it ended the screen
+     read the lead-in and both questions, the first line 1.9 seconds
+     after the end (a line never read before takes that long to arrive)
+     and 17 seconds in all; "try again" told her that the clip was
+     watched and "The screen has read it aloud", and she said she was
+     back and went to the first question.
+   (In one more session the stand-in microphone's track had ended before
+   the voice opened. It showed only that a voice with no live microphone
+   is given up at once, with no second attempt.)
+   These walks, and a reading of the room after 1082b7f, found what
+   348264a fixed: a step Aria had presented given to her to present
+   again when the connection went while she talked about it later; a
+   step left with nobody to present it when her voice failed for good in
+   the middle of it, while the panel said that she keeps reading the
+   questions; the conversation's words on a step's line for as long as a
+   voice that never got through was tried again, with the screen reading;
+   and a connection that opened after the clip told that the clip was
+   not watched yet. Each case was walked once on the code as it now is,
+   with the sound off. What they leave open is in section 6 (the wait
+   while a voice that was in the room is opened again, the first seconds
+   of the line on a network that blocks the voice, two drops in a row)
+   and in `IMPLEMENTATION-STATUS.md`, section 6.
+   Not walked against the provider: Part B (the development world's
+   student had a Part B practice of another working session open, which a
+   new one would have ended); a second viewing of the clip;
    a personal topic; a retry; "hear again" asked of Aria by voice; a help
    the student may not have; a refusal of the grant; anything on a phone.
    A simulation's room was not opened again after Aria came to lead

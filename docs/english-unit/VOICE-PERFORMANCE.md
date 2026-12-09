@@ -116,8 +116,33 @@ first pilot).
   recordings made in advance and kept by the unit, or read by the device;
   no provider is called while it runs.
 
+## When she cannot come
+
+How long a student waits when a voice that is wanted does not come, or
+goes. Read from the logs of the walks of 2026-12-09 in which the
+connection was cut or blocked from inside the page
+(`AUDIO-VISUAL-CONTRACTS.md`, section 8, item 1): one desktop, each case
+once or twice. These are not measures, and the page's stand-ins are not a
+network.
+
+| What happens | What the student waits |
+| --- | --- |
+| The voice never gets through, and each attempt runs to its 12 seconds | 8 seconds before the screen reads the first step. The voice is given up after about 42 seconds (three attempts, each a session the server opens with the provider and nobody uses); every later step is read at once |
+| The voice never gets through, and each attempt fails at once | About 2.5 seconds before the screen reads the first step |
+| The connection drops while Aria presents a step, and attempts run to their limit | About 28 seconds with the step in writing, then the screen reads it |
+| The same, and attempts fail at once | About 2.5 seconds |
+| The connection drops after she has presented the step | Nothing is read again; the next step is read by the screen at once |
+
+The first row repeats at the start of every session on such a network,
+until the student switches the conversation off (kept for the browser
+tab), after which nothing waits. Which row a school's network gives was
+not seen.
+
 ## Open
 
+- What a network that blocks the voice does to these waits: whether its
+  attempts fail at once or run to their limit decides between about 3
+  seconds and 8 (and between 3 and 28 after a drop).
 - A run with a real microphone and a person (the first conversations
   with the provider, on 2026-12-09, used recorded sentences), then
   measures on real devices and networks in the pilot, per engine.

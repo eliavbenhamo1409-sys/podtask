@@ -89,7 +89,8 @@ complete or correct. English only.
 - The screen shows the same sets in writing. It reads them aloud, word for
   word, in a natural voice (the device's voice when that fails) when the
   student asks to hear them again, and whenever no live voice is in the
-  room (`AUDIO-VISUAL-CONTRACTS.md`, sections 3 and 6).
+  room, also when her voice goes for good before she has presented a
+  step (`AUDIO-VISUAL-CONTRACTS.md`, sections 3 and 6).
 - **Aria does not hear the answer the student records.** Her microphone is
   muted to Aria before the recorder starts and until the recording ends,
   and Aria's own sound is off meanwhile, so the recording holds the student

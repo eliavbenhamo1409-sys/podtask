@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Status | The state of the unit on 2026-12-08, at commit d7e2059, which added this file. The commits after it changed only this file, until one reorganised the bars and the student's home (`STUDENT-DASHBOARD.md`, sections 1 and 3; `DESIGN-SYSTEM.md`, section 4), and 1442ff1 connected Aria's live voice and a natural reading voice in code (section 3); c6c0733, ff835ea and 8b51c63 then made her open the conversation before anything is read and took a meeting no screen can hold out of the home's next step; 2ba91ff fixed five defects of the room that a browser run against a local stand-in for the voice provider showed (section 6); c8e8d90 and dadac96 made a simulation play recordings made in advance in Aria's voice, by the owner's decision (sections 2, 3 and 7); 148beda connected a real transcription and assessment in the development world only, with the developer's own key (sections 2, 3, 6, 7 and 8); 1082b7f made Aria lead learning and practice in conversation, by the owner's decision, and fixed what her first conversations with the provider showed, in the development world (sections 2, 6, 7 and 8). **Nothing of the unit is deployed**: its commits are on the local `test` branch and have not been pushed, the migration is not applied, and the `eu` edge function is not deployed. |
+| Status | The state of the unit on 2026-12-08, at commit d7e2059, which added this file. The commits after it changed only this file, until one reorganised the bars and the student's home (`STUDENT-DASHBOARD.md`, sections 1 and 3; `DESIGN-SYSTEM.md`, section 4), and 1442ff1 connected Aria's live voice and a natural reading voice in code (section 3); c6c0733, ff835ea and 8b51c63 then made her open the conversation before anything is read and took a meeting no screen can hold out of the home's next step; 2ba91ff fixed five defects of the room that a browser run against a local stand-in for the voice provider showed (section 6); c8e8d90 and dadac96 made a simulation play recordings made in advance in Aria's voice, by the owner's decision (sections 2, 3 and 7); 148beda connected a real transcription and assessment in the development world only, with the developer's own key (sections 2, 3, 6, 7 and 8); 1082b7f made Aria lead learning and practice in conversation, by the owner's decision, and fixed what her first conversations with the provider showed, in the development world (sections 2, 6, 7 and 8); 348264a has the screen read a step that Aria's voice left unpresented when it failed for good, and tells a connection that opens after a clip that the clip was watched (sections 6 and 8). **Nothing of the unit is deployed**: its commits are on the local `test` branch and have not been pushed, the migration is not applied, and the `eu` edge function is not deployed. |
 | Verified against | The code, the test runs and the hand checks named in each section, and the other documents of this folder (section 9) |
 | Code described | Everything the unit adds: `supabase/functions/_shared/english-unit/`, `supabase/functions/eu/`, `supabase/migrations/20261207000001_english_unit.sql`, `app/[locale]/englishunit/`, `app/api/eu-dev/`, `components/english-unit/`, `lib/english-unit/`, `lib/i18n/messages/english-unit/`, `public/english-unit/`, `tests/english-unit/` |
 | Open items | Sections 3 to 7 |
@@ -72,7 +72,7 @@ synthetic tone stood in for the microphone.
 | Database | 21 tables, the purge function and two private buckets, tested on Postgres | 3551e77, c8e8d90 |
 | The server door | The `eu` edge function: token check, roles, scopes, service role | ba36344 |
 | Aria's presence | The neural mind in the room and on the home, with its six states | 1213be1, fa15799 |
-| Aria's live voice | In learning and practice, on GPT-Live: the server adapter, the room's connection, the turns between the screen and Aria (she opens the conversation and then leads it: she offers the sets, asks the questions and talks about them, in all three parts), a set chosen by voice, help by voice, captions, the student's switch, the timings; the fixed lines read in a natural voice where she is not in the room and behind "Hear again", with the device's voice behind it; a voice in the development world with the developer's own key. Tested against stubs; the room walked in a browser against a local stand-in, and on 2026-12-09 against the provider itself: conversations with recorded sentences for a microphone, and the natural reading of sets, with nobody listening to either (sections 3 and 6) | dadf3c8, a6e1a4c, 1442ff1, c6c0733, 2ba91ff, 1082b7f |
+| Aria's live voice | In learning and practice, on GPT-Live: the server adapter, the room's connection, the turns between the screen and Aria (she opens the conversation and then leads it: she offers the sets, asks the questions and talks about them, in all three parts), a set chosen by voice, help by voice, captions, the student's switch, the timings; the fixed lines read in a natural voice where she is not in the room and behind "Hear again", with the device's voice behind it; a step she had not presented when her voice failed for good read by the screen; a voice in the development world with the developer's own key. Tested against stubs; the room walked in a browser against a local stand-in, and on 2026-12-09 against the provider itself: conversations with recorded sentences for a microphone, and the natural reading of sets, with nobody listening to either (sections 3 and 6) | dadf3c8, a6e1a4c, 1442ff1, c6c0733, 2ba91ff, 1082b7f, 348264a |
 | Automatic assessment in the development world | Adapters for transcription and for the two evaluators, and the evaluators' instructions. In the development world, with the developer's own key, an answer recorded in the browser is transcribed and assessed for real; the seeds' answers keep their script. Tested against stubs, and run from a script on answers spoken by the operating system's voices (`EVALUATION-ARCHITECTURE.md`, section 16). Not wired in the `eu` function, and not calibrated | 148beda |
 | The recorded voice of a simulation | A simulation's lines recorded in advance in Aria's voice and played to every student, with no call to a provider from her session: what is recorded, the administrator's action and its card in the content library, the two tables, one voice per simulation, the device's voice behind it. Tested against a stub, and walked in a browser against a local stand-in; nothing recorded with the provider (sections 3 and 6) | c8e8d90, dadac96 |
 
@@ -85,7 +85,7 @@ tests exist; for the others the services do not.
 
 | Service | Built in | What is missing | What the user meets meanwhile |
 | --- | --- | --- | --- |
-| Live voice (Aria speaks and listens) and the natural reading of fixed lines | dadf3c8, a6e1a4c, 1442ff1, c6c0733, 1082b7f | The secret, after the provider's terms and agreement; before that, a run with a real microphone and a person (on 2026-12-09 both ran against the provider in the development world, the conversation with recorded sentences for a microphone, and nobody listened to either: section 6) | The device's voice reads fixed lines; help is written |
+| Live voice (Aria speaks and listens) and the natural reading of fixed lines | dadf3c8, a6e1a4c, 1442ff1, c6c0733, 1082b7f, 348264a | The secret, after the provider's terms and agreement; before that, a run with a real microphone and a person (on 2026-12-09 both ran against the provider in the development world, the conversation with recorded sentences for a microphone, and nobody listened to either: section 6) | The device's voice reads fixed lines; help is written |
 | The recorded voice of a simulation | c8e8d90, dadac96 | The same secret, and then an administrator's recording, which sends the provider the wording of the approved sets, the confidential bank's included: its own approval (section 5, step 6). No recording has been made anywhere | The device's voice reads every simulation |
 | Transcription and assessment | 90b49db, 317c761, 148beda | Wiring in the `eu` function, the owner's decision (section 7, item 16); before it, runs on real students' voices and a calibration against teachers' grades. The adapters and their instructions exist, and only the development world uses them | Answers measured by code; a teacher assesses |
 | Written feedback | 8cb0939 | A feedback writer (what it writes is already checked by code before she sees it) | No written feedback |
@@ -187,10 +187,30 @@ project is the production one (`DATABASE-CONTRACTS.md`, section 8):
   is on a phone or a school network, is not known.
 - The live voice's panel with a person. With the provider behind it, it
   was drawn and used in a desktop browser on 2026-12-09 (the switch off
-  and on, the captions, "Aria is speaking with you"); a drop of the
-  network, a refusal and "try again" were seen only against the local
-  stand-in. Its focus order and what a screen reader says of it were not
-  checked.
+  and on, the captions, "Aria is speaking with you", and, with the
+  connection cut from inside the page, "the connection dropped", the
+  failure's message and "try again"); a real drop of the network was not
+  seen, and a refusal only against the local stand-in. Its focus order
+  and what a screen reader says of it were not checked.
+- A voice that is wanted and cannot come, on a real network. On
+  2026-12-09 the room was walked with the connection cut, or kept from
+  opening, from inside the page: ten sessions in Parts A and C
+  (`AUDIO-VISUAL-CONTRACTS.md`, section 8, item 1, with the times). Seen
+  there: the 8 seconds a first step waits for a voice that never gets
+  through; the screen reading a step she was cut off from, once her
+  voice is given up; no second reading of a step she had presented;
+  nothing read into a clip, and the step read when the clip is paused;
+  and after a clip, the questions read in learning and not in practice.
+  Each case was walked once on the code as it now is, on one desktop,
+  with the sound off. Not known: what a school's network that
+  blocks the voice does (whether its attempts fail at once or run to
+  their limit, which decides between about 3 seconds of waiting and 8,
+  and after a drop between 3 and 28: `VOICE-PERFORMANCE.md`, "When she
+  cannot come"), what those waits are like for a person, and a phone.
+  What the room knows when her voice goes is tested
+  (`live-voice-core.test.ts`); the step's own decision to read and the
+  line that says who presents are the screen's wiring, with no automated
+  test.
 - A simulation's room in a world where a voice is configured was walked
   on 2026-12-09: no panel, and nothing asked of the stand-in. (The
   development world has a clip, and a simulation that can start, only
@@ -285,11 +305,12 @@ project is the production one (`DATABASE-CONTRACTS.md`, section 8):
     question when the student is stuck, in practice she asks in the
     questions' own words and help stays on the record
     (`ARIA-MASTER-PROMPT.md`, "Aria leads"). The screen's word-for-word
-    reading stays as the fallback whenever the live voice is not there, and
-    behind "Hear again". What the decision gives up: with a live voice the
-    student may first hear a question in Aria's words, not the written
-    ones (in learning by design; in practice only if the model drifts),
-    and no line is marked as it is said. What it keeps: the written
+    reading stays as the fallback whenever the live voice is not there
+    (since 348264a also when it goes for good before she has presented a
+    step), and behind "Hear again". What the decision gives up: with a
+    live voice the student may first hear a question in Aria's words, not
+    the written ones (in learning by design; in practice only if the model
+    drifts), and no line is marked as it is said. What it keeps: the written
     wording is on screen throughout, the recorded answer is still the only
     thing stored and assessed, and a simulation is untouched (no model is
     in an exam).
@@ -308,11 +329,11 @@ project is the production one (`DATABASE-CONTRACTS.md`, section 8):
 
 ## 8. Gates and running it locally
 
-At commit 1082b7f (2026-12-09):
+At commit 348264a (2026-12-09):
 
 - `cd tests && npm test` (the whole test package: grading, pedagogy,
-  grounding, the unit and SQL): 628 tests, all passing. The unit's own
-  suite (`npm run test:english-unit`) is 517 of them; 176 of those run the
+  grounding, the unit and SQL): 632 tests, all passing. The unit's own
+  suite (`npm run test:english-unit`) is 521 of them; 176 of those run the
   engine's suites again on Postgres with the real migration chain.
 - `cd tests && npm run check:english-unit` (the engine on its own, then with
   the tests): no errors.
@@ -322,16 +343,19 @@ At commit 1082b7f (2026-12-09):
   check above covers `_shared/english-unit/` and the tests, but not the
   function's own entry file, `supabase/functions/eu/index.ts`, which needs
   Deno; it has not been type-checked or run, section 6.)
-- On a clean copy of 1082b7f: the tests above, `npm run check` and
+- On a clean copy of 348264a: the tests above, `npm run check` and
   `next build` all passed, and the build output contains neither the
   development world's marker string, nor the name of the development key,
   nor anything of the evaluators' adapters (their prompt version, tool
   name and transcription model were looked for), nor Aria's instructions
   (five phrases of theirs were looked for). The room's own side of the
   conversation is in it, as it has to be: the names of the two tools and
-  the wording of the room's notes. The build passed on its second run;
-  the first stopped while fetching a font from Google Fonts, in
-  `app/[locale]/layout.tsx`, which these commits do not touch.
+  the wording of the room's notes. The build passed on its second run.
+  The first stopped with 30 Turbopack errors in `next/font/google` (for
+  the Manrope font; on a clean copy of 1082b7f the same happened, for
+  Heebo, and the second run passed there too). The fonts are loaded in
+  `app/[locale]/layout.tsx`, which these commits do not touch; the cause
+  was not established.
 - `npm run check` and `npm run build` fail in the working folder these
   commits were made in, because its `tsconfig.json` (changed by local
   development servers, and not part of these commits) includes generated
@@ -388,7 +412,7 @@ added by the documentation commit of 2026-12-08.
 | `QUESTION-TAXONOMY.md` | A product design, implemented and tested; no teacher or inspector has reviewed it |
 | `QUESTION-BANK.md` | New; every number printed by `tests/english-unit/bank-report.ts` |
 | `PROJECT-INTELLIGENCE.md` | Written with its code (last at 819a4a9); no reading provider exists |
-| `AUDIO-VISUAL-CONTRACTS.md` | Partly built; the live voice and the natural reading ran against the provider on 2026-12-09, the conversations with recorded sentences for a microphone, and nobody listened to either (section 8, item 1); the recorded voice of a simulation was never run against the provider (walked in a browser against a local stand-in) |
+| `AUDIO-VISUAL-CONTRACTS.md` | Partly built; the live voice and the natural reading ran against the provider on 2026-12-09, the conversations with recorded sentences for a microphone, and nobody listened to either (section 8, item 1); what the room does when her voice goes was walked with the connection cut from inside the page, never on a real network; the recorded voice of a simulation was never run against the provider (walked in a browser against a local stand-in) |
 | `STUDENT-DASHBOARD.md` | New; built and checked by hand on the development world |
 | `TEACHER-DASHBOARD.md` | Written with its code (last at 819a4a9) |
 | `DESIGN-SYSTEM.md` | New; three contrast pairs to fix before release |
