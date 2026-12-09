@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Status | The state of the unit on 2026-12-08, at commit d7e2059, which added this file. The commits after it changed only this file, until one reorganised the bars and the student's home (`STUDENT-DASHBOARD.md`, sections 1 and 3; `DESIGN-SYSTEM.md`, section 4), and 1442ff1 connected Aria's live voice and a natural reading voice in code (section 3); c6c0733, ff835ea and 8b51c63 then made her open the conversation before anything is read and took a meeting no screen can hold out of the home's next step; 2ba91ff fixed five defects of the room that a browser run against a local stand-in for the voice provider showed (section 6); c8e8d90 and dadac96 made a simulation play recordings made in advance in Aria's voice, by the owner's decision (sections 2, 3 and 7). **Nothing of the unit is deployed**: its commits are on the local `test` branch and have not been pushed, the migration is not applied, and the `eu` edge function is not deployed. |
+| Status | The state of the unit on 2026-12-08, at commit d7e2059, which added this file. The commits after it changed only this file, until one reorganised the bars and the student's home (`STUDENT-DASHBOARD.md`, sections 1 and 3; `DESIGN-SYSTEM.md`, section 4), and 1442ff1 connected Aria's live voice and a natural reading voice in code (section 3); c6c0733, ff835ea and 8b51c63 then made her open the conversation before anything is read and took a meeting no screen can hold out of the home's next step; 2ba91ff fixed five defects of the room that a browser run against a local stand-in for the voice provider showed (section 6); c8e8d90 and dadac96 made a simulation play recordings made in advance in Aria's voice, by the owner's decision (sections 2, 3 and 7); 148beda connected a real transcription and assessment in the development world only, with the developer's own key (sections 2, 3, 6, 7 and 8). **Nothing of the unit is deployed**: its commits are on the local `test` branch and have not been pushed, the migration is not applied, and the `eu` edge function is not deployed. |
 | Verified against | The code, the test runs and the hand checks named in each section, and the other documents of this folder (section 9) |
 | Code described | Everything the unit adds: `supabase/functions/_shared/english-unit/`, `supabase/functions/eu/`, `supabase/migrations/20261207000001_english_unit.sql`, `app/[locale]/englishunit/`, `app/api/eu-dev/`, `components/english-unit/`, `lib/english-unit/`, `lib/i18n/messages/english-unit/`, `public/english-unit/`, `tests/english-unit/` |
 | Open items | Sections 3 to 7 |
@@ -70,6 +70,7 @@ synthetic tone stood in for the microphone.
 | The server door | The `eu` edge function: token check, roles, scopes, service role | ba36344 |
 | Aria's presence | The neural mind in the room and on the home, with its six states | 1213be1, fa15799 |
 | Aria's live voice | In learning and practice, on GPT-Live: the server adapter, the room's connection, the turns between the screen and Aria (she opens the conversation before anything is read), help by voice, captions, the student's switch, the timings; the fixed lines read in a natural voice, with the device's voice behind it; a voice in the development world with the developer's own key. Tested against stubs, and the room walked in a browser against a local stand-in; never run against the provider (sections 3 and 6) | dadf3c8, a6e1a4c, 1442ff1, c6c0733, 2ba91ff |
+| Automatic assessment in the development world | Adapters for transcription and for the two evaluators, and the evaluators' instructions. In the development world, with the developer's own key, an answer recorded in the browser is transcribed and assessed for real; the seeds' answers keep their script. Tested against stubs, and run from a script on answers spoken by the operating system's voices (`EVALUATION-ARCHITECTURE.md`, section 16). Not wired in the `eu` function, and not calibrated | 148beda |
 | The recorded voice of a simulation | A simulation's lines recorded in advance in Aria's voice and played to every student, with no call to a provider from her session: what is recorded, the administrator's action and its card in the content library, the two tables, one voice per simulation, the device's voice behind it. Tested against a stub, and walked in a browser against a local stand-in; nothing recorded with the provider (sections 3 and 6) | c8e8d90, dadac96 |
 
 ## 3. Built, but no provider connected or never run
@@ -83,7 +84,7 @@ tests exist; for the others the services do not.
 | --- | --- | --- | --- |
 | Live voice (Aria speaks and listens) and the natural reading of fixed lines | dadf3c8, a6e1a4c, 1442ff1, c6c0733 | The secret, after the provider's terms and agreement; before that, a first run against the provider with a real microphone (it has never run: no key was set where it was built) | The device's voice reads fixed lines; help is written |
 | The recorded voice of a simulation | c8e8d90, dadac96 | The same secret, and then an administrator's recording, which sends the provider the wording of the approved sets, the confidential bank's included: its own approval (section 5, step 6). No recording has been made anywhere | The device's voice reads every simulation |
-| Transcription and assessment | 90b49db, 317c761 | Adapters for speech and the assessor, and their prompts | Answers measured by code; a teacher assesses |
+| Transcription and assessment | 90b49db, 317c761, 148beda | Wiring in the `eu` function, the owner's decision (section 7, item 16); before it, runs on real students' voices and a calibration against teachers' grades. The adapters and their instructions exist, and only the development world uses them | Answers measured by code; a teacher assesses |
 | Written feedback | 8cb0939 | A feedback writer (what it writes is already checked by code before she sees it) | No written feedback |
 | Project reading | 95ca8dd | A reading provider (planned to wrap the main product's document loader) | Upload is closed; she describes her project by hand |
 | Clip analysis | 6c7c2ca | A model and its prompt; a button on the clip page | A clip an editor adds is analysed by a person; the three built-in analyses were drafted with AI help and wait for a person's check against the video |
@@ -145,7 +146,12 @@ project is the production one (`DATABASE-CONTRACTS.md`, section 8):
 
 ## 6. Never verified
 
-- Any real speech, assessment, feedback, voice or analysis model.
+- Any real feedback, voice or analysis model. Speech and assessment models
+  ran on 2026-12-09, from a script and through the development world's own
+  path in a separate process, on answers spoken by the operating system's
+  voices (`EVALUATION-ARCHITECTURE.md`, section 16): no answer has been
+  recorded for them in a browser, how they hear and grade a student's real
+  voice is unknown, and nothing was calibrated.
 - Aria's live voice against GPT-Live, and the natural reading against the
   speech service: the request as the provider takes it, the WebRTC
   connection, the events on its data channel, how Aria behaves in each
@@ -265,15 +271,21 @@ project is the production one (`DATABASE-CONTRACTS.md`, section 8):
     her voice reaches the provider from then (muted while the screen
     reads, a clip plays or a practice answer is recorded). The alternative
     is one press ("continue the conversation") before it opens.
+16. Whether the `eu` function assesses answers automatically, with the
+    adapters of 148beda. It would send students' recordings and
+    transcripts to the provider (item 13 applies to it too), and its grades
+    are not calibrated. Before that, the nine decisions in the evaluators'
+    instructions need confirmation (`EVALUATION-ARCHITECTURE.md`,
+    section 16).
 
 ## 8. Gates and running it locally
 
-At commit dadac96 (2026-12-09; the commits after it change documents
-only):
+At commit 148beda (2026-12-09):
 
 - `cd tests && npm test` (the whole test package: grading, pedagogy,
-  grounding, the unit and SQL): 607 tests, all passing. The unit's own
-  suite (`npm run test:english-unit`) is 496 of them; 176 of those run the
+  grounding, the unit and SQL): 617 tests, all passing. The unit's own
+  suite (`npm run test:english-unit`) is 506 of them (the ten of
+  `evaluation-openai.test.ts` are new); 176 of those run the
   engine's suites again on Postgres with the real migration chain.
 - `cd tests && npm run check:english-unit` (the engine on its own, then with
   the tests): no errors.
@@ -283,9 +295,11 @@ only):
   check above covers `_shared/english-unit/` and the tests, but not the
   function's own entry file, `supabase/functions/eu/index.ts`, which needs
   Deno; it has not been type-checked or run, section 6.)
-- On a clean checkout of dadac96: `npm run check` and `next build` both
-  passed, and the build output contains neither the development world's
-  marker string nor the name of the development voice key.
+- On a clean checkout of 148beda: the tests above, `npm run check` and
+  `next build` all passed, and the build output contains neither the
+  development world's marker string, nor the name of the development key,
+  nor anything of the evaluators' adapters (their prompt version, tool
+  name and transcription model were looked for).
 - `npm run check` and `npm run build` fail in the working folder these
   commits were made in, because its `tsconfig.json` (changed by local
   development servers, and not part of these commits) includes generated
@@ -306,6 +320,17 @@ for the teacher and a finished simulation, and the approvals a
 simulation needs at 5 units, so a student at that level can start one;
 `project`: a script that reads plain-text project documents). None of it
 is served by a production build.
+
+With the developer's own key in `.env.local` (`EU_DEV_OPENAI_API_KEY`, the
+key that also gives Aria her voice there), an answer recorded in the
+browser is transcribed and assessed for real (`EVALUATION-ARCHITECTURE.md`,
+section 16): the results show what was said and grades given on it, after
+about 15 to 40 seconds of "being assessed". Only a student with AI consent
+on record (Lior) is assessed. The seeds' answers keep the script, and so
+does an answer recorded in a world that was already running before
+148beda. That path was run in a separate process, with a recording
+uploaded the way the browser uploads it; no answer has yet been recorded
+for it in a browser.
 
 ## 9. The documents
 

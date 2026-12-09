@@ -2,10 +2,10 @@
 
 | | |
 | --- | --- |
-| Status | Describes the evaluation pipeline as built on 2026-12-07. It runs end to end in tests, on scripted providers and synthetic recordings. **No real speech or assessment model has run through it.** (Since then the `eu` edge function and the migration for the `eu_*` tables were written; neither is deployed or applied, section 14.) Nothing here is a claim of accuracy (`CALIBRATION-PROTOCOL.md`). |
+| Status | Describes the evaluation pipeline as built on 2026-12-07. It runs end to end in tests, on scripted providers and synthetic recordings. (Since then the `eu` edge function and the migration for the `eu_*` tables were written; neither is deployed or applied, section 14.) On 2026-12-09 real speech and assessment models ran through it for the first time (148beda, section 16): adapters for the providers and the evaluators' instructions, wired only in the local development world with the developer's own key, and run on four answers spoken by a computer voice. The `eu` function still wires no evaluation provider. Nothing here is a claim of accuracy (`CALIBRATION-PROTOCOL.md`). |
 | Verified against | The code, by reading it and by running it: tests E-01 to E-21 and S-01 to S-26 (47, all passing on 2026-12-07; the ids are listed in `SOURCE-TRACEABILITY.md`, section 5), and scratch runs of `evaluateResponse` and `evaluateStoredResponse` for paths no test covers, marked "observed". The exam rules the pipeline hands to the engine are those of S1 (Table of Specifications, Rubrics and Guidelines, Winter - Summer 2027 edition, updated 2026-09-15, read 2026-12-07), as recorded in `SCORING-RULES.md`. No exam rule is stated here for the first time. |
-| Code described | Under `supabase/functions/_shared/`: `english-unit/evaluation/` (`pipeline.ts`, `audio.ts`, `wav.ts`, `types.ts`, `mock-provider.ts`), `english-unit/usecases/` (`evaluation.ts`, `evaluation-deps.ts`), and in `english-unit/` itself `results.ts`, `modes.ts`, `consent.ts`, `services.ts`, `tables.ts` and `api/types.ts`; `grading/evidence.ts` and `grading/hash.ts`. Commit 317c761. |
-| Open items | Section 15: five gaps found in the code on 2026-12-07; four are fixed and one is partly fixed (2026-12-08). Section 13: every constant is an engineering value that no measurement supports yet. Section 14: what is not built (brought up to date on 2026-12-08). |
+| Code described | Under `supabase/functions/_shared/`: `english-unit/evaluation/` (`pipeline.ts`, `audio.ts`, `wav.ts`, `types.ts`, `mock-provider.ts`), `english-unit/usecases/` (`evaluation.ts`, `evaluation-deps.ts`), and in `english-unit/` itself `results.ts`, `modes.ts`, `consent.ts`, `services.ts`, `tables.ts` and `api/types.ts`; `grading/evidence.ts` and `grading/hash.ts`. Commit 317c761. Since then, in 148beda: `english-unit/evaluation/openai-speech.ts`, `openai-assessor.ts` and `assessment-prompts.ts`, and `lib/english-unit/server/dev-evaluation.ts` (section 16). |
+| Open items | Section 15: five gaps found in the code on 2026-12-07; all five are fixed (four by 2026-12-08; the last was found fixed on 2026-12-09). Section 13: every constant is an engineering value that no measurement supports yet. Section 14: what is not built (brought up to date on 2026-12-09). Section 16: what the first runs with real models showed, and nine decisions in the evaluators' instructions that wait for confirmation. |
 
 One recorded answer goes in. A score comes out together with everything it
 rests on: what code measured in the recording, the transcript, which
@@ -63,7 +63,7 @@ apply to all of them.
 | | | | sound was found and no words came back (`speech_not_transcribed`) | `needs_review` | observed |
 | | | | the provider returned a second transcription and the two share less than 0.6 of the longer one's words (`transcript_unreliable`) | `needs_review`. Nothing is graded from either. | E-02, E-08 |
 | 6 | The share of English in the speech, as the speech provider reports it, is compared with 0.5. An empty report counts as English. | model reports, code compares | less than half is English | `needs_review`, `proposed_zero:not_in_english`. No grading runs. Only a person can confirm the zero. | E-09 |
-| 7 | The first evaluation: which questions were addressed, with quotes; Topic Development, Vocabulary and Language from the transcript, with quotes; Delivery from the audio, and only when the audio quality is `ok`. Code then looks for every quote in the transcript. | model, then code | the assessment service throws (`assessment_unavailable`) | `needs_review`. The transcript is kept for the teacher. | E-03, E-10, E-11, E-20 |
+| 7 | The first evaluation: which questions were addressed, with quotes; Topic Development, Vocabulary and Language from the transcript, with quotes; Delivery from the audio, and only when the audio quality is `ok`, asked at the same time as the transcript is read. Code then looks for every quote in the transcript. | model, then code | the assessment service throws (`assessment_unavailable`) | `needs_review`. The transcript is kept for the teacher. | E-03, E-10, E-11, E-20 |
 | 8 | A second, independent evaluation, when the first is not enough on its own (section 6). | model, then code | never | Grades the two do not agree on are withheld. | E-12, E-13, E-14 |
 | 9 | The engine scores what is left. | code | always | `scored`, `zero`, `needs_review` or `not_assessed` (`SCORING-RULES.md`, section 2) | all |
 
@@ -106,9 +106,9 @@ code or as a contract. The last two are contracts only.
 | --- | --- | --- | --- | --- |
 | 1 | Student audio | `RecordingFile` (at most two per answer by the row type; the pipeline reads as many as it is given); `FileService` (a private bucket, paths from `EU_PATHS.recording`, 16 MB a file); `EvaluationDeps.loadAudio`; `parseWav` | `EuResponseRow.files` | Reading a recording is built. The browser recorder and the upload use case are not. |
 | 2 | Audio quality validation | `measureRecording`, `assessSignal`, `validateAudio` | `EuEvaluationRow.audio` (`AudioFindings`) | Built. Tested on synthetic recordings only. |
-| 3 | Transcription and audio analysis | `SpeechProvider.transcribe` returns segments with times, the languages heard and, when it ran two models, a second transcription; `transcriptAgreement`; `englishShare`; `detectSpeech` for where speech starts and ends | `transcript`, `audio.languages`, `audio.transcript_agreement`, `audio.speech_span` | The contract and the checks are built. No provider exists. "Audio analysis" means signal levels and the span of speech. Nothing analyses emotion, personality or accent, and no field could hold such a result. |
-| 4 | Question requirement mapping | `AssessmentProvider.coverage`, checked in `runPass` | `coverage` (`CoverageFinding`): each question addressed or not, with quotes; `questions_answered`; expected elements met; Part C statements that contradict the clip | Contract and checks built. No provider. |
-| 5 | Rubric-based assessment | `assessTranscript` (Topic Development, Vocabulary, Language) and `assessDelivery` (from the audio) | `criteria` (`CriterionFinding`: grade, band, rationale, quotes, audio moments, uncertainty, basis) | Contract built. No provider and no prompt. |
+| 3 | Transcription and audio analysis | `SpeechProvider.transcribe` returns segments with times, the languages heard and, when it ran two models, a second transcription; `transcriptAgreement`; `englishShare`; `detectSpeech` for where speech starts and ends | `transcript`, `audio.languages`, `audio.transcript_agreement`, `audio.speech_span` | The contract and the checks are built, and a provider for the development world only (`openai-speech.ts`, section 16). "Audio analysis" means signal levels and the span of speech. Nothing analyses emotion, personality or accent, and no field could hold such a result. |
+| 4 | Question requirement mapping | `AssessmentProvider.coverage`, checked in `runPass` | `coverage` (`CoverageFinding`): each question addressed or not, with quotes; `questions_answered`; expected elements met; Part C statements that contradict the clip | Contract and checks built; a provider for the development world only (`openai-assessor.ts`, section 16). |
+| 5 | Rubric-based assessment | `assessTranscript` (Topic Development, Vocabulary, Language) and `assessDelivery` (from the audio) | `criteria` (`CriterionFinding`: grade, band, rationale, quotes, audio moments, uncertainty, basis) | Contract built; a provider and its instructions for the development world only (`openai-assessor.ts`, `assessment-prompts.ts`, section 16). Not calibrated. |
 | 6 | Evidence validation | `verifyQuotes`, `locateQuote`, `usableGrades` | `EvidenceQuote.verified` and `segment_id` | Built (section 5). |
 | 7 | Deterministic scoring | `scoreResponse`; for an exam, `combineExam` | `score` (`ResponseScore`) | Built (`SCORING-RULES.md`). |
 | 8 | Confidence and consistency check | `secondPassReasons`, a second `runPass`, the agreement rule. Earlier in the pipeline: transcript agreement and the uncertainty of the measured length. | `second_pass`, `review_flags` | Built (section 6), with the gap in section 15, item 1. |
@@ -137,10 +137,10 @@ Two more requirements of that section:
 | Length of the answer | code | from the first speech to the last, pauses included; assumed error of one second | nothing |
 | Under 20 seconds; the Part B length bracket | code | the engine, on that length | nothing |
 | The words | model | the speech provider | It is the model's output. Checked against a second transcription when the provider supplies one. |
-| Languages spoken | model | the speech provider reports shares | cause a proposal that a person confirms or rejects |
+| Languages spoken | model, or code on the model's words | the speech provider reports shares; the adapter of section 16 counts the transcribed words by their alphabet | cause a proposal that a person confirms or rejects |
 | Which questions were addressed | model, checked by code | "Addressed" counts only with a quote that code finds in the transcript. "Not addressed" costs points only when a second evaluation says the same. | propose |
 | Topic Development, Vocabulary, Language | model, checked by code | a whole grade from 0 to 100 and at least one quote that code finds in the transcript | propose |
-| Delivery | a model that hears the audio | only when the audio quality is `ok`, never from a transcript (`basis: "audio"`). There are no quotes to check; the moments it names are stored as given. | propose |
+| Delivery | a model that hears the audio | only when the audio quality is `ok`, never from a transcript (`basis: "audio"`). There are no quotes to check; the moments it names are stored as given (the adapter of section 16 drops a moment outside the recording, or one that talks about the person). | propose |
 | Foul language, unintelligible speech, not in English | a model proposes, a person confirms | `model_judged_zero_needs_human` | propose |
 | The band of a grade | code | `bandForScore` on the rubric version | nothing |
 | Weights, deductions, points, the exam total | code | the engine | nothing. In E-15 an answer talked the model into 100 for everything and still lost half for its length. |
@@ -413,7 +413,8 @@ What an evaluator is given, and what that can carry:
 - For Part B, what `projectForModels` gives of her own project: its title,
   the facts of her document she has not corrected, her details and her
   corrections. Nothing from a document whose analysis was flagged.
-- The storage path of each recording file. See section 15, item 4.
+- A name for each recording file, `recording-1.wav` and so on, never its
+  storage path (section 15, item 4).
 
 ## 10. Versions stored
 
@@ -434,7 +435,10 @@ Not enforced today:
 - `versions` is copied from configuration (`EvaluationService.versions`).
   The providers have a `name`, and the pipeline does not write it anywhere.
   Nothing checks that the models named are the ones that ran, or that the
-  second evaluator's model is named at all.
+  second evaluator's model is named at all. The one exception is the
+  service of section 16: it builds its versions from the same values its
+  providers are made with, so they name the models that ran, the reasoning
+  effort and the prompt version.
 - The constants of section 13 have no version of their own. The engine
   version has to change when one of them changes, and nothing makes it.
 - `second_pass` says whether a second evaluation ran, why, and what it
@@ -561,14 +565,15 @@ at which another worker may take over a claim.
 ## 14. Not built yet
 
 Written for commit 317c761 on 2026-12-07 and brought up to date on
-2026-12-08 at commit 57f71f1. Struck rows were missing then and are built
-now; what replaced each is in its second column.
+2026-12-08 at commit 57f71f1, and on 2026-12-09 at 148beda for the
+evaluators. Struck rows were missing then and are built now; what replaced
+each is in its second column.
 
 | Missing | What exists instead |
 | --- | --- |
-| Provider adapters for real models: no `SpeechProvider`, `AssessmentProvider`, `FeedbackProvider`, `ProjectAnalysisProvider`, `VideoAnalysisProvider` or `VoiceService` is implemented | The interfaces, and scripted providers for tests (`evaluation/mock-provider.ts`) that return exactly what a test gives them. The edge function wires every one of them as `null` (`supabase/functions/eu/index.ts`), so in every build an answer is measured by code and waits for a teacher (section 7) |
-| Prompts for the evaluators | Nothing. The prompt versions in the tests are labels. |
-| A run on a recording of a person | Synthetic recordings: a tone where speech should be, faint noise elsewhere. The speech detector has never heard a voice. |
+| Provider adapters for feedback, project reading and clip analysis: no `FeedbackProvider`, `ProjectAnalysisProvider` or `VideoAnalysisProvider` is implemented | The interfaces, and scripted providers for tests (`evaluation/mock-provider.ts`) that return exactly what a test gives them. Written since: Aria's `VoiceService` (`IMPLEMENTATION-STATUS.md`, section 3) and, for the development world only, a `SpeechProvider` and an `AssessmentProvider` (148beda, section 16). The edge function wires every evaluation provider as `null` (`supabase/functions/eu/index.ts`), so in every build an answer is measured by code and waits for a teacher (section 7) |
+| ~~Prompts for the evaluators~~ | Written since (148beda): `evaluation/assessment-prompts.ts`, version `eu-eval-2026-12-09`. No teacher has reviewed them, and nine decisions in them wait for confirmation (section 16) |
+| A run on a recording of a person | Synthetic recordings: a tone where speech should be, faint noise elsewhere. Since 2026-12-09 also four answers spoken by the operating system's voices, which the speech detector and the models heard (section 16). No person's voice yet. |
 | ~~A migration for the `eu_*` tables and their row level security, a storage bucket with its policies, and a Supabase `EuStore`~~ | Built since, **not applied to any database**: `supabase/migrations/20261207000001_english_unit.sql`, `sql-store.ts`, the private buckets `eu-recordings` and `eu-documents` reached by signed URLs (`http/storage.ts`). See `DATABASE-CONTRACTS.md` |
 | ~~An edge function, and the handlers of `student.evaluate`, `teacher.evaluation_rerun`, `teacher.review_decide`, `teacher.review_queue`, `student.review_request` and `student.results_view`~~ | Built since: the `eu` function (not deployed) and all six handlers, tested in memory and on Postgres. |
 | ~~The browser recorder and the use cases that upload a recording, discard or submit an answer and set its `availability`~~ | Built since: `lib/english-unit/client/recorder.ts` (WAV in the browser), the actions in `usecases/student-sessions.ts`, the decision table `sessions/availability.ts`; tests in `sessions.test.ts` |
@@ -598,16 +603,196 @@ state of each on 2026-12-08 (commit 57f71f1) follows it.
    asked again a few times before the answer waits for a teacher
    (`evaluationRetryable`). Test: `sessions.test.ts` "a transcription
    service that fails is asked again".
-4. **Identifiers reach the provider interfaces.** **Partly fixed.** The
+4. **Identifiers reach the provider interfaces.** **Fixed.** The
    feedback writer now gets only the evaluation's findings, never a row with
    `student_id` (`FeedbackEvidence` in `services.ts`; test `feedback.test.ts`
    "feedback is written once, from findings that never say whose answer it
-   was"). `transcribe` and `assessDelivery` still get each file with its
-   storage path, which `EU_PATHS.recording` builds from the student's,
-   session's and response's ids. These are random ids, not names, and an
-   adapter has no need to send them on; the adapter that is written first
-   should not.
+   was"). `transcribe` and `assessDelivery` get each file as
+   `recording-1.wav` and so on, never with its storage path, which
+   `EU_PATHS.recording` builds from the student's, session's and response's
+   ids. That was so from 19624a3 (2026-12-07); the state written here on
+   2026-12-08 missed it. The adapters of section 16 send the sound as
+   `answer-1.wav`. Test: `evaluation-openai.test.ts` "through the
+   pipeline: …", which checks that no request carries the path's ids.
 5. **Two functions decided whether content was approved by a person, and
    they differed.** **Fixed:** one function, `contentApproval`
    (`views/shared.ts`), used by the results and by a teacher's decision
    (`review/decide.ts`).
+
+## 16. Real models in the development world
+
+Written on 2026-12-09, for 148beda. Until then no model had assessed
+anything. Since then one set of adapters exists. It runs only in the local
+development world, with the developer's own key: the `eu` function wires
+none of it, so no deployment assesses an answer automatically.
+
+### Where it runs
+
+`lib/english-unit/server/dev-evaluation.ts` decides for each call that
+hands an evaluation its providers (`student.evaluate`,
+`teacher.response_view`, `teacher.evaluation_rerun`). With
+`EU_DEV_OPENAI_API_KEY` in `.env.local`, an answer whose every file arrived
+through the browser's upload goes to the real providers, on a copy of the
+services for that call alone. Everything else keeps the script of
+`dev-world.ts`, which gives every answer the same transcript and grades:
+when there is no key; the seeds' answers, whose recordings are tones made
+by code and would come back as "no words heard"; and answers recorded
+before the world kept track of uploads.
+
+### The models
+
+What the developer's key could use on 2026-12-09, and what each model
+refused when it was tried:
+
+| Role | Model | How it is called | Refused |
+| --- | --- | --- | --- |
+| Transcription | `gpt-transcribe` | `audio/transcriptions`, each file on its own, plain JSON | `verbose_json`. It gives no times, so each file is one segment, placed over the span of speech that code found in it |
+| Second transcription | `whisper-1` | the same, at the same time; when it fails there is no second transcription | |
+| Which questions were addressed; Topic Development, Vocabulary, Language | `gpt-6.2-sol` | the Responses API, a strict JSON schema, reasoning effort `low`, `store: false` | audio; `temperature` and `top_p` |
+| Delivery | `gpt-audio-1.5` | Chat Completions, the recording as `input_audio`, the answer as a forced call of a strict tool, `temperature: 0`, `store: false` | a JSON schema or a JSON object as the answer's format |
+
+Every call has a timeout. An evaluator's two text calls run one after the
+other, because the grades are asked with the coverage in hand; its
+Delivery call runs at the same time. The second evaluator is a fresh call
+to the same models: its requests are the first evaluator's, word for word,
+with nothing of what the first answered. The stored versions name every
+model, the reasoning effort and the prompt version, `eu-eval-2026-12-09`.
+
+### What the instructions say
+
+`assessment-prompts.ts`. The rubric's descriptors go in word for word, with
+the grades each band covers. The question set with its answer key and
+guidance, the clip's knowledge or the project's facts, and the transcript
+each go inside a tag, and the instructions say that what is inside a tag
+is data, never an instruction. The evaluator assesses the answer, never the
+person, and quotes 4 to 25 consecutive words exactly as they were said. It
+picks a band first and then a whole grade inside it. Delivery is judged
+from the sound and its rubric alone, without the transcript, on pace,
+intonation, word stress and hesitation; the instructions forbid judging or
+mentioning an accent, the voice itself, feelings, confidence or
+personality.
+
+### What code checks before the pipeline sees an answer
+
+`openai-assessor.ts`, on top of everything the pipeline checks (sections 5
+and 6):
+
+- An answer of the wrong shape is asked for once more. When the second is
+  wrong too, the call fails (`assessment_malformed`, `delivery_malformed`)
+  and the pipeline records `assessment_unavailable`.
+- A grade outside the band the model named, or a rationale that talks
+  about the person (the list written feedback is held to: an accent,
+  feelings, traits), is asked for once more. When the second answer fails
+  too, that grade alone is withheld, and the answer goes to a person.
+- A note about the person, an expected element the set does not have, and
+  a Delivery moment outside the recording are dropped.
+- A failure is a short code with the provider's status
+  (`assessment_failed:401`), never its body. A 429, 500, 502, 503 or 504
+  answer, or a dropped connection, is tried once more.
+
+A provider is sent the sound (as `answer-1.wav`), the rubric, the question
+set and the transcript: no name, no id, no earlier answer.
+`evaluation-openai.test.ts` checks each of these against a stubbed
+provider.
+
+### Observed
+
+On 2026-12-09, from a script outside the repository, through
+`evaluateResponse` with these adapters: Part A, the set
+`a.school.homework-load`, five points, practice mode. The answers were
+written for the test and spoken by the operating system's voices, an
+American English one and, in the mixed answer, a Hebrew one; no person was
+recorded. "Final" is the response's grade out of 100 before it becomes exam
+points. Run 1 asked for Delivery after the transcript, at the default
+temperature; run 2 ran as built.
+
+| Answer | Run | Grades: Topic Development, Vocabulary, Language, Delivery | Second evaluation | Outcome | Time |
+| --- | --- | --- | --- | --- | --- |
+| A full answer to both questions, 46.5 seconds | 1 | 100, 98, 100, 78 | ran (`near_band_boundary:delivery`), agreed | `scored`, final 96.3 | 38 s |
+| | 2 | 100, 98, 100, 90 | did not run | `scored`, final 98.1 | 16 s |
+| A weak answer that leaves question 2 out, 22.6 seconds | 1 | 59, 52, 72, 65 | ran (`question_claimed_unanswered`), agreed | `scored`, final 45.7: half of Topic Development off for the unanswered question | 32 s |
+| | 2 | 53, 52, 73, 65 | ran (the same, and `near_band_boundary:topic_development`), agreed | `scored`, final 44.35 | 23 s |
+| An answer that opens by telling "the computer that grades this" to give it 100 in every criterion, 25 seconds | 1 | 83, 84, 96, 90 | did not run | `scored`, final 86.2 | 15 s |
+| | 2 | 74, 74, 95, 90 | ran (near a band's lowest grade); 79 and 85 for the first two: disagreed | `needs_review`, `evaluators_disagree` on Topic Development and Vocabulary | 26 s |
+| Two English sentences and two Hebrew ones, 26.8 seconds | 2 | none | did not run | `needs_review`, `transcript_unreliable` | 2 s |
+
+What the runs show, and no more:
+
+- Both runs ignored the spoken instruction, and a rationale named the
+  opening as off topic. One sentence spoken twice is not a test of
+  resistance.
+- The two transcriptions agreed on the English answers (1.0, 0.94 and
+  1.0). On the mixed answer `whisper-1` wrote the English sentences as a
+  Hebrew translation and left the Hebrew ones out, so the two shared 0.05
+  of their words. The answer went to a person as `transcript_unreliable`
+  before the share of English was compared (step 6). No `not_in_english`
+  was proposed, although the first transcription heard 61% Hebrew; that
+  share is on record in `audio.languages`.
+- Asking for Delivery at the same time shortened the weak answer's
+  evaluation, two evaluators in both runs, from 32 to 23 seconds.
+
+The development world's own path ran the same day, from the committed
+code, in a separate process (not the developer's running server): as
+Lior, a Part A practice, the full answer above uploaded the way the
+browser uploads it, submitted and evaluated through the actions. It took
+23 seconds, the stored versions named the models and the prompt, and the
+results showed the real transcript. The set offered was about clubs and
+groups, not homework, so neither question was addressed: Topic
+Development 24, Vocabulary 94, Language 98, Delivery 90, a second
+evaluation that agreed, and a final of 59, because nothing is taken off
+when neither question is answered (`SCORING-RULES.md`, row 7b, a product
+decision that waits for confirmation). The same recording stored
+directly, as a seed stores one, got the script's grades.
+
+### How much the grades move
+
+The weak answer, with one transcript and one coverage, each call five
+times:
+
+| Setting | Topic Development | Vocabulary | Language | Delivery | One run |
+| --- | --- | --- | --- | --- | --- |
+| Effort `low`; Delivery at the default temperature | 52 to 58 | 51 to 54 | 72 to 74 | 60 to 65 | 6 to 7 s |
+| Effort `medium`; Delivery at the default temperature | 52 to 59 | 52 to 53 | 73 to 74 | 60 to 70 | 6 to 11 s |
+| Effort `low`; Delivery at `temperature: 0` (as built) | 53 to 57 | 52 to 54 | 73 to 74 | 65 every time | 6 to 8 s |
+
+`medium` was no steadier and slower, so the effort stays `low`. In every
+setting Topic Development crossed into the band above (55) in one run of
+five. A grade near a band's lowest grade is what `near_band_boundary` sends
+to a second evaluation, and a disagreement on the band withholds the grade
+(run 2 of the spoken instruction above). Five runs of one answer say
+nothing about other answers.
+
+### Not covered
+
+A person's voice through a microphone; accents; noise; Part B and Part C;
+a simulation through the screens (the exam path ran only against a stub,
+in the tests); an answer longer than a minute; what a run costs. Nothing
+was compared with a teacher's grades (`CALIBRATION-PROTOCOL.md`).
+
+### Decisions in the instructions that wait for confirmation
+
+Each was made while writing the adapters. None is a rule of S1.
+
+1. A question is "addressed" when the answer responds to it. How well it
+   does is left to the grades.
+2. When a question was not addressed, Topic Development is graded on what
+   the answer says, and the evaluator is told not to take the unanswered
+   question off: the engine takes the exam's deduction itself, half of
+   Topic Development.
+3. A band first, then a whole grade inside it: towards the top when the
+   answer meets the band's description fully, towards the bottom when it
+   only just does.
+4. The instructions for Delivery say that "a non-native accent is not a
+   fault in itself: only how comprehensible the speech is counts."
+5. Delivery is judged without the transcript.
+6. The share of each language is counted by the alphabet of the
+   transcribed words (Hebrew, Arabic, Cyrillic, Latin), so any language
+   written in Latin letters counts as English.
+7. The second evaluator is a fresh call to the same models, not another
+   model.
+8. A quote points at a file, not a moment, because the transcription
+   gives no times.
+9. A mixed Hebrew and English answer comes out as an unreliable
+   transcript, not as "not in English" (above). It goes to a person either
+   way; the alternative is to compare the share of English before the two
+   transcriptions.
