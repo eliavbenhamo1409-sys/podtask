@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Status | Partly built. The recording, its upload and storage, a teacher's listening, the reading voice, the clip player and Aria's live voice are built and tested in code; the recorder and the player were checked in a desktop browser only. The live voice (section 6) and the natural reading voice (section 3) are connected to OpenAI in code, behind the unit's own key, and have **not been run against the provider**: no key was set where they were built. The room's side of both was walked by hand in a desktop browser against a local stand-in for the provider (section 8, item 1), which shows the room's wiring and nothing about the provider. The recorded voice of a simulation (section 3) is built and tested in code and was walked the same way; **nothing has been recorded with the provider**, so no simulation anywhere plays a recording yet. No real voice has been measured by the speech detector. |
+| Status | Partly built. The recording, its upload and storage, a teacher's listening, the reading voice, the clip player and Aria's live voice are built and tested in code; the recorder and the player were checked in a desktop browser only. The live voice (section 6) and the natural reading voice (section 3) are connected to OpenAI in code, behind the unit's own key. Both ran against the provider for the first time on 2026-12-09, in the development world with the developer's own key: the live voice in conversations with recorded sentences for a microphone, the natural reading as the screen's reading of sets, and with the sound off, so **no person has talked with her or heard either** (section 8, item 1). Before that the room's side of both was walked by hand in a desktop browser against a local stand-in for the provider, which shows the room's wiring and nothing about the provider. The recorded voice of a simulation (section 3) is built and tested in code and was walked the same way; **nothing has been recorded with the provider**, so no simulation anywhere plays a recording yet. No real voice has been measured by the speech detector. |
 | Verified against | The code at commit dadac96, by reading it and by the tests named in each section. The exam rules about lengths and files are in `SCORING-RULES.md` and `COBE-SPECIFICATION.md`; this page states none of them. |
 | Code described | `lib/english-unit/client/recorder.ts`, `upload.ts`, `speech.ts`, `reading-voice.ts`, `reading-plan.ts`, `live-voice.ts`, `live-voice-core.ts`, `room-voice.ts`, `youtube.ts`; `components/english-unit/room/` (`answer-step.tsx`, `choose-step.tsx`, `ready-step.tsx`, `clip-player.tsx`, `live-panel.tsx`, `room.tsx`, `room-parts.tsx`, `use-devices.ts`, `use-live-voice.ts`); the recorded voice's card in `components/english-unit/content/library.tsx`; under `supabase/functions/_shared/english-unit/`: `services.ts` (`EU_LIMITS`, `VoiceService`, `ReadingService`), `usecases/student-sessions.ts`, `usecases/student-voice.ts`, `usecases/content.ts` (`content.voice_view`, `content.voice_record`), `voice/` (`instructions.ts`, `notes.ts`, `live-provider.ts`, `reading-provider.ts`, `recorded.ts`), `sessions/exam-script.ts`, `evaluation/audio.ts` and `wav.ts`; `supabase/functions/eu/index.ts`; `lib/english-unit/server/dev-voice.ts` |
 | Open items | Section 8 |
@@ -446,6 +446,21 @@ a microphone (section 8, item 1).
      sentence, and then the second set, presented in the note's words 1.6
      seconds after her last word. The student ended the practice there:
      the room leaves at once, and no goodbye is waited for.
+   **Without the live voice, the same day**, at 1082b7f: two sessions in
+   practice of Part A with the conversation switched off before the
+   session began. No connection to the voice was opened. The screen read
+   both sets as they appeared, line by line with the line marked, then the
+   chosen set, and that set again behind "can I hear the question again?";
+   its own lines were the ones for a room without her ("Aria reads the two
+   sets"). Every line was played from a clip of the speech service
+   (`student.read_aloud`, audio/mpeg) and none by the device's voice. Sets
+   read earlier that day came from the server's memory in under 10
+   milliseconds. Six lines of two sets never read before took 1.5 to 1.9
+   seconds each to arrive; the first began to play 1.9 seconds after the
+   press, and each next clip was fetched while the one before it played,
+   so the reading did not stop between lines. The sound was off: nobody
+   heard a clip, and that a clip says its line word for word was not
+   checked by ear.
    The runs found, and the same day fixed: a delegation policy the voice
    did not act on (`ARIA-MASTER-PROMPT.md`, "What the provider showed");
    a set presented twice after it was chosen by voice; a ready reason
@@ -462,6 +477,9 @@ a microphone (section 8, item 1).
    Not walked against the provider: Part B; a second viewing of the clip;
    a personal topic; a retry; "hear again" asked of Aria by voice; a help
    the student may not have; a refusal of the grant; anything on a phone.
+   A simulation's room was not opened again after Aria came to lead
+   learning and practice: it takes the same path as a room without her,
+   and rests on that walk and on the tests.
    Each fix was seen to hold in one or two conversations, which shows that
    it can hold and not how often it does: what a model says varies from
    one conversation to the next. Not known from any of it: how she

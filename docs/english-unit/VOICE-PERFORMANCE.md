@@ -49,7 +49,11 @@ sample.
 
 The natural reading of fixed lines reports no timings: a clip that does not
 arrive within 8 seconds hands the line to the device's voice
-(`AUDIO-VISUAL-CONTRACTS.md`, section 3). Nor does the recorded voice of a
+(`AUDIO-VISUAL-CONTRACTS.md`, section 3). Seen once in a log, on
+2026-12-09, on one desktop and one network, and not a measure: six lines
+the server had never read took 1.5 to 1.9 seconds each to arrive from the
+speech service, and a line it had read before came from its memory in
+under 10 milliseconds. Nor does the recorded voice of a
 simulation, whose clips come from the unit's own database and are waited
 for 4 seconds.
 
