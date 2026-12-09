@@ -11,8 +11,9 @@
  * What the session is told:
  * - the voice's instructions and the backend's prompt
  *   (`buildVoicePrompts`), and the greeting as a developer message;
- * - the `use_help` tool, on the backend only (Responses delegation): Live
- *   has no tools of its own, and a voice model never calls one;
+ * - the tools, on the backend only (Responses delegation): `use_help`, and
+ *   `choose_set` while a set is still to be chosen. Live has no tools of
+ *   its own, and a voice model never calls one;
  * - the data channel's events, both ways, as lists: the browser may add a
  *   room note, mute its microphone, answer a tool call and close; it never
  *   receives the session's configuration (`session.started`,
@@ -29,7 +30,7 @@
  * which this module neither imports nor changes.
  */
 import type { VoiceService } from "../services.ts";
-import { useHelpTool } from "./instructions.ts";
+import { chooseSetTool, useHelpTool } from "./instructions.ts";
 
 /** Provider facts and our choices for the unit's Live sessions. */
 export const LIVE_VOICE = {
@@ -104,9 +105,9 @@ export function liveSessionRequest(input: MintInput, options: Omit<LiveVoiceOpti
     max_output_tokens: LIVE_VOICE.maxOutputTokens,
     parallel_tool_calls: false,
   };
-  const tool = useHelpTool(input.help);
-  if (tool) {
-    responses.tools = [tool];
+  const tools = [useHelpTool(input.help), chooseSetTool(input.choice)].filter((tool) => tool !== null);
+  if (tools.length > 0) {
+    responses.tools = tools;
     responses.tool_choice = "auto";
   }
   if (options.serviceTier) responses.service_tier = options.serviceTier;

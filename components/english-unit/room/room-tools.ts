@@ -61,6 +61,8 @@ export interface RoomTools {
   say(lines: readonly string[]): Promise<SpeakOutcome>;
   /** Pauses the Part C clip, if one is on screen: before the microphone opens. */
   pauseClip(): void;
+  /** Part C: the clip on screen was watched to its end on this visit (Aria is told, so she asks about it only after it was seen). */
+  clipWatched: boolean;
   setActivity(activity: Activity): void;
   openFinish(): void;
   /** Opens the notice; `then` runs once the student has confirmed it. */

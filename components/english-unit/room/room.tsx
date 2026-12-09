@@ -16,8 +16,11 @@
  * gone, the yellow check when the session is over.
  *
  * Where the server offers it (learning and practice, with AI consent),
- * Aria also talks with the student live (`useLiveVoice`), and the step's
- * fixed lines are read in a natural voice (`student.read_aloud`). Sounds
+ * Aria talks with the student live (`useLiveVoice`) and leads the session
+ * herself: she offers the sets, asks the questions and talks about them,
+ * and the screen does not read them aloud. With no live voice in the room,
+ * and whenever the student asks to hear a set again, the step's fixed lines
+ * are read in a natural voice, word for word (`student.read_aloud`). Sounds
  * never overlap: while the screen reads, a clip plays or an answer is
  * recorded, Aria's live voice is silent (and, except while a learning
  * answer is recorded, does not hear either). An exam has no live voice and
@@ -30,7 +33,7 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "@/lib/i18n/navigation";
 import { euErrorCode, isTransient } from "@/lib/english-unit/client/errors";
 import { useEu, useEuQuery, type EuPrefetched } from "@/lib/english-unit/client/provider";
-import { clipEndedNote } from "@/lib/english-unit/client/live-voice-core";
+import { clipEndedNote, clipStartedNote, readingStartedNote } from "@/lib/english-unit/client/live-voice-core";
 import { readingPlan } from "@/lib/english-unit/client/reading-plan";
 import type { LineSource } from "@/lib/english-unit/client/reading-voice";
 import { euRoutes } from "@/lib/english-unit/client/routes";
@@ -140,6 +143,8 @@ function Room({ view, onView, refresh }: { view: SessionView; onView(view: Sessi
   const [noticeOpen, setNoticeOpen] = useState(false);
   const [clipPlaying, setClipPlaying] = useState(false);
   const [clipTrouble, setClipTrouble] = useState<ClipTrouble | null>(null);
+  // The clip that was watched to its end on this visit, by its id: one clip serves both sets of Part C.
+  const [watchedClip, setWatchedClip] = useState<string | null>(null);
   const afterNotice = useRef<(() => void) | null>(null);
   const clipHandle = useRef<ClipHandle | null>(null);
   const { speaker } = voice;
@@ -196,7 +201,7 @@ function Room({ view, onView, refresh }: { view: SessionView; onView(view: Sessi
       setProblem(null);
       try {
         const output = await call(action, input);
-        // Before the view: the step it brings reads on arrival, and the session it ends says goodbye.
+        // Before the view: the step it brings is presented on arrival, and the session it ends says goodbye.
         told?.(output);
         if (isSessionView(output) && output.id === sessionId) apply(output);
         return output;
@@ -221,6 +226,8 @@ function Room({ view, onView, refresh }: { view: SessionView; onView(view: Sessi
       clipHandle.current?.pause();
       const run = ++reading.current;
       room.hush("reading", true);
+      // Told as it starts, like the clip: she does not hear the reading, and spoke into it when the student's silence looked like one (a run against the provider, 2026-12-09).
+      room.note(readingStartedNote());
       const outcome = await speaker.speak(lines);
       if (run === reading.current) room.hush("reading", false);
       if (outcome === "done") {
@@ -253,7 +260,7 @@ function Room({ view, onView, refresh }: { view: SessionView; onView(view: Sessi
         : null,
     [lineText, clipWaitMs, call, sessionId],
   );
-  // Before the step's own effects run (it reads on arrival).
+  // Before the step's own effects run (it is presented on arrival).
   useLayoutEffect(() => {
     speaker.setSource(source);
   }, [speaker, source]);
@@ -315,6 +322,7 @@ function Room({ view, onView, refresh }: { view: SessionView; onView(view: Sessi
     setFiles,
     say,
     pauseClip,
+    clipWatched: step.kind === "answer" && step.clip !== null && step.clip.video_id === watchedClip,
     setActivity,
     openFinish,
     openNotice,
@@ -332,6 +340,8 @@ function Room({ view, onView, refresh }: { view: SessionView; onView(view: Sessi
 
   // Aria's live voice is silent while the clip plays, and while an answer is recorded; she hears a learning answer (to talk about it), never a practice one.
   useEffect(() => {
+    // Told as it starts: without it she takes the student's silence for a silence, and asks her question into the clip (a run against the provider, 2026-12-09).
+    if (watching) room.note(clipStartedNote());
     room.hush("clip", watching);
   }, [room, watching]);
   const recordingNow = activity === "listening";
@@ -339,9 +349,15 @@ function Room({ view, onView, refresh }: { view: SessionView; onView(view: Sessi
   useEffect(() => {
     room.hush("recording", recordingNow, { input: !hearsAnswers });
   }, [room, recordingNow, hearsAnswers]);
-  const clipEnded = useCallback(() => room.note(clipEndedNote()), [room]);
+  const clipId = clip ? clip.video_id : null;
+  const clipEnded = useCallback(() => {
+    setWatchedClip(clipId);
+    room.note(clipEndedNote());
+  }, [room, clipId]);
   // The notice changed since she agreed: once she has read it, the voice is asked for again.
   const liveNotice = useCallback(() => openNotice(() => void refresh().then(() => room.retry())), [openNotice, refresh, room]);
+  // While Aria leads: in learning she talks the questions over with the student; in practice she asks them, and the line does not promise more.
+  const talksOver = view.mode === "learning";
   const status = finished
     ? t("status.completed")
     : !online
@@ -359,8 +375,8 @@ function Room({ view, onView, refresh }: { view: SessionView; onView(view: Sessi
                 : clip && clipTrouble
                   ? t(`status.clipTrouble.${clipTrouble}`)
                   : clip
-                    ? t("status.idle.clip")
-                    : t(`status.idle.${step.kind}`);
+                    ? t(!live.leading ? "status.idle.clip" : talksOver ? "status.idle.clipLive" : "status.idle.clipLivePractice")
+                    : t(!live.leading || step.kind === "ready" ? `status.idle.${step.kind}` : step.kind === "answer" && !talksOver ? "status.idle.answerLivePractice" : `status.idle.${step.kind}Live`);
 
   const problemTone = problem ? (CALM.has(problem.key) ? "info" : WARN.has(problem.key) ? "warn" : "error") : "info";
 

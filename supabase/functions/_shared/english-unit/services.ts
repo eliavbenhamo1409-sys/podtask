@@ -215,10 +215,13 @@ export interface VoiceService {
    * browser turns a call into `student.help`, which records it.
    *
    * For a Live session `backend` is the prompt of the model behind the
-   * voice (it holds the `use_help` tool), `greeting` the line that opens
-   * the conversation, and `offer` the browser's WebRTC offer. `safety_id`
-   * is a one-way hash that lets the provider tell one student's requests
-   * from another's, never who she is.
+   * voice (it holds the tools), `greeting` the line that opens
+   * the conversation, and `offer` the browser's WebRTC offer. `choice`
+   * says a set is still to be chosen: the backend is then given the
+   * `choose_set` tool too, and the browser turns a call into what the
+   * screen's own buttons do (`student.set_choose`, `student.set_swap`).
+   * `safety_id` is a one-way hash that lets the provider tell one
+   * student's requests from another's, never who she is.
    *
    * Whatever the session is configured with can reach the student's
    * browser: the instructions hold nothing she may not see. Never a
@@ -233,6 +236,7 @@ export interface VoiceService {
     safety_id: string;
     turn: { mode: "patient" | "manual" };
     help: readonly HelpAction[];
+    choice: boolean;
   }): Promise<VoiceGrant>;
 }
 

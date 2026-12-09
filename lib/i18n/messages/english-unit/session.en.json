@@ -39,8 +39,13 @@
       "idle": {
         "ready": "When everything is ready, start.",
         "choose": "Choose one of the two sets.",
+        "chooseLive": "Tell Aria which set you'd like, or press one of them.",
         "answer": "When you're ready, press the microphone and answer in English.",
-        "clip": "Watch the clip, then press the microphone and answer in English."
+        "answerLive": "You can talk with Aria about the questions. When you're ready, press the microphone and record your answer.",
+        "answerLivePractice": "Aria asks the questions. When you're ready, press the microphone and record your answer.",
+        "clip": "Watch the clip, then press the microphone and answer in English.",
+        "clipLive": "Watch the clip and talk about it with Aria. When you're ready, press the microphone and record your answer.",
+        "clipLivePractice": "Watch the clip. When you're ready, press the microphone and record your answer."
       },
       "live": {
         "speaking": "Aria is talking with you.",
@@ -113,6 +118,8 @@
       "continue": "Continue",
       "beginTitle": "Start",
       "beginLine": "Aria reads the questions, and you answer in English.",
+      "beginLineLive": "Aria presents the questions and talks with you about them, and you answer in English.",
+      "beginLineLivePractice": "Aria asks the questions, and you answer in English.",
       "instructions": "Instructions",
       "needMic": "You need a working microphone to start.",
       "again": {
@@ -123,6 +130,7 @@
     "choose": {
       "title": "Choose a set of questions",
       "lead": "Aria reads both sets. Choose one and answer both of its questions.",
+      "leadLive": "Aria tells you about both sets and asks which you'd like. Answer her in English, or press one of them.",
       "option": "Set {n}",
       "pick": "Choose set {n}",
       "swap": "Show two other sets",

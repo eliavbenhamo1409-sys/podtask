@@ -7,8 +7,15 @@ the 50th and the 95th percentile (the spec, sections 07 and 22).
 
 **Nothing is measured yet.** The live voice is built (GPT-Live,
 `AUDIO-VISUAL-CONTRACTS.md`, section 6) and the room reports the measures
-below, but it has not been run against the provider, so the target is
-unverified.
+below. It talked with the provider for the first time on 2026-12-09, in
+the development world, with recorded sentences for a microphone (the same
+document, section 8, item 1); the room's measures were not read in those
+runs, so the target is unverified. What their logs show, on one desktop
+and one network, and not as a measure: in three sessions her first word
+reached the room 2.4, 2.6 and 2.8 seconds after the press that begins the
+session, and her sound about 0.4 seconds after the word; after a room note
+her first word came 0.5 to 1.9 seconds later, mostly about one. How long
+she takes to answer something the student said was not taken.
 
 ## The measures (`student.voice_metric`)
 
@@ -92,11 +99,12 @@ first pilot).
   the browser's offer: the server opens the provider's session and returns
   its answer, so no second round trip is needed.
 - **The connection opens as the conversation begins**, before anything is
-  read, and the first reading waits for her hello: up to 8 seconds for her
-  to join and 4 more for her first word (`AUDIO-VISUAL-CONTRACTS.md`,
+  presented, and the first step waits for her hello: up to 8 seconds for
+  her to join and 4 more for her first word (`AUDIO-VISUAL-CONTRACTS.md`,
   section 6). The student meets `connect_ms` and `first_audio_ms` there,
-  once per connection, as a pause before the first set is read aloud; the
-  set is on screen from the first moment. A connection opened again in the
+  once per connection, as a pause before Aria presents the first set (or
+  the screen reads it, when she did not come); the set is on screen from
+  the first moment. A connection opened again in the
   same session is not greeted again: Aria says she is back.
 - **A quick handover.** The reasoning model behind the voice runs at a low
   effort and is asked for short answers.
@@ -106,8 +114,9 @@ first pilot).
 
 ## Open
 
-- A first run against the provider with a real microphone, then measures
-  on real devices and networks in the pilot, per engine.
+- A run with a real microphone and a person (the first conversations
+  with the provider, on 2026-12-09, used recorded sentences), then
+  measures on real devices and networks in the pilot, per engine.
 - Decide the sample size behind a p95.
 - Nothing reads these numbers yet: no dashboard, no alert.
 - The speech model behind the natural reading and the recorded voice of a

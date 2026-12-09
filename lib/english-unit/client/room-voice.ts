@@ -6,29 +6,42 @@
  * What the room has told it outlives each connection: the hushes, whether
  * Aria may hear the student, and the step on screen. So a voice opened in
  * the middle of a step starts from where the room is, and the settled
- * step's note reaches every new connection.
+ * step's note reaches every new connection: as it was first told, or, once
+ * Aria has heard it and said her piece, in the words that have her pick up
+ * without presenting the step a second time. A connection that dropped
+ * while she was still presenting hears the step as it first was: the
+ * student did not hear it to the end.
  *
  * Aria is there from the start: a connection opens as soon as the room
- * wants a voice, and the screen's next reading waits a short while for her
+ * wants a voice, and the step on the screen waits a short while for her
  * first words on it (`expect`, `quiet`): her hello on the session's first
  * connection, a word that she is back on a later one. So she greets the
- * student before anything is read. A voice is never opened while the screen
- * reads, a clip plays or an answer is recorded: its first words would play
- * unheard, so it opens when that ends. At the end of the session she is
- * given a short while to say goodbye (`finish`), then the voice closes by
- * itself.
+ * student before anything is presented. While her voice is live she
+ * presents each step herself (`leads`): the room tells her what the screen
+ * shows, and the screen does not read it aloud. With no live voice the
+ * screen reads, as it does in an exam. A voice is never opened while the
+ * screen reads, a clip plays or an answer is recorded: its first words
+ * would play unheard, so it opens when that ends. At the end of the session
+ * she is given a short while to say goodbye (`finish`), then the voice
+ * closes by itself.
  *
- * Help that the model behind the voice asks for goes through the step on
- * screen (`handleHelp`): the step does what its own button does, with the
- * same guards, and the model hears only what the screen did (`toolOutput`).
+ * What the model behind the voice asks of the screen goes through the step
+ * on it: a help (`handleHelp`) or a set the student chose by voice
+ * (`handleChoice`). The step does what its own button does, with the same
+ * guards, and the model hears only what the screen did (`toolOutput`,
+ * `choiceOutput`).
  */
 import type { VoiceGrantView } from "../../../supabase/functions/_shared/english-unit/api/types.ts";
 import type { HelpAction } from "../../../supabase/functions/_shared/english-unit/tables.ts";
+import { VOICE_TOOLS, type SetChoice } from "../../../supabase/functions/_shared/english-unit/voice/tools.ts";
 import { LIVE_OFF, LiveVoice, type HushReason, type LiveVoiceOptions, type LiveVoiceSnapshot } from "./live-voice.ts";
-import { toolOutput, type HelpOutcome, type VoiceMetric } from "./live-voice-core.ts";
+import { choiceOutput, toolOutput, type ChoiceOutcome, type HelpOutcome, type ToolCall, type VoiceMetric } from "./live-voice-core.ts";
 
 /** Does what the step's own help button does, and says what the screen did. */
 export type HelpHandler = (action: HelpAction) => Promise<HelpOutcome>;
+
+/** Does what the choosing step's own buttons do (a set's button, "show two other sets"), and says what the screen did. */
+export type ChoiceHandler = (choice: SetChoice) => Promise<ChoiceOutcome>;
 
 /** What the room uses of a live voice: `LiveVoice`, or a test's stand-in. */
 export type VoiceLike = Pick<LiveVoice, "subscribe" | "getSnapshot" | "subscribeLevel" | "getLevel" | "connect" | "close" | "note" | "respond" | "hush" | "setHearing">;
@@ -49,21 +62,32 @@ export interface RoomVoiceDeps {
 /**
  * Product decisions (ours), for turns between the screen and Aria:
  *  - after an answer is submitted, Aria has this long to start her reply
- *    before the screen reads on;
+ *    before the screen goes on (the next step is given to her to present,
+ *    or read aloud);
  *  - the screen never waits longer than this for her to finish (longer
  *    right after a submitted answer, when she may talk about it);
  *  - at the end, she has this long for a word about the last answer and
  *    her goodbye, unless the student leaves first;
- *  - when a voice is opening, the screen's next reading waits this long for
+ *  - when a voice is opening, the step on the screen waits this long for
  *    Aria to join, and then this long for her first word, before it goes on
- *    without them.
+ *    without them;
+ *  - after a set was chosen by voice, Aria has this long to start the word
+ *    or two the model behind her wrote, before she is given the set;
+ *  - Aria's turn is over when her voice has stopped and no word of hers
+ *    has come for this long. Her voice alone does not say it: it stops for
+ *    a moment between two sentences, while the words of the next are
+ *    already coming (they run ahead of her sound), and a note sent then
+ *    cuts her off (a run against the provider, 2026-12-09: the next set's
+ *    note cut her word about an answer in the middle).
  */
 const OPENING_MS = 8000;
 const HELLO_MS = 4000;
 const REPLY_GRACE_MS = 8000;
+const BRIDGE_GRACE_MS = 2500;
 const PATIENCE_MS = 12_000;
 const PATIENCE_AFTER_ANSWER_MS = 30_000;
 const GOODBYE_MS = 60_000;
+const TURN_END_MS = 1500;
 const QUIET_POLL_MS = 100;
 
 function sameSnapshot(a: LiveVoiceSnapshot, b: LiveVoiceSnapshot): boolean {
@@ -90,9 +114,20 @@ export class RoomVoice {
 
   private readonly hushes = new Map<HushReason, { input: boolean }>();
   private hearing = true;
-  /** The note of the step on screen, from when it settled until it is left: sent to every new connection. */
-  private step: string | null = null;
+  /**
+   * The note of the step on screen, from when it settled until it is left:
+   * sent to every new connection. `again` is what a connection hears once
+   * Aria has presented the step (`presented`): she was told of it (`told`),
+   * has spoken since on that connection (`spoke`), and her turn was over
+   * when the connection went. A pause between two of her sentences is not
+   * the end of it (`midTurn`).
+   */
+  private step: { note: string; again: string } | null = null;
+  private told = false;
+  private spoke = false;
+  private presented = false;
   private helpHandler: HelpHandler | null = null;
+  private choiceHandler: ChoiceHandler | null = null;
   /** Until when (performance.now) a reply to a submitted answer is expected, and whether it came. */
   private replyDue = 0;
   private replied = true;
@@ -103,6 +138,8 @@ export class RoomVoice {
   private voiceAt: number | null = null;
   private liveAt: number | null = null;
   private greeted = false;
+  /** When words of Aria's last came: her turn is over once her voice has stopped and a short while has passed since (`quiet`). */
+  private voicedAt: number | null = null;
 
   private snapshot: LiveVoiceSnapshot = LIVE_OFF;
   private readonly listeners = new Set<() => void>();
@@ -141,7 +178,12 @@ export class RoomVoice {
       this.replied = true;
       this.greeted = true;
     }
+    if (this.told && merged.speaking && merged.status === "live") this.spoke = true;
+    // The connection has gone (it dropped, or the student switched the voice off) after she was told of the step. She had presented it if she had said something and her turn was over. A voice cut off in the middle finishes nothing, and neither does one that goes in a pause between two sentences.
+    if (this.snapshot.status === "live" && merged.status !== "live" && this.told && this.spoke && !this.snapshot.speaking && !this.midTurn(this.now())) this.presented = true;
     if (merged.status === "live" && this.liveAt === null) this.liveAt = this.now();
+    // Words of hers that have just come. They run ahead of her sound, so at the end of a turn the last of them came a while before her voice stopped, and nothing more is waited for.
+    if (merged.caption !== this.snapshot.caption) this.voicedAt = this.now();
     if (sameSnapshot(merged, this.snapshot)) return;
     this.snapshot = merged;
     for (const listener of [...this.listeners]) listener();
@@ -162,8 +204,8 @@ export class RoomVoice {
 
   /**
    * The room says whether a live voice is on its way: wanted, or waiting
-   * only for the microphone. Said before a step reads on arrival, so that
-   * the reading can wait for Aria's first words (`quiet`).
+   * only for the microphone. Said before a step is presented on arrival,
+   * so that it can wait for Aria's first words (`quiet`).
    */
   expect(on: boolean): void {
     if (on && !this.expecting) this.expectedAt = this.now();
@@ -251,7 +293,7 @@ export class RoomVoice {
           return;
         }
         // Every new connection (the first, and each one after a drop) is told where the room is.
-        if (next.status === "live" && !live && this.step !== null) voice.note(this.step);
+        if (next.status === "live" && !live) this.tellStep(voice);
         live = next.status === "live";
         this.publish(next);
       }),
@@ -269,22 +311,50 @@ export class RoomVoice {
     this.voiceAt = null;
     this.liveAt = null;
     this.publish(LIVE_OFF);
+    this.voicedAt = null;
     this.publishLevel(0);
   }
 
   /* ------------------------------ what the room tells Aria ------------------------------ */
 
   /**
-   * The step on screen settled (its lines read, or only written): Aria is
-   * told, and a voice that waited for the reading to end may open. While an
-   * answer is being recorded she is not told now: she knows the student is
-   * answering, and a word about the step would be a word into the answer.
-   * The note is still kept for the next connection.
+   * Aria's live voice is in the room now: she presents the step on the
+   * screen herself, and the screen does not read it aloud. Asked once the
+   * room is quiet (`quiet`), when the step is about to be presented.
    */
-  stepSettled(note: string): void {
-    this.step = note;
+  leads(): boolean {
+    return this.voice !== null && this.snapshot.status === "live";
+  }
+
+  /**
+   * The step on screen settled (presented by nobody yet, read aloud, or
+   * only written): Aria is told, and a voice that waited for a reading to
+   * end may open. While an answer is being recorded she is not told now:
+   * she knows the student is answering, and a word about the step would be
+   * a word into the answer. The note is still kept for the next connection.
+   * `again` is the note for a connection that opens after she was told.
+   */
+  stepSettled(note: string, again: string = note): void {
+    this.step = { note, again };
+    this.told = false;
+    this.spoke = false;
+    this.presented = false;
     if (!this.voice) this.startWhenClear();
-    else if (!this.hushes.has("recording")) this.voice.note(note);
+    else if (!this.hushes.has("recording")) this.tellStep(this.voice);
+  }
+
+  /** The step's note to a voice: as first told, or, once Aria has presented it, the words that have her pick up. */
+  private tellStep(voice: VoiceLike): void {
+    if (this.step === null) return;
+    if (!voice.note(this.presented ? this.step.again : this.step.note)) return;
+    this.told = true;
+    // What she says from here is about this step, on this connection.
+    this.spoke = false;
+  }
+
+  /** A pause between two of her sentences: her voice has stopped, her words have not (they run ahead of her sound). */
+  private midTurn(now: number): boolean {
+    return this.voicedAt !== null && now - this.voicedAt < TURN_END_MS;
   }
 
   /**
@@ -295,6 +365,9 @@ export class RoomVoice {
    */
   stepLeft(): void {
     this.step = null;
+    this.told = false;
+    this.spoke = false;
+    this.presented = false;
   }
 
   /** A room note (`live-voice-core.ts`); dropped while no voice is live. */
@@ -302,7 +375,7 @@ export class RoomVoice {
     this.voice?.note(text);
   }
 
-  /** An answer was submitted (its note): Aria may reply before the screen reads on (`quiet`). */
+  /** An answer was submitted (its note): Aria may reply before the screen goes on (`quiet`). */
   answerSubmitted(note: string): void {
     if (!this.voice?.note(note)) return;
     this.replyDue = this.now() + REPLY_GRACE_MS;
@@ -329,12 +402,14 @@ export class RoomVoice {
   }
 
   /**
-   * Resolves when the screen may read aloud without talking over Aria.
+   * Resolves when the screen may go on (give Aria the step to present, or
+   * read it aloud) without talking over her or cutting her off.
    * While a voice is opening it first waits for her to join and say her
    * first words, for a short while. After that: at once while no voice is
-   * live; otherwise once she is neither speaking nor working, and, right
-   * after a submitted answer, once she has replied or had her moment to.
-   * Never later than the patience limit.
+   * live; otherwise once she is neither speaking nor working and her turn
+   * is over (no word of hers has come for a short while), and, right after
+   * a submitted answer, once she has replied or had her moment to. Never
+   * later than the patience limit.
    */
   quiet(): Promise<void> {
     let started = this.now();
@@ -356,7 +431,7 @@ export class RoomVoice {
         const { status, speaking, working } = this.snapshot;
         const live = status === "live";
         const waiting = live && !this.replied && now < this.replyDue;
-        if ((!live || (!speaking && !working && !waiting)) || now - started >= patience) {
+        if ((!live || (!speaking && !working && !waiting && !this.midTurn(now))) || now - started >= patience) {
           resolve();
           return;
         }
@@ -394,7 +469,26 @@ export class RoomVoice {
     };
   }
 
-  private async answer(voice: VoiceLike, call: { callId: string; action: HelpAction | null }): Promise<void> {
+  /** The choosing step answers a set chosen by voice; returns a way to let go of it. */
+  handleChoice(handler: ChoiceHandler): () => void {
+    this.choiceHandler = handler;
+    return () => {
+      if (this.choiceHandler === handler) this.choiceHandler = null;
+    };
+  }
+
+  private async answer(voice: VoiceLike, call: ToolCall): Promise<void> {
+    if (call.name === VOICE_TOOLS.choose) {
+      const outcome = await this.choose(call.choice);
+      if (this.voice !== voice) return;
+      voice.respond(call.callId, choiceOutput(call.choice, outcome));
+      // The screen moved on by voice: the model behind her writes a word or two, and the new step waits for Aria to say them (`quiet`).
+      if (outcome.kind === "chosen" || outcome.kind === "swapped") {
+        this.replyDue = this.now() + BRIDGE_GRACE_MS;
+        this.replied = false;
+      }
+      return;
+    }
     let outcome: HelpOutcome = { kind: "no_answer" };
     const handler = this.helpHandler;
     if (call.action !== null && handler) {
@@ -405,5 +499,15 @@ export class RoomVoice {
       }
     }
     if (this.voice === voice) voice.respond(call.callId, toolOutput(call.action, outcome));
+  }
+
+  private async choose(choice: SetChoice | null): Promise<ChoiceOutcome> {
+    const handler = this.choiceHandler;
+    if (choice === null || !handler) return { kind: "not_choosing" };
+    try {
+      return await handler(choice);
+    } catch {
+      return { kind: "failed" };
+    }
   }
 }

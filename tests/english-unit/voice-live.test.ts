@@ -5,9 +5,13 @@
  *
  * What these tests hold the code to:
  *  - the Live adapter sends the browser's offer and the prompts the server
- *    built, keeps the key in the header, puts the tool on the backend only,
+ *    built, keeps the key in the header, puts the tools on the backend only
+ *    (`use_help`, and `choose_set` while a set is still to be chosen),
  *    closes the data channel to everything the room does not need, and
  *    stores nothing; a provider failure is a short code, never its body;
+ *  - on Live Aria leads the session by voice: she offers the sets and asks
+ *    the questions herself, eases a question in learning, and in practice
+ *    helps only through the app; nothing of that reaches Realtime's text;
  *  - a grant needs an open session of her own in learning or practice, AI
  *    consent, the current notice, and a session under its grant limit, and
  *    the provider is never called otherwise;
@@ -23,7 +27,7 @@ import { EU_REGISTRY } from "../../supabase/functions/_shared/english-unit/api/a
 import type { ReadingService, VoiceService } from "../../supabase/functions/_shared/english-unit/services.ts";
 import { EU_PRIMARY_KEYS, type EuTable } from "../../supabase/functions/_shared/english-unit/tables.ts";
 import { addContent, makeWorld, PEOPLE, SCHOOL_1, type TestWorld } from "../../supabase/functions/_shared/english-unit/testing/world.ts";
-import { VOICE_RULES } from "../../supabase/functions/_shared/english-unit/voice/instructions.ts";
+import { buildVoicePrompts, VOICE_RULES, type VoiceBrief, type VoiceSlotBrief } from "../../supabase/functions/_shared/english-unit/voice/instructions.ts";
 import { LIVE_CLIENT_EVENTS, LIVE_VOICE, liveVoiceService } from "../../supabase/functions/_shared/english-unit/voice/live-provider.ts";
 import { SPEECH_READING, speechReadingService } from "../../supabase/functions/_shared/english-unit/voice/reading-provider.ts";
 
@@ -68,6 +72,7 @@ function mintInput(over: Partial<MintInput> = {}): MintInput {
     safety_id: "a".repeat(48),
     turn: { mode: "patient" },
     help: HELP,
+    choice: false,
     ...over,
   };
 }
@@ -161,6 +166,18 @@ test("the Live adapter opens one session with the browser's offer: the key in th
   assert.equal(backend.responses.tools[0].strict, true);
   assert.equal(backend.responses.tool_choice, "auto");
 
+  // A set is still to be chosen: the backend may also have the screen choose it. Its choices are places on the screen, never a set's id.
+  await service.mint(mintInput({ choice: true }));
+  const choosing = sent[1].body.session.delegation.responses;
+  assert.deepEqual(
+    choosing.tools.map((tool: { name: string }) => tool.name),
+    ["use_help", "choose_set"],
+  );
+  assert.deepEqual(choosing.tools[1].parameters, { type: "object", additionalProperties: false, required: ["choice"], properties: { choice: { type: "string", enum: ["1", "2", "other"] } } });
+  assert.equal(choosing.tools[1].strict, true);
+  assert.equal(choosing.parallel_tool_calls, false, "one change of the screen at a time");
+  assert.equal("tools" in sent[1].body.session, false, "still none on the voice");
+
   // The data channel: what the room needs, both ways, and nothing that carries the configuration.
   const channel = session.client.data_channel;
   assert.deepEqual(channel.allowed_client_events, [...LIVE_CLIENT_EVENTS]);
@@ -184,6 +201,12 @@ test("with no help to record the backend has no tool; a backend model or effort 
   await liveVoiceService({ apiKey: KEY, fetch, backendModel: "gpt-6-luna", serviceTier: "priority" }).mint(mintInput());
   assert.equal(sent[1].body.session.delegation.responses.model, "gpt-6-luna");
   assert.equal(sent[1].body.session.delegation.responses.service_tier, "priority");
+  // No help to record, but a set to choose: that tool alone.
+  await liveVoiceService({ apiKey: KEY, fetch }).mint(mintInput({ help: [], choice: true }));
+  assert.deepEqual(
+    sent[2].body.session.delegation.responses.tools.map((tool: { name: string }) => tool.name),
+    ["choose_set"],
+  );
 });
 
 test("the Live adapter refuses before it calls the provider: no offer, too long an offer, no prompts, a turn policy Live does not have", async () => {
@@ -240,7 +263,7 @@ test("on Live the browser's offer opens the session: the view names the engine, 
   const { session, transport } = sent[0].body;
   assert.equal(transport.sdp, OFFER, "her offer, as she sent it");
 
-  // The voice: the session's material, Live's rules. The screen reads the sets; Aria never reads them.
+  // The voice: the session's material, Live's rules. Aria presents the sets herself; the room's step note says when.
   const voice: string = session.instructions;
   const offered = (await w.store.get("eu_sessions", session_id))?.form[0].offered.map((ref) => ref.question_set_id) ?? [];
   for (const id of offered) {
@@ -248,17 +271,32 @@ test("on Live the browser's offer opens the session: the view names the engine, 
     assert.ok(set);
     for (const wording of [set.intro, set.questions[0], set.questions[1]]) assert.ok(voice.includes(wording), "she knows the sets, to talk about them");
   }
-  assert.match(voice, /Never read a set yourself and never change its wording/);
-  assert.match(voice, /- step: the screen moved on; .*Say one short sentence that invites the student to go on.*Never read, repeat or rephrase the questions\. If the student is recording an answer .*say nothing\./, "after a step was read she invites, never reads, and never speaks into an answer");
+  assert.match(voice, /# Leading the conversation\nYou lead this session by voice/);
+  assert.match(voice, /## Two sets to choose from\n- Offer them the way a person would: "the first is about \.\.\., the second is about \.\.\."/, "Part A: she offers the two and asks which");
+  assert.match(voice, /delegate to the backend at the same moment: it has the screen choose it\. When its note confirms the choice, go straight on and present the chosen set\./);
+  assert.match(voice, /Never choose for them, and never push\./);
+  assert.match(voice, /# The sets of this session\nThe step note gives the set that is on the screen now\. Where it is one of the sets below, what is written under that set belongs to it; a set that is not below \(the student asked for other topics\) you know from the note alone\./);
+  assert.match(
+    voice,
+    /- step: the screen moved on\. .*"Yours to present": present it now; if you have just presented this set yourself \(the student chose it by voice\), do not start again: .*"The screen has read it aloud" or "written on the screen": the student already has it, so do not present it again; .*"Do not present it again": you were on this step before the connection dropped; .*If the student is recording an answer .*say nothing\./,
+    "the step's note says who presents: she never presents twice, and never speaks into an answer",
+  );
+  for (const old of ["Never read a set yourself", "reads it aloud word for word: the lead-in line", "Never read, repeat or rephrase the questions"]) assert.equal(voice.includes(old), false, `the reading-only rule is gone: ${old}`);
   assert.match(voice, /Interruption policy/);
   assert.match(voice, /Backchannel policy/);
-  assert.match(voice, /# Handing over/);
+  assert.match(voice, /# Delegation policy\nBackend tools:/);
   assert.equal(voice.includes("call the tool use_help"), false, "a voice model never calls a tool on Live");
   assert.equal(voice.includes("Read each set exactly as written"), false);
 
   // The backend: the mode and its rules, the tool, never the material.
   const backend: string = session.delegation.responses.instructions;
   assert.match(backend, /call use_help once with the matching action/);
+  assert.match(backend, /call choose_set once: "1" for the first she offered, "2" for the second\. When they asked for other sets or other topics, call it with "other"\. Call it only when the student clearly chose or clearly asked/);
+  assert.deepEqual(
+    session.delegation.responses.tools.map((tool: { name: string }) => tool.name),
+    ["use_help", "choose_set"],
+    "no set is chosen yet: the backend may have the screen choose one",
+  );
   for (const id of offered) {
     const set = content.partA.find((s) => s.id === id);
     for (const wording of [set?.intro ?? "", set?.questions[0] ?? ""]) assert.equal(backend.includes(wording), false, "the backend is not told the sets");
@@ -267,13 +305,13 @@ test("on Live the browser's offer opens the session: the view names the engine, 
 
   const greeting: string = session.input[0].content[0].text;
   assert.match(greeting, /Open the conversation now/);
-  assert.match(greeting, /Do not read or ask the questions/);
+  assert.match(greeting, /Then stop: a step note from the app follows at once and says what is on the screen\. Present or ask nothing before it\./, "her hello stands alone: the step is presented once, when the room says so");
   for (const text of [voice, backend, greeting, session.safety_identifier]) assertNothingAboutHer(text, w, session_id);
   assert.match(session.safety_identifier, /^[0-9a-f]{48}$/, "a one-way hash, never her id");
 
   // A second grant in the same session is a reconnect: Aria comes back without greeting again.
   await go(w, PEOPLE.noa, "student.session_voice", { session_id, sdp: OFFER });
-  assert.match(sent[1].body.session.input[0].content[0].text, /The connection dropped for a moment and is back/);
+  assert.match(sent[1].body.session.input[0].content[0].text, /The connection dropped for a moment and is back\. .*Present nothing before it\./);
   assert.equal(sent[1].body.session.safety_identifier, session.safety_identifier, "the same student, the same identifier");
 
   // The audit log says a Live grant was handed out; neither the answer nor the provider's id is stored anywhere.
@@ -282,6 +320,121 @@ test("on Live the browser's offer opens the session: the view names the engine, 
   const stored = await everything(w);
   for (const secret of [ANSWER, LIVE_ID, OFFER]) assert.equal(stored.includes(secret), false);
   await go(w, PEOPLE.noa, "student.voice_metric", { session_id, metric: "first_audio_ms", value: 420 });
+});
+
+/* ------------------------------ Aria leads, by mode ------------------------------ */
+
+function liveBrief(mode: "learning" | "practice", part: "A" | "B" | "C", over: Partial<VoiceBrief> = {}): VoiceBrief {
+  const set = (mark: string) => ({ intro: `${mark} lead-in.`, questions: [`${mark} one?`, `${mark} two?`] as [string, string], sensitive: false, support: null, expected: null });
+  const slot = (response: VoiceSlotBrief["response"], chosen: boolean, clip: boolean): VoiceSlotBrief => ({
+    response,
+    state: "current",
+    chosen,
+    sets: chosen ? [set(response)] : [set(`${response}-first`), set(`${response}-second`)],
+    clip: clip ? { title: "A clip", knowledge: null } : null,
+    revealed: null,
+  });
+  const slots = part === "A" ? [slot("A", false, false)] : part === "B" ? [slot("B", true, false)] : [slot("C1", true, true), slot("C2", true, true)];
+  return { mode, kind: "part", level: 5, part, goal: null, minutes: 6, project: null, help: HELP, slots, ...over };
+}
+
+test("on Live Aria leads the session by voice: a conversation that eases a question in learning, the questions in their own words and help only through the app in practice", () => {
+  const learning = buildVoicePrompts(liveBrief("learning", "A"), "live");
+  const practice = buildVoicePrompts(liveBrief("practice", "A"), "live");
+
+  // Learning: one question at a time, a real exchange, and a stuck student is eased step by step, from another direction, never answered for.
+  for (const words of [
+    "- Say the lead-in in your own words, as the start of a conversation, then ask the first question only.",
+    "- Talk about it with the student: listen, respond to what they actually said, ask one small follow-up.",
+    "make it easier, gently and one small step at a time: first the same question in simpler words; then from another direction",
+    "Lead them to their own answer: never answer for them or hand them a ready reason, and never hurry them.",
+    "answer both questions in one recording, as in the exam. The recording is the answer.",
+    "easing a question in conversation is your teaching",
+    "You may talk about it in two or three sentences",
+  ]) {
+    assert.ok(learning.voice.includes(words), `learning: ${words}`);
+    assert.equal(practice.voice.includes(words), false, `practice carries a rule of learning: ${words}`);
+  }
+
+  // Practice: the student answers on their own. Aria asks in the words of the screen, and what eases a question is the help the app records.
+  for (const words of [
+    "- Say the lead-in, then ask the two questions in the words the note gives them",
+    "You do not hear the recording.",
+    'offer the help the screen has: "Would you like me to put the question another way?" or "Would you like a few ideas?". If they say yes, delegate to the backend (see Help)',
+    "Without that help, do not explain, simplify or suggest anything yourself.",
+    "Saying a question again yourself, in the same words, is not help: do not delegate for it.",
+    "Help with what the backend's note gives and nothing more.",
+    "Never say whether it was good, complete or correct.",
+  ]) {
+    assert.ok(practice.voice.includes(words), `practice: ${words}`);
+    assert.equal(learning.voice.includes(words), false, `learning carries a rule of practice: ${words}`);
+  }
+
+  // Both: the conversation is hers, the recorded answer is the student's, and a second attempt is not presented from the start.
+  for (const text of [learning.voice, practice.voice]) {
+    assert.match(text, /This is a conversation, not a reading: speak naturally and gently/);
+    // The delegation policy, under the headings Live's prompting guide uses: with wording of our own the voice delegated nothing (a run against the provider, 2026-12-09).
+    assert.match(text, /# Delegation policy\nBackend tools:\n- The teacher behind you: records in the app the help a student asks for and has the screen give it; has the screen choose the set the student chose, or show two other sets; writes what you say next\.\n\nDelegate to the backend when:\n- The student asks for help with a set \(see Help\)\.\n- The student tells you which of the two sets they choose, or asks for other sets\.\n- Something unexpected happened and you are not sure how to go on\.\n\nDo not delegate when:\n- You are greeting, presenting a set or asking its questions\.\n/);
+    assert.match(text, /When you delegate, say a word or two at most \("Sure\."\) and delegate at the same moment\./);
+    assert.match(text, /- session_ending: the session is over\. If it comes right after answer_submitted, say your word about the answer first\./);
+    for (const old of ["# Handing over", "Hand the conversation to the backend", "hand over"]) assert.equal(text.includes(old), false, `the handover is worded as delegation: ${old}`);
+    assert.match(text, /another attempt at a set, the student knows it: do not present it from the start/);
+    assert.match(text, /- answer_started: the student started recording an answer\. Stay silent and listen until answer_submitted/);
+    assert.equal(text.includes("## A set with a video"), false, "Part A has no clip");
+  }
+  assert.equal(learning.choice, true);
+  assert.equal(practice.choice, true);
+
+  // Part B: its one set is chosen, so nothing is offered and the backend has no choice to make.
+  const partB = buildVoicePrompts(liveBrief("practice", "B"), "live");
+  assert.equal(partB.choice, false);
+  for (const text of [partB.voice, partB.backend ?? ""]) {
+    assert.equal(text.includes("choose_set"), false);
+    assert.equal(text.includes("Two sets to choose from"), false);
+    assert.equal(text.includes("which of the two sets"), false);
+  }
+  assert.match(partB.voice, /## A set that is yours to present/);
+  // A set that was chosen, or whose answer is done, is not a choice either.
+  const done = liveBrief("learning", "A");
+  done.slots[0].state = "done";
+  assert.equal(buildVoicePrompts(done, "live").choice, false);
+
+  // Part C: the questions first, so the student knows what to look for; the conversation about the clip only once it was watched.
+  const clipLearning = buildVoicePrompts(liveBrief("learning", "C"), "live").voice;
+  const clipPractice = buildVoicePrompts(liveBrief("practice", "C"), "live").voice;
+  assert.match(clipLearning, /## A set with a video\n- When the note says the student has not watched the video yet: say the lead-in, tell them in a sentence or two what the two questions will ask, .*Say only what the questions ask, and nothing of what the video shows\. Talk about it only after clip_ended\./);
+  assert.match(clipLearning, /- clip_ended: the student finished watching the video\. Now talk about it with them, starting from the first question of the set on the screen; after another viewing, go on from where the two of you were\./);
+  assert.match(clipPractice, /ask the two questions in the words the note gives them, so they know what to listen for, and invite them to watch it on the screen and then answer\./);
+  assert.match(clipPractice, /- clip_ended: the student finished watching the video\. Invite them to answer when they are ready, in one recording; say the two questions again only if they ask\./);
+  for (const text of [clipLearning, clipPractice]) {
+    assert.match(text, /When the note says the video was watched, present the set as any other\. They may watch it again\./);
+    // Without it she took the silence of a student who was watching for a silence, and asked her question into the clip (a run against the provider, 2026-12-09).
+    assert.match(text, /- clip_started: the student is watching the video now\. Stay silent until clip_ended\.\n- clip_ended: /);
+  }
+  assert.equal(buildVoicePrompts(liveBrief("learning", "A"), "live").voice.includes("clip_started"), false, "a session with no video says nothing of one");
+
+  // "Hear again" is the screen's reading, word for word. She has the questions to say now, and said both once more right after it (a run against the provider, 2026-12-09).
+  const again = "After repeat_question the screen has just read the questions aloud: do not say them again; one short sentence that invites the student to go on, or nothing.";
+  for (const text of [clipLearning, clipPractice, buildVoicePrompts(liveBrief("practice", "A"), "live").voice]) {
+    assert.match(text, /a note tells you as it starts \(reading_started\)\. You do not hear the reading and the student is listening to it: stay silent\. A note tells you when it has been read: the student has just heard it, so do not say it again\./);
+    assert.equal(text.includes(again), true);
+    // She cannot hear the reading: told as it starts, like the clip, she does not speak into it.
+    assert.match(text, /- reading_started: the screen is reading aloud to the student now\. Stay silent until the student speaks to you or another note arrives\./);
+  }
+  assert.match(clipPractice, /- help_used: the student used help; the note says which, and gives what it shows them\. That is all you may add\. After repeat_question /);
+  assert.match(clipLearning, /- help_used: the student used help; the note says which, and gives what it shows them\. After repeat_question /);
+
+  // The first meeting has no sets: nothing to lead through, nothing to choose.
+  const intro = buildVoicePrompts(liveBrief("learning", "A", { kind: "intro", part: null, slots: [], help: [] }), "live");
+  assert.equal(intro.voice.includes("# Leading the conversation"), false);
+  assert.equal(intro.choice, false);
+  assert.match(intro.greeting ?? "", /ask your first easy question/);
+
+  // Realtime keeps its own rule: there the screen reads, and Aria never changes the wording.
+  const realtime = buildVoicePrompts(liveBrief("practice", "A"), "realtime");
+  assert.deepEqual({ backend: realtime.backend, greeting: realtime.greeting, choice: realtime.choice }, { backend: null, greeting: null, choice: false });
+  assert.match(realtime.voice, /Read each set exactly as written/);
+  for (const words of ["# Leading the conversation", "choose_set", "yours to present", "This is a conversation, not a reading", "After repeat_question", "reading_started"]) assert.equal(realtime.voice.includes(words), false, `Realtime: ${words}`);
 });
 
 test("on Live no grant without the gate: an exam, no AI consent, the notice of an earlier version, the limit; the provider is never called", async () => {

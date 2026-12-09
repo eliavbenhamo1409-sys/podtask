@@ -14,7 +14,8 @@
  *    the student records an answer, Aria's sound is off, and while it reads
  *    or plays she hears nothing either; the student may also stop her
  *    hearing at any time (`setHearing`);
- *  - `respond(callId, text)`: the result of a help the backend asked for.
+ *  - `respond(callId, text)`: the result of what the backend asked the
+ *    screen for (a help, or a set the student chose by voice).
  * It reports a snapshot for React (`subscribe`/`getSnapshot`): connecting,
  * live, speaking, listening, working, her words; and Aria's level on a
  * separate channel (`subscribeLevel`), so the mind can breathe with her
@@ -35,6 +36,7 @@ import {
   SpeechEdge,
   VoiceTimings,
   type LiveVoiceProblem,
+  type ToolCall,
   type VoiceMetric,
 } from "./live-voice-core.ts";
 
@@ -78,7 +80,8 @@ export interface LiveVoiceOptions {
   studentLevel(): number;
   /** The help actions of the session, the choices of `use_help`. */
   help: readonly HelpAction[];
-  onToolCall(call: { callId: string; action: HelpAction | null }): void;
+  /** A call of the model behind the voice: a help, or a set the student chose by voice. */
+  onToolCall(call: ToolCall): void;
   onMetric(metric: VoiceMetric): void;
 }
 
@@ -381,7 +384,7 @@ export class LiveVoice {
         this.set({ caption: this.captions.text });
         break;
       case "tool_call":
-        this.options.onToolCall({ callId: event.callId, action: event.action });
+        this.options.onToolCall({ callId: event.callId, name: event.name, action: event.action, choice: event.choice });
         break;
       default:
         break;
@@ -448,7 +451,7 @@ export class LiveVoice {
     return this.send({ type: "session.instructions.append", event_id: eventId("note"), delegation_id: null, content });
   }
 
-  /** The result of a help the backend asked for; the backend then goes on. */
+  /** The result of a call the backend made (a help, a chosen set); the backend then goes on. */
   respond(callId: string, text: string): void {
     const sent = this.send({ type: "response.item.create", event_id: eventId("tool"), item: { type: "function_call_output", call_id: callId, output: JSON.stringify({ screen: text }) } });
     if (sent) this.send({ type: "response.create", event_id: eventId("cont") });

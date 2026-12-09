@@ -244,6 +244,7 @@ export const STUDENT_VOICE_ACTIONS: RegisteredAction[] = [
           safety_id: (await services.sha256(`eu-voice:${session.student_id}`)).slice(0, 48),
           turn: { mode: VOICE_TURN[mode] },
           help: brief.help,
+          choice: prompts.choice,
         });
       } catch {
         // No voice this time: the screen goes on with written support.

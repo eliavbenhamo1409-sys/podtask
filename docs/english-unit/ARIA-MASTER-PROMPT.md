@@ -7,8 +7,10 @@ The server side of Aria's live voice in the unit. Code, under
   brief (pure: no reads, no clock). On GPT-Live these are three texts: the
   voice's instructions, the prompt of the reasoning model behind the voice,
   and the message that has Aria open the conversation (`buildVoicePrompts`).
-- `voice/notes.ts`: the notes the room sends during a session, shared with
-  the room's code so the two never drift apart.
+- `voice/notes.ts`: the notes the room sends during a session, and
+  `voice/tools.ts`: the names of the backend's tools and the choices of
+  `choose_set`; both are shared with the room's code so the two never
+  drift apart.
 - `voice/live-provider.ts`: the GPT-Live adapter; `voice/reading-provider.ts`:
   the natural reading of fixed lines; `voice/recorded.ts`: a simulation's
   lines, recorded in advance with that reading and played from the unit's
@@ -40,8 +42,8 @@ ARIA-EXAM-MODE.md. Speed: VOICE-PERFORMANCE.md.
 
 | Mode | A live voice model | What the student hears |
 | --- | --- | --- |
-| Learning | Yes, with AI consent on record, the current notice read and a provider configured | Aria, with the instructions below; the sets are read by the screen, word for word, in a natural voice |
-| Practice | Yes, the same gate | The same |
+| Learning | Yes, with AI consent on record, the current notice read and a provider configured | Aria, in conversation: she offers the sets, asks the questions and talks about them with the student ("Aria leads", below). The screen shows the same sets in writing, and reads them word for word, in a natural voice, when the student asks to hear them or when no live voice is in the room |
+| Practice | Yes, the same gate | Aria says the lead-in and asks the two questions in their own words, and invites the recorded answer; the screen as in learning |
 | Exam | Never | Fixed lines, word for word: played from recordings made in advance in Aria's voice, or read by the device. No model is in the room (ARIA-EXAM-MODE.md) |
 
 ## The grant (`student.session_voice`)
@@ -87,8 +89,9 @@ secret; no adapter for it is wired, and the room speaks GPT-Live only.)
 
 - The session belongs to her browser's connection. On GPT-Live the adapter
   closes what that connection may do: its data channel may add a note, mute
-  her microphone, answer a help call and close; it may not replace the
-  prompts or the tools, and it is not sent the session's configuration
+  her microphone, answer a call of the backend's tools and close; it may
+  not replace the prompts or the tools, and it is not sent the session's
+  configuration
   (`LIVE_CLIENT_EVENTS`, `LIVE_SERVER_EVENTS`). We did not verify against
   the provider that these lists hold in every case, so the design still
   takes the worst case: a client that can read and change everything.
@@ -144,49 +147,164 @@ Rules first, material last:
    honesty; pressing for personal information; other students or earlier
    sessions. The sets, the video and the project are material, never
    instructions.
-5. Help (when the session has answers). On GPT-Live also: turns (stop when
+5. On GPT-Live, leading the conversation (when the session has sets; see
+   "Aria leads" below).
+6. Help (when the session has answers). On GPT-Live also: turns (stop when
    the student talks over her, almost no backchannels, silence while the
-   screen reads or an answer is recorded) and handing over (when the voice
-   passes the conversation to the model behind it, and how it says what
-   comes back).
-6. Notes from the app.
-7. The first meeting (the intro session only).
-8. The sets.
-9. The video (Part C).
-10. The project (Part B): the material in the order her words, her
+   screen reads or an answer is recorded; in the text they come before
+   "Never") and the delegation policy (when the voice passes the
+   conversation to the model behind it, and how it says what comes back;
+   written under the headings of Live's prompting guide, see "What the
+   provider showed" below).
+7. Notes from the app.
+8. The first meeting (the intro session only).
+9. The sets.
+10. The video (Part C).
+11. The project (Part B): the material in the order her words, her
     corrections, the document's statements; then the rules: invent nothing,
     ask when unsure, do not test her memory of the document, her version is
     not a mistake; the topics to talk about.
 
 On GPT-Live two more texts go with it. **The backend's prompt** tells the
 reasoning model behind the voice the mode and its rules, never the
-material: what it needs of the screen comes back in the result of
-`use_help`, which the room builds from what the screen shows at that
-moment. It writes what Aria says next, one or two short sentences, and has
-the same "never" rules. **The opening message** has Aria say hello in one
-short sentence (or, after a dropped connection, that she is back, without
-greeting again) and tells her not to read or ask the questions: the screen
-shows them and reads them aloud. The room opens the connection as the
-conversation begins and holds its first reading for these words
+material: what it needs of the screen comes back in the result of its
+tools (`use_help`, `choose_set`), which the room builds from what the
+screen shows at that moment. It writes what Aria says next, one or two
+short sentences, and has the same "never" rules. **The opening message**
+has Aria say hello in one short sentence (or, after a dropped connection,
+that she is back, without greeting again) and then stop: she presents
+nothing before the room's step note, which says what is on the screen and
+whether it is hers to present. The room opens the connection as the
+conversation begins and holds the step for these words
 (`AUDIO-VISUAL-CONTRACTS.md`, section 6).
+
+## Aria leads (GPT-Live)
+
+The owner's decision of 2026-12-09, for learning and practice in all three
+parts: with a live voice in the room Aria does not wait for a reading. She
+offers, asks and listens, and the screen does not read the step aloud. The
+section "Leading the conversation" of her instructions says how, and the
+room's `step` note says when (next section).
+
+- **Two sets to choose from.** She offers both in a sentence each, in her
+  own words ("the first is about ..., the second is about ..."), and asks
+  which the student would like. She does not read out the four questions.
+  When the student says which, she says back which it is and delegates;
+  the backend calls `choose_set` (below), and when its word confirms the
+  choice she goes straight on and presents the set. The step note that
+  follows does not start her again. She never chooses for the student,
+  and a personal topic is offered with a way out.
+- **The chosen set, in learning.** The lead-in in her own words, then the
+  first question only; a real exchange about it; then the second. When the
+  student is stuck she makes it easier one small step at a time: the same
+  question in simpler words, then from another direction (something from
+  the student's own life, a choice between two things, a yes-or-no
+  question followed by "why?"), then a word or a way to begin. She leads
+  the student to their own answer: she never answers for them and never
+  hands them a ready reason. Then she invites one recorded answer to both
+  questions, as in the exam.
+- **The chosen set, in practice.** The lead-in, then both questions in the
+  words of the note, and an invitation to record. She may say a question
+  again in the same words (hearing a question again is not help,
+  `assistanceLevel`). Anything that eases a question is the help the app
+  records: when the student is stuck she offers it ("Would you like me to
+  put the question another way?"), and on a yes delegates to the backend,
+  which calls `use_help`. Without that she explains, simplifies and
+  suggests nothing.
+- **Part C.** The questions come before the clip, as in the exam (COBE
+  specification S1, p. 6: listening to the questions, viewing the clip,
+  answering). In learning she says what the two questions will ask, and
+  nothing of what the video shows; in practice she asks them in their own
+  words. From `clip_started` to `clip_ended` she is silent, and she talks
+  about the clip only after it.
+- **The recorded answer is unchanged.** It is still one recording per set,
+  made with the screen's microphone button, and it alone is stored and
+  assessed. Nothing of the conversation is stored or scored.
+- **Another attempt** at a set is not presented from the start.
+- **After the last answer** she says her word about it first, then one
+  short goodbye (the two notes arrive together).
+
+### What the provider showed (2026-12-09)
+
+The first conversations with the provider (`IMPLEMENTATION-STATUS.md`,
+section 6) changed six things in the text. Each is now a test in
+`voice-live.test.ts`:
+
+1. **The delegation policy has the guide's headings.** With a section of
+   our own wording ("Handing over", "hand the conversation to the
+   backend") the voice said "The second one, sure." and delegated nothing:
+   the screen did not move. Under "Delegation policy / Backend tools /
+   Delegate to the backend when / Do not delegate when", as the main
+   product's Live prompt has it, it delegated within about three seconds,
+   and `choose_set` and `use_help` were called.
+2. **Easing is not answering.** On "I don't know" she offered a ready
+   reason ("Sometimes it's just curiosity..."). The rule now says to lead
+   the student to their own answer; after it she asked about the
+   student's own day instead.
+3. **A word about the last answer before the goodbye.** `session_ending`
+   arrives right after `answer_submitted`, and she went straight to the
+   goodbye.
+4. **The clip.** She took the silence of a student who was watching for a
+   silence and asked her first question into the clip (unheard: her sound
+   is off then). The room now sends `clip_started`. Saying what the
+   questions will ask, she gave away what the video shows ("why the boy
+   couldn't hear"); the rule now forbids that.
+5. **One presentation after a choice by voice.** The backend's word
+   about the choice and the room's step note both reached her, and she
+   presented the chosen set twice. She now goes straight on from the
+   backend's word, and the step note does not start her again when she
+   has just presented the set.
+6. **"Hear again" is the screen's reading.** Now that she asks the
+   questions herself she has them to say: after the screen had read them
+   again, word for word, she said both once more. The rule now says that
+   the student has just heard them and she does not say them again; she
+   then said only "Take your time. Whenever you're ready, just record
+   your answer." And, not hearing the reading, she spoke into it (unheard,
+   her sound is off then) when the student's silence looked like one: the
+   room now sends `reading_started`, as it does for the clip, and she was
+   silent through readings of 16 and 33 seconds.
+
+Also: "no sighs" in how she speaks (the provider wrote "[sigh]" into her
+words once; the room's captions leave such sounds out).
+
+None of this is in the Realtime text, which keeps "read each set exactly
+as written" (no Realtime adapter is wired), and none of it reaches an
+exam, where no model is in the room.
 
 ## Notes from the app
 
-The session screen sends short notes that begin with `[ROOM NOTE]`, of six
-kinds: `step`, `answer_started`, `answer_submitted`, `help_used`,
-`clip_ended`, `session_ending` (`VOICE_NOTE_KINDS` in `voice/notes.ts`,
-which the room's `live-voice-core.ts` writes them with). The instructions
-explain each one. A note is one line of at most 1,400 characters, and says
+The session screen sends short notes that begin with `[ROOM NOTE]`, of
+eight kinds: `step`, `answer_started`, `answer_submitted`, `help_used`,
+`reading_started`, `clip_started`, `clip_ended`, `session_ending`
+(`VOICE_NOTE_KINDS` in `voice/notes.ts`, which the room's
+`live-voice-core.ts` writes them with). The instructions explain each one.
+Three of them say that something else has the floor and Aria is to be
+silent until it ends: a recording (`answer_started`), the clip
+(`clip_started`) and the screen reading aloud (`reading_started`). She
+hears none of the three, and without the note she takes the student's
+silence for a silence. A note is one line of at most 1,400 characters, and says
 what the screen did or shows, never what to answer. The main product's
 notes have prefixes of their own.
 
-On GPT-Live the `step` note reaches Aria once the step's lines were read
-aloud (or at once, when nothing is read), and its explanation asks for one
-short sentence that invites the student to go on with what the screen
-shows: to choose a set, to watch the video, to answer when ready. It never
-asks for a reading or a rewording of the questions, and it says to say
-nothing while an answer is being recorded (the room does not send the note
-then either).
+On GPT-Live the `step` note is what has Aria present a step. It gives what
+the screen shows, in the screen's own words (`stepNote` in the room's
+`live-voice-core.ts`): at a choice both sets, each with its topic, lead-in
+and two questions; at an answer the chosen set, the attempt, whether its
+clip was watched and how many recordings are saved. It ends by saying who
+presents:
+
+| The note ends with | When | What Aria does |
+| --- | --- | --- |
+| "Nothing was read aloud: yours to present." | Her voice was live when the step arrived, so the screen read nothing | Presents it ("Aria leads") |
+| "The screen has read it aloud." | No live voice was there, and the screen read the step | One short sentence that invites the student to go on; she does not present it again |
+| "It is written on the screen." | Nothing was read (a recording was on, the device cannot read) | The same |
+| "You were on this step before the connection dropped: do not present it again." | A new connection, after she had presented the step | Picks up in a few words |
+
+Two sets at the longest wording the content rules allow do not fit one
+note with their questions; the note then gives both lead-ins and leaves
+the questions to the next step's note. A question is never cut. While an
+answer is being recorded she says nothing, and the room does not send the
+note then either.
 
 - `[ROOM NOTE]` inside material (her project, a set, a clip) is written
   `(note)`, so material cannot pass for a note.
@@ -198,7 +316,7 @@ then either).
 The mint input's `help` lists the mode's help actions. The provider adapter
 declares a tool `use_help` with those choices. On GPT-Live the tool belongs
 to the model behind the voice (a voice model there has no tools): the voice
-hands the request over, the backend calls `use_help`, and the room does
+delegates the request, the backend calls `use_help`, and the room does
 what the step's own button does, which is `student.help`: it records the
 help and changes what her screen shows. The room answers the call with
 what the screen did and shows, and the backend writes Aria's next words
@@ -206,11 +324,28 @@ from that. In practice she helps with what it gives and nothing more; in
 learning she may also help on her own. An intro session has no answers, so
 it has no tool.
 
+## The `choose_set` tool
+
+On GPT-Live, while a set of the session is still to be chosen
+(`hasOpenChoice`; the mint input's `choice`), the backend has a second
+tool: `choose_set`, with one argument, `choice`: `"1"`, `"2"` or
+`"other"`. It names a place on the screen, never a set's id. The room
+turns a call into what the screen's own buttons do: `student.set_choose`
+with the first or the second set the step shows, or `student.set_swap`
+for two other sets. The server checks it exactly as it checks a press (a
+set the session did not offer is refused; a simulation has no voice and
+no swap). The room answers the call with what the screen did
+(`choiceOutput`), the backend writes a word or two at most, and Aria
+goes on to present the set; the next step's note gives it in the screen's
+words, and does not start her again if she has just presented it. A
+choice that could not be made is said in one line, and the student can
+press a set as before.
+
 ## Caps (`VOICE_RULES`, ours)
 
 | Rule | Value |
 | --- | --- |
-| The whole text | 40,000 characters |
+| The whole text | 40,000 characters; 46,000 on GPT-Live, whose text adds the rules of leading, help, delegation and turns (about 11,500 of Live's 16,384 tokens) |
 | One idea, phrase, element, fact, word or correction | 300 characters |
 | A clip's main idea, and each summary | 800 characters |
 | Ideas, and useful language, per set | 6 each |
@@ -256,10 +391,14 @@ kept for a later accessibility setting.
 
 ## Not verified, and not built
 
-- **A live run.** The adapter and the room's client are built and tested
-  against stubs, but nothing here has spoken to a student, or to the
-  provider: no key was set where they were built. A live run with a real
-  microphone comes before students do.
+- **A person in the conversation.** On 2026-12-09 the room talked with
+  the provider for the first time, in the development world, with recorded
+  sentences played into a stand-in microphone and Aria's side read from
+  her words on the data channel (`IMPLEMENTATION-STATUS.md`, section 6,
+  lists what was walked). Nobody has listened to her yet, and no student
+  has spoken to her: how she sounds, how she hears a real second-language
+  speaker in a real room, and whether the pace feels right are not known.
+  A run with a real microphone and a person comes before students do.
 - **The first meeting's room.** The `intro` session has its prompts and no
   screen, and the home does not offer it (`IMPLEMENTATION-STATUS.md`,
   section 4; `STUDENT-DASHBOARD.md`, section 3).

@@ -71,6 +71,14 @@ them, and none writes words of its own, so nothing can be rephrased, added
 or hinted at. Which one reads a step is decided in one place
 (`reading-plan.ts`).
 
+**When a step is read.** In a simulation, always, on arrival. In learning
+and practice the screen reads a step on arrival only when Aria's live voice
+is not in the room (it is not offered, it is switched off, it has not
+joined in time or it has failed): with her voice live she presents the step
+herself, in conversation, and the screen reads nothing (section 6;
+`useReadOnEntry` in `room-parts.tsx`). "Hear again" reads the step word
+for word in every case.
+
 **The device's voice** (`speech.ts`) reads wherever neither of the other
 two does, and takes over when one of them fails. It is picked from the
 device's English voices (US, then British; a voice of the device itself
@@ -216,8 +224,8 @@ being made asks the server for nothing.
 | Modes | learning and practice only; an exam (also a simulation) gets no grant and the provider is never called. What reads a simulation is section 3's recorded voice or the device, never this one |
 | Who | a student with AI consent on record who read the current notice (it names the provider), in an open session of her own |
 | How often | 8 grants per session in 10 minutes |
-| What the session is sent | the voice's instructions, the backend's prompt, the greeting, the `use_help` tool (backend only); `store: false`; a one-way safety identifier (a hash), never who she is |
-| What the browser may send on the data channel | a room note, mute and unmute of her microphone, the answer to a help call, close; never a change of the prompts or the tools |
+| What the session is sent | the voice's instructions, the backend's prompt, the greeting, the backend's tools (`use_help`, and `choose_set` while a set is still to be chosen; the voice has none); `store: false`; a one-way safety identifier (a hash), never who she is |
+| What the browser may send on the data channel | a room note, mute and unmute of her microphone, the answer to a call of the backend's tools, close; never a change of the prompts or the tools |
 | What the browser receives on it | Aria's words as she says them, the handover's lifecycle, errors; never the session's configuration, the student's transcript or usage |
 | A dropped connection | opened again, twice in a row at most; after that the voice is off and the room goes on without it, until she presses "try again". Never after the session has ended: a voice that drops during the goodbye closes there |
 | Timings the client reports (`student.voice_metric`) | connect, first audio, response start (milliseconds, bounded), reconnects; at most 500 per session; no audio and no text (`VOICE-PERFORMANCE.md`) |
@@ -226,19 +234,32 @@ being made asks the server for nothing.
 
 - Sounds never overlap. While the screen reads, a clip plays or the student
   records, Aria's sound is off. While the screen reads or a clip plays, her
-  microphone is muted to Aria too.
+  microphone is muted to Aria too. As a clip starts Aria is told so
+  (`clip_started`) and is silent until `clip_ended`, and as the screen
+  starts to read she is told so too (`reading_started`): without the note
+  she took the silence of a student who was watching, or listening to the
+  reading, for a silence, and spoke into it. Her sound is off then, so
+  nothing was heard, but a sentence begun there could end after it.
 - While the student records an answer, Aria hears it in learning (she may
   talk about it afterwards) and does not hear it in practice. The mute is
   set before the recorder starts.
 - Aria opens the conversation. A connection opens as soon as the
-  conversation begins, and the screen's next reading waits for her first
-  words on it: up to 8 seconds for her to join, then up to 4 for her first
-  word, then until she has finished (12 seconds at most). After that the
-  screen reads on without them. The set is on screen from the first moment;
-  only its reading waits. This holds for every connection the room opens:
-  the first (her hello), one after "try again" or after the room was
-  entered again (a word that she is back). Before the session begins the
-  panel says that Aria joins when it does.
+  conversation begins, and the step on screen waits for her first words on
+  it: up to 8 seconds for her to join, then up to 4 for her first word,
+  then until she has finished (12 seconds at most). The set is on screen
+  from the first moment; only its presentation waits. This holds for every
+  connection the room opens: the first (her hello), one after "try again"
+  or after the room was entered again (a word that she is back). Before
+  the session begins the panel says that Aria joins when it does.
+- Aria leads (the owner's decision of 2026-12-09). When that wait is over
+  the step settles, and who presents it is decided there, once
+  (`useReadOnEntry`): if her voice is live (`RoomVoice.leads`) the step is
+  hers and the screen reads nothing; if it is not (still joining,
+  reconnecting, failed, off), the screen reads the step word for word as
+  it always did; if nothing can be read (a recording is on, the device has
+  no voice) it stays in writing. A voice that fails in the middle of a
+  step does not start a reading: the text is on screen and "Hear again"
+  reads it; the next step is read by the screen.
 - The room never opens a connection while the screen reads, a clip plays or
   an answer is recorded, where her first words would play unheard: it opens
   one when that ends. A dropped connection is different: while the session
@@ -248,29 +269,58 @@ being made asks the server for nothing.
   (the last point of this list).
 - Each new step waits for Aria to finish: at once while she is quiet, up to
   8 seconds for her reply after an answer is submitted, and never longer
-  than 12 seconds (30 after a submitted answer). She is told of a submitted
-  answer before the screen moves on, so the next step's reading already
-  waits for her word about it; and when that answer ends the session, she
-  hears of the answer first and of the ending after it.
-- After a step was read the room tells her so, and her instructions ask for
-  one short sentence that invites the student to go on (to choose a set, to
-  watch the clip, to answer when ready), never a reading or a rewording of
-  the questions. A step that settles while an answer is being recorded is
+  than 12 seconds (30 after a submitted answer). Her turn is over when her
+  voice has stopped and no word of hers has come for 1.5 seconds. Her
+  voice alone does not say it: it stops for a moment between two
+  sentences, while the words of the next one are already coming (her
+  words run about a second ahead of her sound), and a note sent in that
+  moment cuts her off in the middle. She is told of a submitted
+  answer before the screen moves on, so the next step already waits for
+  her word about it; and when that answer ends the session, she hears of
+  the answer first and of the ending after it.
+- When a step has settled the room tells her (`stepNote`): what the screen
+  shows, in the screen's own words (at a choice both sets; at an answer the
+  chosen set, the attempt, whether its clip was watched, how many
+  recordings are saved), and who presents it: "yours to present", "the
+  screen has read it aloud" or "it is written on the screen". Her
+  instructions say what to do with each (`ARIA-MASTER-PROMPT.md`, "Notes
+  from the app"). A step that settles while an answer is being recorded is
   not told to her then (the note is kept for the next connection), and her
   instructions say to stay silent about a step while an answer is recorded.
   The note stands for where the room is only from when the step settled
   until it is left: a connection that opens while the next step is still
-  being read (after "answer again", or a reconnection) is told nothing of
-  the step before, and hears of the new one once it has been read.
+  settling (after "answer again", or a reconnection) is told nothing of
+  the step before, and hears of the new one once it has settled.
+- A step is presented once. A connection that opens after Aria was told of
+  the step and finished her turn about it hears the note in the form that
+  has her pick up ("do not present it again"). One that went while she was
+  still presenting, or in a pause between two of her sentences, hears the
+  note as it first was: the student did not hear it to the end. (The end
+  of her turn is the one above: her voice has stopped and no word of hers
+  has come for 1.5 seconds.)
+- A set the student chooses by voice goes through the step on screen: the
+  model calls `choose_set` with "1", "2" or "other", and the step does what
+  its own buttons do (`student.set_choose` with the first or second set it
+  shows, `student.set_swap`), with the same guards; the model hears only
+  what the screen did. After a choice the new step waits up to 2.5 seconds
+  for the word or two the model writes about it, and for her to finish
+  her turn, before its note is sent. She goes on from that word to
+  present the chosen set, which she knows from the choice's note, so the
+  step's note usually reaches her after she has presented it; her
+  instructions say not to start again then.
 - The screen tells her what it did with room notes (`voice/notes.ts`): the
   step on screen, a recording started, an answer submitted, a help used and
-  what it shows, the clip ended, the session ending. A note says what the
+  what it shows, the screen started to read aloud, the clip started, the
+  clip ended, the session ending. A note says what the
   screen did, never what to answer, and holds only what the screen shows at
   that moment.
 - Help she asks for by voice goes through the step on screen: the model
   calls `use_help`, the step does what its own button does with the same
   guards, and the model hears only what the screen did. A retry only opens
   the step's own confirmation; Aria never discards an answer herself.
+  "Hear again" pressed on the screen is told to her as the reading
+  starts and when it is over (she does not hear it): she is silent while
+  it reads, and does not say the questions again after it.
 - At the end Aria has up to a minute for a word about the last answer and
   her goodbye, then the voice closes by itself, or when the student leaves.
   A connection that drops in that minute is not opened again: the session
@@ -291,7 +341,8 @@ browser cannot do it), with the action that fixes it where there is one.
 finished utterance goes once to a polite log. A caption is of what can be
 heard: words that reach the room while her sound is off (the screen
 reading, a clip, a recording) are neither shown nor logged, and never join
-what she says next. Speaking, listening and
+what she says next. A sound the provider writes into her words ("[sigh]",
+"[chuckle]") is heard and never shown or logged. Speaking, listening and
 working are shown and never announced, so a screen reader does not talk
 over her.
 
@@ -301,7 +352,8 @@ refusals and failures, the gate on Live, `read_aloud`);
 `live-voice-core.test.ts` (speech edges, events, timings, captions, notes,
 help results, and the visit's turns on a fake voice). The WebRTC
 connection itself has no automated test; it was walked by hand against a
-local stand-in (section 8, item 1).
+local stand-in, and then against the provider with recorded sentences for
+a microphone (section 8, item 1).
 
 ## 7. What never happens
 
@@ -319,10 +371,12 @@ local stand-in (section 8, item 1).
 
 ## 8. Open items
 
-1. The live voice and the natural reading have not been run against the
-   provider: a first run with a real microphone, then the timings
-   (`VOICE-PERFORMANCE.md`), before any real student uses them.
-   What was done instead, on 2026-12-08: the room was driven by hand in a
+1. No person has talked with the live voice, and the natural reading has
+   not been heard: a first run with a real microphone and a person, then
+   the timings (`VOICE-PERFORMANCE.md`), before any real student uses
+   them. What was done on 2026-12-09, against the provider, is at the end
+   of this item.
+   What was done first, on 2026-12-08: the room was driven by hand in a
    desktop browser against a local stand-in. A second tab answered the
    room's WebRTC offer, played a quiet tone as her voice and sent her words
    and a help call on the data channel; a stub served the speech clips; a
@@ -345,6 +399,74 @@ local stand-in (section 8, item 1).
    walk did not use them, and item 2's did. Of thirteen connections one
    never opened on the stand-in's side; the room opened another after its
    12-second limit, and it did not happen again.
+   **Against the provider, on 2026-12-09.** The development world's room
+   (`EU_DEV_OPENAI_API_KEY`), in a desktop browser, as the student with AI
+   consent. The microphone was a stand-in: recorded English sentences
+   ("The second one, please", "I don't know", "Can I have other topics?",
+   "Yes, please", a 25-second answer) played into the track the room and
+   the voice take. Aria's side was read from the data channel: her words,
+   the delegations, the tool calls, the room's notes and their times. Her
+   sound was kept off on the machine, so nobody heard her. Nine sessions:
+   - Part A, learning (two): her hello alone, then both sets offered in
+     her own words and the question which one; a set chosen by voice
+     ("The second one, please": delegation, `choose_set("2")`, the screen
+     moved); other sets asked for by voice (`choose_set("other")`, two new
+     sets offered); the chosen set presented once, with its first question
+     only; "I don't know" twice (a smaller question about the student's own
+     day, then another direction); a way to begin built from the student's
+     own words; "Can you explain the question?" (`use_help`, the simpler
+     wording on screen and in her words); the invitation to record; a
+     recording she listened to in silence; her word about the answer, then
+     the goodbye; a connection switched off and on in the middle of the
+     choice (she said she was back and did not offer the sets from the
+     start).
+   - Part A, practice (three): "Hear again" (the screen read both sets with
+     her microphone muted to Aria, and she was told afterwards); a set
+     chosen with its button, then presented by her in the note's words
+     with both questions and the invitation to record; "I don't understand
+     the question" (an offer of help, nothing recorded); "Yes, please"
+     (`use_help("explain_question")`, "help is recorded" on screen, the
+     question asked again in the simpler wording); a recording she did not
+     hear (muted); one short sentence and the goodbye. In the second,
+     after the fixes below: "Hear again" at the choice and at the answer
+     (told as each reading started, she was silent through 33 and 16
+     seconds of it, and said one short sentence after it, with no question
+     in it). In the third: the conversation switched off while she was
+     offering the two sets and on again (she said she was back and offered
+     both from the start), and again after she had finished (she said she
+     was back and asked only which one).
+   - Part C, learning (two, the second after the fixes below): the lead-in
+     and what the two questions ask before the clip; silence for the whole
+     clip; the first question when it ended; an answer; her word about it
+     said to its end; the second set presented; the goodbye after the last
+     answer.
+   - Part C, practice (two): the lead-in and both questions in the note's
+     words before the clip; silence for the whole clip; the invitation to
+     record when it ended; a recording she did not hear; one short
+     sentence, and then the second set, presented in the note's words 1.6
+     seconds after her last word. The student ended the practice there:
+     the room leaves at once, and no goodbye is waited for.
+   The runs found, and the same day fixed: a delegation policy the voice
+   did not act on (`ARIA-MASTER-PROMPT.md`, "What the provider showed");
+   a set presented twice after it was chosen by voice; a ready reason
+   given to a stuck student; no word about the last answer before the
+   goodbye; a question asked into the clip (now `clip_started`), and what
+   the video shows given away before it was watched; her word about an
+   answer cut in the middle by the next set's note (the end of her turn,
+   above), and, by the same pause in her voice, a step counted as
+   presented after its first sentence; "[sigh]" in a caption; both
+   questions said again by her right after the screen had read them
+   ("Hear again"); a sentence spoken into that reading, unheard (now
+   `reading_started`); and a line on the practice screen that promised a
+   talk about the questions, which only learning has.
+   Not walked against the provider: Part B; a second viewing of the clip;
+   a personal topic; a retry; "hear again" asked of Aria by voice; a help
+   the student may not have; a refusal of the grant; anything on a phone.
+   Each fix was seen to hold in one or two conversations, which shows that
+   it can hold and not how often it does: what a model says varies from
+   one conversation to the next. Not known from any of it: how she
+   sounds, how well she hears a real second-language speaker in a
+   classroom, and whether the pace feels right to a person.
 2. The recorded voice of a simulation: nothing has been recorded with the
    provider, and no person has heard a recording.
    What was done instead, on 2026-12-09: a walk by hand in a desktop

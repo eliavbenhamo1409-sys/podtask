@@ -122,7 +122,7 @@ export function ReadyStep({ tools, step, bar }: { tools: RoomTools; step: ReadyS
               </Button>
             }
           />
-          <Check no={3} state={micOn ? "current" : "upcoming"} title={t("beginTitle")} line={t("beginLine")} />
+          <Check no={3} state={micOn ? "current" : "upcoming"} title={t("beginTitle")} line={t(!tools.live.waiting ? "beginLine" : view.mode === "learning" ? "beginLineLive" : "beginLineLivePractice")} />
         </ol>
         {step.say.length > 0 ? (
           <Card className={styles.card}>

@@ -16,7 +16,7 @@ parts of Aria's instructions are in ARIA-MASTER-PROMPT.md.
 | Feedback | None (nothing is assessed) |
 | Content | The practice bank only |
 | Clock | None |
-| Question wording | On screen, and read aloud |
+| Question wording | On screen; said by Aria in conversation, or read aloud by the screen |
 | Weight in the learning profile | 0.3, times 1 / 0.6 / 0.3 for independent / light / significant help |
 
 A learning session is never scored: its results screen shows no answers,
@@ -47,7 +47,9 @@ instructions say so in those words.
 - **After an answer** she may say one thing that worked, one thing to
   improve and a better way to say something, and offer another try.
 - **Help on her own.** She calls `use_help` when the student asks for help,
-  so that it is recorded; she may also help without being asked.
+  so that it is recorded; she may also help without being asked. Easing a
+  question in conversation is her teaching, and it is not recorded as
+  help: nothing in learning is scored.
 - **Pronunciation.** Only when a word could not be understood. An accent is
   not a mistake.
 
@@ -55,18 +57,46 @@ instructions say so in those words.
 
 - **Aria opens the conversation.** Her voice connects as the conversation
   begins, her opening message asks for a hello in one short sentence, and
-  the screen's first reading waits for it. After each reading her
-  instructions ask for one short sentence that invites the student to go
-  on (`AUDIO-VISUAL-CONTRACTS.md`, section 6).
-- The screen reads each set aloud, word for word, in a natural voice (the
-  device's voice when that fails); Aria never reads a set herself and never
-  changes its wording (`AUDIO-VISUAL-CONTRACTS.md`, sections 3 and 6).
+  the step waits for it (`AUDIO-VISUAL-CONTRACTS.md`, section 6).
+- **Aria leads it** (the owner's decision of 2026-12-09;
+  `ARIA-MASTER-PROMPT.md`, "Aria leads"). She offers the two sets in her
+  own words and asks which the student would like; the student may say it
+  or press a set. She then says the lead-in in her own words and asks the
+  first question only, talks about it with the student, and brings in the
+  second the same way.
+- **When the student is stuck** (a long silence, "I don't know", one-word
+  answers) she makes the question easier, one small step at a time: the
+  same question in simpler words; then from another direction (something
+  concrete from the student's own life, a choice between two things, a
+  yes-or-no question followed by "why?"); then a word the student is
+  looking for, or a way to begin. A few words of Hebrew are allowed. She
+  leads the student to their own answer: she never answers for them,
+  never hands them a ready reason, and never hurries. (Against the
+  provider on 2026-12-09 she first answered "I don't know" with a reason
+  of her own; with this rule she asked about the student's own day
+  instead.)
+- **Then one recorded answer.** When both questions were talked about she
+  invites the student to press the microphone and answer both in one
+  recording, as in the exam. A student who would rather record straight
+  away may. The recording is the answer; the conversation before it is
+  not stored.
+- **Part C.** She says the lead-in and what the two questions will ask
+  before the clip, so the student knows what to look for, with nothing of
+  what the video shows. She is silent while it plays, and talks about it
+  only once it was watched.
+- **After an answer** she says what worked, one thing to improve and a
+  better way to say something, in two or three sentences; after the last
+  answer of the session that comes before her goodbye.
+- The screen shows the same sets in writing. It reads them aloud, word for
+  word, in a natural voice (the device's voice when that fails) when the
+  student asks to hear them again, and whenever no live voice is in the
+  room (`AUDIO-VISUAL-CONTRACTS.md`, sections 3 and 6).
 - **Aria hears the answer the student records**, so that she can talk about
   it afterwards. She stays silent while it is recorded.
-- After an answer is submitted the screen waits for her reply before it
-  reads on.
-- Help the student asks for by voice goes through the step on screen, with
-  the same record and the same guards as its buttons.
+- After an answer is submitted the next step waits for her reply.
+- Help the student asks for by voice, and a set the student chooses by
+  voice, go through the step on screen, with the same record and the same
+  guards as its buttons.
 
 ## Language
 
@@ -104,6 +134,12 @@ answer key (elements, alternatives within their caps, a fact's moment) only
 where a person approved it, nothing of a clip's sets beside a clip nobody
 approved, the clip's content only for an approved clip, the intro, the
 rules of the mode, and the builder applying the mode rules on its own.
+`tests/english-unit/voice-live.test.ts`: on GPT-Live, the rules of leading
+a learning conversation, and that none of them is in practice's text.
+
+Walked against the provider on 2026-12-09, in Parts A and C, with recorded
+sentences for a microphone and nobody listening
+(`AUDIO-VISUAL-CONTRACTS.md`, section 8, item 1).
 
 What this opens: Aria may say aloud anything her instructions hold (on
 GPT-Live the instructions themselves stay on the server,

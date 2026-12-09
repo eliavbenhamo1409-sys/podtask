@@ -3,9 +3,11 @@
 /**
  * Small pieces the room's steps share: a set as the student sees it, the
  * microphone's level, and the two things every step does when it appears
- * (moves focus to its title, and reads its lines aloud once).
+ * (moves focus to its title, and is presented once: by Aria's live voice
+ * when she is in the room, otherwise read aloud by the screen).
  */
 import { useEffect, useRef } from "react";
+import type { StepPresenter } from "@/lib/english-unit/client/live-voice-core";
 import type { MicRecorder } from "@/lib/english-unit/client/recorder";
 import type { SpeakOutcome } from "@/lib/english-unit/client/speech";
 import type { SetPromptView } from "@/lib/english-unit/types";
@@ -114,15 +116,22 @@ export function useStepFocus<T extends HTMLElement>() {
 }
 
 /**
- * Reads a step's lines aloud once, when it appears, and stops when it goes.
- * With Aria's live voice on, the reading waits until she has had her turn
- * (`RoomVoice.quiet`), and is left out when the student has meanwhile
- * started an answer or a reading of her own. `onDone` runs when every line
- * was read to the end. `onSettled` runs once the step is ready for a
- * conversation: after the reading ends in any way (`read` says whether every
- * line was heard), or at once when nothing is read.
+ * Presents a step once, when it appears, and stops when it goes.
+ *
+ * With Aria's live voice in the room she presents the step herself: once
+ * she has had her turn (`RoomVoice.quiet`) the step settles as hers, and
+ * nothing is read aloud. With no live voice (an exam, a voice that is off
+ * or could not open) the screen reads the lines aloud, word for word, as
+ * before. Either is left out when the student has meanwhile started an
+ * answer or a reading of her own.
+ *
+ * `onDone` runs when the screen read every line to the end. `onSettled`
+ * runs once the step is ready for a conversation, with who presents it
+ * (`StepPresenter`): Aria, the screen that has just read it, or nobody now
+ * (it is written on the screen). A step that presents nothing on arrival
+ * (`enabled` false, or no lines) settles at once as written.
  */
-export function useReadOnEntry(tools: Pick<RoomTools, "say" | "voice" | "live" | "mic">, lines: readonly string[], enabled: boolean, onDone?: () => void, onSettled?: (read: boolean) => void) {
+export function useReadOnEntry(tools: Pick<RoomTools, "say" | "voice" | "live" | "mic">, lines: readonly string[], enabled: boolean, onDone?: () => void, onSettled?: (presenter: StepPresenter) => void) {
   const { say } = tools;
   const { speaker } = tools.voice;
   const { room } = tools.live;
@@ -137,20 +146,23 @@ export function useReadOnEntry(tools: Pick<RoomTools, "say" | "voice" | "live" |
 
   useEffect(() => {
     if (!enabled || text === "") {
-      settled.current?.(false);
+      settled.current?.("written");
       return () => room.stepLeft();
     }
     let live = true;
     void room
       .quiet()
-      .then((): Promise<SpeakOutcome> | SpeakOutcome => {
-        if (!live || recorder.isRecording || speaker.getSnapshot().speaking) return "stopped";
-        return say(text.split("\n"));
+      .then(async (): Promise<StepPresenter> => {
+        if (!live || recorder.isRecording || speaker.getSnapshot().speaking) return "written";
+        // Aria is in the room: the step is hers to present, in conversation.
+        if (room.leads()) return "aria";
+        const outcome: SpeakOutcome = await say(text.split("\n"));
+        if (outcome !== "done") return "written";
+        if (live) done.current?.();
+        return "screen";
       })
-      .then((outcome) => {
-        if (!live) return;
-        if (outcome === "done") done.current?.();
-        settled.current?.(outcome === "done");
+      .then((presenter) => {
+        if (live) settled.current?.(presenter);
       });
     return () => {
       live = false;

@@ -1,7 +1,14 @@
 "use client";
 
 /**
- * One answer: the set she chose, read aloud as written, and the microphone.
+ * One answer: the set she chose, and the microphone.
+ *
+ * With Aria's live voice in the room she presents the set herself and talks
+ * about it with the student: the room's note gives her the set as the
+ * screen shows it, whether its clip was watched, and what is already
+ * recorded. With no live voice the screen reads the set aloud as written.
+ * Either way the recording made here is the answer, and nothing about it
+ * changes: it is what the server stores and what is assessed.
  *
  * A recording is made on this device (WAV, 16 kHz, mono), then the server
  * names where it goes (`recording_start`), the file goes straight to
@@ -21,7 +28,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { euErrorCode, isTransient } from "@/lib/english-unit/client/errors";
-import { answerStartedNote, answerSubmittedNote, helpUsedNote, stepNote, type HelpOutcome } from "@/lib/english-unit/client/live-voice-core";
+import { answerStartedNote, answerSubmittedNote, helpUsedNote, stepNote, type HelpOutcome, type NoteStep } from "@/lib/english-unit/client/live-voice-core";
 import type { Recording } from "@/lib/english-unit/client/recorder";
 import { uploadFile } from "@/lib/english-unit/client/upload";
 import type { HelpAction, UiLocale } from "@/lib/english-unit/types";
@@ -54,7 +61,7 @@ export function AnswerStep({ tools, step, bar }: { tools: RoomTools; step: Answe
   const device = useTranslations("euDevice");
   const shell = useTranslations("euShell");
   const locale = useLocale() as UiLocale;
-  const { view, mic, voice, voiceState, live, busy, online, remaining, act, call, report, fail, say, pauseClip, setActivity, setFiles, openNotice, submitted } = tools;
+  const { view, mic, voice, voiceState, live, busy, online, remaining, act, call, report, fail, say, pauseClip, clipWatched, setActivity, setFiles, openNotice, submitted } = tools;
   const { speaker } = voice;
   const { room } = live;
   const { recorder } = mic;
@@ -78,12 +85,21 @@ export function AnswerStep({ tools, step, bar }: { tools: RoomTools; step: Answe
   const [discardOpen, setDiscardOpen] = useState(false);
   const [expired, setExpired] = useState(false);
 
+  // Aria is told the set as the screen shows it. A clip counts as watched once it was seen to its end here; the second set of Part C and an answer with a recording come after it.
+  const noted: NoteStep = {
+    kind: "answer",
+    response: step.response,
+    attempt: step.attempt,
+    set: step.set,
+    files: step.files,
+    clip: step.clip === null ? "none" : clipWatched || step.response === "C2" || step.files > 0 ? "watched" : "unwatched",
+  };
   useReadOnEntry(
     tools,
     step.say,
     autoRead,
     () => setHeard(true),
-    (read) => room.stepSettled(stepNote({ kind: "answer", response: step.response, attempt: step.attempt, clip: step.clip !== null }, read)),
+    (presenter) => room.stepSettled(stepNote(noted, presenter), stepNote(noted, presenter, true)),
   );
 
   const full = step.files >= step.rules.max_files;

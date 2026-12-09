@@ -14,9 +14,10 @@
  * the microphone, so where one is offered and switched on the room asks
  * for the microphone as the conversation begins, not at the first
  * recording; and it tells the room's voice that one is on its way before
- * the step reads on arrival, so the first reading waits for her hello
- * (`RoomVoice.expect`). Where no conversation is offered (an exam, no AI
- * consent, no provider) nothing here asks for anything.
+ * the step is presented on arrival, so the step waits for her hello
+ * (`RoomVoice.expect`) and she then presents it herself (`leading`). Where
+ * no conversation is offered (an exam, no AI consent, no provider) nothing
+ * here asks for anything, and the screen reads its lines aloud.
  */
 import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
 import { sessionEndingNote } from "@/lib/english-unit/client/live-voice-core";
@@ -40,6 +41,8 @@ export interface LiveRoom {
   joining: boolean;
   /** The session has not begun: Aria joins when it does. */
   waiting: boolean;
+  /** A live conversation is on, or on its way: Aria presents each step herself, and the screen's words say so. False once the voice has failed: the screen reads aloud again. */
+  leading: boolean;
 }
 
 const SWITCH_KEY = "eu.live-voice";
@@ -107,7 +110,7 @@ export function useLiveVoice({ view, mic, online, call }: { view: SessionView; m
     });
   });
 
-  // Before the step's own effects (it reads on arrival): a voice is on its way, so the first reading waits for Aria's hello.
+  // Before the step's own effects (it is presented on arrival): a voice is on its way, so the first step waits for Aria's hello.
   const coming = wanted || micPending;
   useLayoutEffect(() => {
     room.expect(coming);
@@ -135,5 +138,6 @@ export function useLiveVoice({ view, mic, online, call }: { view: SessionView; m
     // Also a voice that is wanted and not opened yet: the moment before it opens, or while it waits for a reading, a clip or a recording to end.
     joining: micPending || (wanted && snapshot.status === "off"),
     waiting: offered && on && view.status === "created",
+    leading: coming && snapshot.status !== "failed",
   };
 }
