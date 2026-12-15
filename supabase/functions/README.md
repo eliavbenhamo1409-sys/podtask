@@ -54,7 +54,7 @@ its own copy of the shared files). Never redeploy for comment-only changes.
 | grading-worker | v3 (2026-10-15) | yes — lanes keep claiming for 120 s; `verify_jwt = false` (auth in the function) |
 | create-guest-session | v2 (2026-10-14) | yes — rate limit |
 | live-session | v4 (2026-11-28) | yes (verify with `node scripts/live-selfcheck.mjs`) — new function (GPT-Live engine); nothing else was redeployed for it |
-| eu | not deployed | new (English Unit); deploy only with the owner's approval, after its migration, with every `_shared/english-unit` file it imports. Its voice stays off until `EU_OPENAI_API_KEY` is set, a separate approval (`docs/english-unit/IMPLEMENTATION-STATUS.md`, section 5) |
+| eu | v1 (2026-12-15) | yes — from podtask2 at 18ab3f1, with the owner's approval, after its migration; `supabase functions deploy eu --use-api` (99 files with its imports, too many to send through MCP); `verify_jwt` on. Its voice stays off until `EU_OPENAI_API_KEY` is set, a separate approval (`docs/english-unit/IMPLEMENTATION-STATUS.md`, section 5) |
 
 **Realtime model rollback (no redeploy):** set the function secret
 `realtime_model=gpt-realtime` (Supabase dashboard → Edge Functions →

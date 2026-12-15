@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Status | Written and tested on Postgres (`pglite`, built from the whole migration chain). **Not applied to any database, and the `eu` edge function is not deployed.** The only Supabase project is the production one that podtask.org uses, so applying this migration changes the live product's database; it needs the owner's explicit approval for that change (`CLAUDE.md`). |
+| Status | Written and tested on Postgres (`pglite`, built from the whole migration chain). **Applied to the production project on 2026-12-15** with the owner's approval (migration `english_unit`, through the Supabase MCP), and the `eu` edge function deployed (section 8). The only Supabase project is the production one that podtask.org uses; any further change to these tables needs the owner's explicit approval (`CLAUDE.md`). |
 | Verified against | `supabase/migrations/20261207000001_english_unit.sql` at commit dadac96, by reading it and by `tests/english-unit/sql-store.test.ts` (13 tests) and `on-postgres.test.ts` (176 tests: the engine suites again on Postgres), all passing on 2026-12-09 |
 | Code described | The migration; `supabase/functions/_shared/english-unit/` `tables.ts` (row types), `sql-schema.ts` (the column map), `store.ts` (the store contract), `memory-store.ts` and `sql-store.ts` (its two implementations), `http/` (the edge function's Postgres and storage adapters), `supabase/functions/eu/index.ts` |
 | Open items | Section 9 |
@@ -149,7 +149,12 @@ a difference fails a test.
 
 ## 8. Applying it
 
-Not done. In order, each step only with the owner's approval for it:
+Done on 2026-12-15, steps 1 to 3 (`IMPLEMENTATION-STATUS.md`, section 5):
+the applied schema matched a PGlite run of this file on the chain without
+the platform migration, object for object (21 tables, 10 unique and 28
+ordinary indexes, `eu_purge_student`, two buckets, RLS on with no policies,
+no privileges for `anon` or `authenticated`). Step 4 is still open. The
+steps, in order, each only with the owner's approval for it:
 
 1. Confirm, read only, that no Supabase GitHub integration applies
    migrations by itself on a push of this branch.

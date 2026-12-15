@@ -2,14 +2,14 @@
 
 | | |
 | --- | --- |
-| Status | The state of the unit on 2026-12-08, at commit d7e2059, which added this file. The commits after it changed only this file, until one reorganised the bars and the student's home (`STUDENT-DASHBOARD.md`, sections 1 and 3; `DESIGN-SYSTEM.md`, section 4), and 1442ff1 connected Aria's live voice and a natural reading voice in code (section 3); c6c0733, ff835ea and 8b51c63 then made her open the conversation before anything is read and took a meeting no screen can hold out of the home's next step; 2ba91ff fixed five defects of the room that a browser run against a local stand-in for the voice provider showed (section 6); c8e8d90 and dadac96 made a simulation play recordings made in advance in Aria's voice, by the owner's decision (sections 2, 3 and 7); 148beda connected a real transcription and assessment in the development world only, with the developer's own key (sections 2, 3, 6, 7 and 8); 1082b7f made Aria lead learning and practice in conversation, by the owner's decision, and fixed what her first conversations with the provider showed, in the development world (sections 2, 6, 7 and 8); 348264a has the screen read a step that Aria's voice left unpresented when it failed for good, and tells a connection that opens after a clip that the clip was watched (sections 6 and 8). **Nothing of the unit is deployed**: its commits are on the local `test` branch and have not been pushed, the migration is not applied, and the `eu` edge function is not deployed. |
+| Status | The state of the unit on 2026-12-08, at commit d7e2059, which added this file. The commits after it changed only this file, until one reorganised the bars and the student's home (`STUDENT-DASHBOARD.md`, sections 1 and 3; `DESIGN-SYSTEM.md`, section 4), and 1442ff1 connected Aria's live voice and a natural reading voice in code (section 3); c6c0733, ff835ea and 8b51c63 then made her open the conversation before anything is read and took a meeting no screen can hold out of the home's next step; 2ba91ff fixed five defects of the room that a browser run against a local stand-in for the voice provider showed (section 6); c8e8d90 and dadac96 made a simulation play recordings made in advance in Aria's voice, by the owner's decision (sections 2, 3 and 7); 148beda connected a real transcription and assessment in the development world only, with the developer's own key (sections 2, 3, 6, 7 and 8); 1082b7f made Aria lead learning and practice in conversation, by the owner's decision, and fixed what her first conversations with the provider showed, in the development world (sections 2, 6, 7 and 8); 348264a has the screen read a step that Aria's voice left unpresented when it failed for good, and tells a connection that opens after a clip that the clip was watched (sections 6 and 8). **Deployed on 2026-12-15** (section 5): `test` pushed at 18ab3f1, the migration applied to the production project, the `eu` function deployed (v1), and the owner's account made the first unit administrator. Not done yet: the built-in bank is not installed, `EU_OPENAI_API_KEY` is not set (no live voice), and test.podtask.org is not attached to a deployment (Vercel answers `DEPLOYMENT_NOT_FOUND`). |
 | Verified against | The code, the test runs and the hand checks named in each section, and the other documents of this folder (section 9) |
 | Code described | Everything the unit adds: `supabase/functions/_shared/english-unit/`, `supabase/functions/eu/`, `supabase/migrations/20261207000001_english_unit.sql`, `app/[locale]/englishunit/`, `app/api/eu-dev/`, `components/english-unit/`, `lib/english-unit/`, `lib/i18n/messages/english-unit/`, `public/english-unit/`, `tests/english-unit/` |
 | Open items | Sections 3 to 7 |
 
 ## 1. What a visitor sees
 
-**Today, nothing:** the unit is on no deployment.
+**Today (2026-12-15):** the backend is live (section 5) and the web app is built on Vercel, but test.podtask.org is not attached to a deployment, so a visitor reaches the unit only through a local server on the real project (`podtask2-live`, port 3500, an origin the `eu` function allows). There, a signed-in student got her real first screen from the `eu` function; the first call after the function sleeps took about 5 seconds (longer than the 3.5 second server prefetch), so the browser fetched the view itself. Until the bank is installed every part says there is nothing to practise at her level.
 
 **A production build of this code** (`next build`), deployed as it is,
 serves every route under `/englishunit`. With no unit backend, every page
@@ -109,7 +109,23 @@ tests exist; for the others the services do not.
 - The calibration bench and a place to keep calibration reports
   (`CALIBRATION-PROTOCOL.md`, section 12).
 
-## 5. Not deployed
+## 5. Deployment
+
+Done on 2026-12-15, with the owner's approval: steps 1 to 4 below (step 2's
+Preview environment not checked: no Vercel access; step 4's secrets not
+set), and the `eu_staff` row of step 5 (the owner's own account).
+Step 1: no Supabase GitHub integration (no Supabase check on the repository's
+commits; the one preview branch is not tied to git). Step 3 went through the
+Supabase MCP as one migration (`english_unit`, recorded under the version
+MCP gives, not 20261207000001); a fingerprint of every column, constraint,
+index, privilege, the function and the buckets matched a PGlite run of the
+same file on the chain without the platform migration (production has
+neither the platform migration nor its tables). The platform migration was
+not applied. Step 4 used the CLI (`--use-api`); `EU_ALLOWED_ORIGINS` is not
+set, so the defaults apply. Left: installing the bank (step 6, the
+administrator's button in the content library), the voice secret, a
+visitor's address (test.podtask.org has to be attached to the `test` branch
+in Vercel), and steps 7 and 8.
 
 Each step needs the owner's explicit approval, because the only Supabase
 project is the production one (`DATABASE-CONTRACTS.md`, section 8):
