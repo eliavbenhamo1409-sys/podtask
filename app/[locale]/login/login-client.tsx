@@ -11,6 +11,7 @@ import { CheckBadge } from "@/components/podtask/check-badge";
 import { NeuralMind } from "@/components/podtask/neural-mind";
 import { useOcean } from "@/components/providers/theme-provider";
 import { clearCachedProfileInitial } from "@/lib/student/profile-initial";
+import { areaForLoginTab, localStore, writeArea } from "@/lib/english-unit/area-choice";
 import { signInEmailFor } from "@/lib/auth/username";
 import { MOCK_MODE } from "@/lib/env";
 import type { Database } from "@/lib/supabase/database.types";
@@ -66,6 +67,8 @@ export function LoginClient({
     document.cookie = STALE_GUEST_COOKIE_CLEAR;
     // Whoever signs in next may be a different student.
     clearCachedProfileInitial();
+    // The English Unit's area is chosen by the tab of the sign-in to come.
+    writeArea(localStore(), null);
     // Warm the SDK chunk in the background, so sign-in has nothing left to
     // download. The dashboard route is prefetched only in mock mode: with real
     // auth this visitor is still signed out, so the prefetch would cache the
@@ -176,6 +179,10 @@ export function LoginClient({
         }
       }
       leaving = true;
+      // A lecturer's account also holds the English Unit's student role: the
+      // tab she signed in with picks the area its address opens for her
+      // (lib/english-unit/area-choice.ts). A preference, never a permission.
+      writeArea(localStore(), areaForLoginTab(mode));
       enterStudio(mode);
     } catch {
       setError(t("auth.errorGeneric"));

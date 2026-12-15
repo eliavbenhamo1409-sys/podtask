@@ -308,8 +308,9 @@
 
 /*
  * A phone: every bar takes two rows, and her name gives way to her initial. In the student's and the teacher's bar the
- * language switch keeps only its globe, and the link to the other staff area (same class) loses its side padding, so
- * the brand and the account still share the first row down to 360px; the language's name stays its accessible name.
+ * language switch keeps only its globe, and the link to the other area (same class) loses its side padding, so the
+ * brand and the account still share the first row down to 360px; the language's name stays its accessible name. An
+ * account with two other areas (a teacher who also edits content, or practises with a level) takes a third row there.
  */
 @media (max-width: 640px) {
   .shell :where(main, main *) {
@@ -328,6 +329,10 @@
     justify-content: center;
     min-inline-size: 44px;
     padding-inline: 0;
+  }
+  /* Two links to other areas (a teacher who also edits content): without their padding they would read as one phrase. */
+  .areaLink + .areaLink {
+    margin-inline-start: 10px;
   }
   .nav {
     order: 3;

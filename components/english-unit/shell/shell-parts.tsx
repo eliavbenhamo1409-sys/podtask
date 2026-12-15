@@ -1,11 +1,12 @@
 "use client";
 
-/** Pieces every area's bar shares: a tab's label with its pending state, the person's name, the link to her other area, and the language switch. */
-import { createContext, useContext, type ReactNode } from "react";
+/** Pieces every area's bar shares: a tab's label with its pending state, the person's name, the links to her other areas, and the language switch. */
+import { createContext, useContext, useSyncExternalStore, type ReactNode } from "react";
 import { useLinkStatus } from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useEuQuery, type EuPrefetched } from "@/lib/english-unit/client/provider";
 import { euRoutes } from "@/lib/english-unit/client/routes";
+import { localStore, otherAreas, readArea, writeArea, type EuArea, type EuAreaName } from "@/lib/english-unit/area-choice";
 import type { EuRole } from "@/lib/english-unit/types";
 import { Link, usePathname } from "@/lib/i18n/navigation";
 import { GlobeIcon } from "@/components/podtask/icons";
@@ -15,8 +16,9 @@ import styles from "./shell.module.css";
 /**
  * Where an account that is not (only) a student belongs in the unit: a
  * teacher's area first, then the content library. Null for a student.
- * A teacher's account also holds the student role (`sql-store.ts`), so the
- * unit's address takes her to her own area.
+ * A teacher's account also holds the student role (`sql-store.ts`): the
+ * unit's address takes her to her own area unless she chose to practise
+ * (`lib/english-unit/area-choice.ts`, `useChosenArea`).
  */
 export function areaFor(roles: readonly EuRole[]): string | null {
   if (roles.includes("teacher")) return euRoutes.teacher();
@@ -58,24 +60,49 @@ export function AccountName({ whoami }: { whoami: WhoAmI }) {
   );
 }
 
-/** A link to the other staff area the account holds, if any: a teacher who also edits content, an administrator. */
-export function AreaLinks({ current, whoami }: { current: "teacher" | "content"; whoami: WhoAmI }) {
+// Read in this tab only: another tab's choice does not move a page that is already open.
+const noSubscription = () => () => {};
+const readChosen = () => readArea(localStore());
+const notReadYet = () => undefined;
+
+/**
+ * The area this browser chose for the unit's address, at sign-in or through
+ * a bar's link: null when none is recorded, undefined during the server's
+ * render and hydration, which never see the browser's storage.
+ */
+export function useChosenArea(): EuArea | null | undefined {
+  return useSyncExternalStore(noSubscription, readChosen, notReadYet);
+}
+
+const AREA_HREF: Record<EuAreaName, () => string> = {
+  student: euRoutes.home,
+  teacher: euRoutes.teacher,
+  content: euRoutes.content,
+};
+
+/**
+ * The links to the account's other areas: a teacher moves between her area
+ * and practice, an editor to the content library. Following the link to
+ * practice or to the teacher's area also records it as the area the unit's
+ * address opens, as the login page's tab does.
+ */
+export function AreaLinks({ current, whoami }: { current: EuAreaName; whoami: WhoAmI }) {
   const t = useTranslations("euShell.areas");
   const who = useEuQuery("account.whoami", {}, { initial: whoami, staleMs: 5 * 60_000 });
-  const roles = who.data?.roles ?? [];
-  const other =
-    current === "teacher"
-      ? roles.includes("content_admin") || roles.includes("eu_admin")
-        ? { href: euRoutes.content(), label: t("content") }
-        : null
-      : roles.includes("teacher")
-        ? { href: euRoutes.teacher(), label: t("teacher") }
-        : null;
-  if (!other) return null;
+  const areas = otherAreas(current, who.data?.roles ?? []);
   return (
-    <Link href={other.href} className={styles.lang}>
-      <TabLabel>{other.label}</TabLabel>
-    </Link>
+    <>
+      {areas.map((area) => (
+        <Link
+          key={area}
+          href={AREA_HREF[area]()}
+          className={`${styles.lang} ${styles.areaLink}`}
+          onClick={area === "content" ? undefined : () => writeArea(localStore(), area)}
+        >
+          <TabLabel>{t(area)}</TabLabel>
+        </Link>
+      ))}
+    </>
   );
 }
 
