@@ -10,14 +10,17 @@
  *    (`auth.getUser`); the gateway's own JWT check stays on.
  *  - Files: the private buckets `eu-recordings` and `eu-documents`, through
  *    signed URLs only (`storage.ts`).
- *  - Models: only Aria's voice, and only when the unit's own secret
- *    `EU_OPENAI_API_KEY` is set: her live voice on GPT-Live
+ *  - Models: only Aria's voice: her live voice on GPT-Live
  *    (`voice/live-provider.ts`) and the natural reading of fixed lines
  *    (`voice/reading-provider.ts`), in learning and practice, for a student
- *    with AI consent. Without it, and for everything else, the unit takes
- *    the paths that need no model (a teacher assesses; written support and
- *    the device voice instead of a live voice) and says so on screen. The
- *    main product's OpenAI secrets are never read here.
+ *    with AI consent. The key is the unit's own secret `EU_OPENAI_API_KEY`
+ *    when it is set; until then, by the owner's decision of 2026-12-15, the
+ *    main product's `openai_realtime`, the key `live-session` uses for the
+ *    same GPT-Live model (so the unit shares its limits and bill with the
+ *    live interviews). With neither, and for everything else, the unit
+ *    takes the paths that need no model (a teacher assesses; written
+ *    support and the device voice instead of a live voice) and says so on
+ *    screen. No other secret of the main product is read here.
  *
  * Deploy only with the owner's approval, together with every
  * `_shared/english-unit` file it imports, after the migration
@@ -55,8 +58,9 @@ const executor = serviceRoleExecutor(sql, { statementTimeoutMs: 8000 });
 const admin = createClient(url, required("SUPABASE_SERVICE_ROLE_KEY"), { auth: { persistSession: false, autoRefreshToken: false } });
 const auth = createClient(url, publicKey, { auth: { persistSession: false, autoRefreshToken: false } });
 
-// The unit's own key: unset, Aria has no live voice and the device reads the lines.
-const voiceKey = Deno.env.get("EU_OPENAI_API_KEY") || null;
+// The unit's own key when it is set; until then the main product's GPT-Live key (the owner's
+// decision of 2026-12-15). With neither, Aria has no live voice and the device reads the lines.
+const voiceKey = Deno.env.get("EU_OPENAI_API_KEY") || Deno.env.get("openai_realtime") || null;
 
 const services: EuServices = {
   recordings: storageFiles(admin.storage.from("eu-recordings"), { publicKey }),

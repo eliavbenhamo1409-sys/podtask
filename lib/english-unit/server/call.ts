@@ -2,6 +2,7 @@ import "server-only";
 import { cookies, headers } from "next/headers";
 import type { EuActionName, EuInput, EuOutput } from "@/lib/english-unit/types";
 import type { EuPrefetched } from "@/lib/english-unit/client/transport";
+import { euFunctionUrl } from "@/lib/english-unit/eu-endpoint";
 import { euBackendKind } from "./backend";
 
 export type EuServerResult<N extends EuActionName> = { ok: true; data: EuOutput<N> } | { ok: false; code: string; status: number };
@@ -33,7 +34,7 @@ export async function euServerCall<N extends EuActionName>(action: N, input: EuI
     const { data } = await supabase.auth.getSession();
     const token = data.session?.access_token;
     if (!token) return REFUSED("not_signed_in", 401);
-    const response = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/eu`, {
+    const response = await fetch(euFunctionUrl(process.env.NEXT_PUBLIC_SUPABASE_URL!), {
       method: "POST",
       headers: { "content-type": "application/json", apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, authorization: `Bearer ${token}` },
       body: JSON.stringify({ action, input }),
