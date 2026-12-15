@@ -8,8 +8,9 @@ interface LoginPageProps {
 }
 
 // The middleware sends signed-out visitors here with `next` = the path they
-// asked for. Only an in-app student / lecturer path is ever followed.
-const NEXT_PATTERN = /^\/(he|en)\/(student|lecturer)(\/[A-Za-z0-9_-]+)*\/?$/;
+// asked for, and the English Unit's sign-in buttons send theirs. Only an
+// in-app student / lecturer / English Unit path is ever followed.
+const NEXT_PATTERN = /^\/(he|en)\/(student|lecturer|englishunit)(\/[A-Za-z0-9_-]+)*\/?$/;
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;

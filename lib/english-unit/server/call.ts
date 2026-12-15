@@ -3,6 +3,7 @@ import { cookies, headers } from "next/headers";
 import type { EuActionName, EuInput, EuOutput } from "@/lib/english-unit/types";
 import type { EuPrefetched } from "@/lib/english-unit/client/transport";
 import { euFunctionUrl } from "@/lib/english-unit/eu-endpoint";
+import { refusalCode } from "@/lib/english-unit/guest";
 import { euBackendKind } from "./backend";
 
 export type EuServerResult<N extends EuActionName> = { ok: true; data: EuOutput<N> } | { ok: false; code: string; status: number };
@@ -34,6 +35,8 @@ export async function euServerCall<N extends EuActionName>(action: N, input: EuI
     const { data } = await supabase.auth.getSession();
     const token = data.session?.access_token;
     if (!token) return REFUSED("not_signed_in", 401);
+    // Read only to tell a guest account why the unit refuses it (`guest.ts`).
+    const email = data.session?.user?.email ?? null;
     const response = await fetch(euFunctionUrl(process.env.NEXT_PUBLIC_SUPABASE_URL!), {
       method: "POST",
       headers: { "content-type": "application/json", apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, authorization: `Bearer ${token}` },
@@ -45,7 +48,7 @@ export async function euServerCall<N extends EuActionName>(action: N, input: EuI
     if (!response.ok) {
       const code = body && typeof body.error === "string" ? body.error : null;
       if (code === null && (response.status === 404 || response.status === 502 || response.status === 503)) return REFUSED("not_connected", 503);
-      return REFUSED(code ?? "request_failed", response.status);
+      return REFUSED(refusalCode(code ?? "request_failed", response.status, email), response.status);
     }
     if (!body || !("data" in body)) return REFUSED("bad_response", 502);
     return { ok: true, data: body.data as EuOutput<N> };

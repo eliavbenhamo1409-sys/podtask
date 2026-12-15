@@ -1,14 +1,15 @@
 "use client";
 
 /**
- * Whole-page states of the unit: nobody is signed in, the unit is not
- * connected in this deployment, the account has no access, something did not
- * load. One explanation and at most one action each. Every screen shows the
+ * Whole-page states of the unit: nobody is signed in, a guest account is
+ * signed in, the unit is not connected in this deployment, the account has no
+ * access, something did not load. One explanation and at most one action each. Every screen shows the
  * same ones, by the error's code, so a problem reads the same everywhere.
  */
 import type { ReactNode } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import type { EuClientError } from "@/lib/english-unit/client/errors";
+import { GUEST_ACCOUNT } from "@/lib/english-unit/guest";
 import { euRoutes } from "@/lib/english-unit/client/routes";
 import { usePathname } from "@/lib/i18n/navigation";
 import { Button, ButtonLink } from "@/components/english-unit/ui/ui";
@@ -28,9 +29,16 @@ export function StateScreen({ title, body, action, mark }: { title: ReactNode; b
 /** The state for a view that could not be loaded. `onRetry` is offered only where trying again can help. */
 export function ProblemState({ error, onRetry, retrying }: { error: EuClientError; onRetry?: () => void; retrying?: boolean }) {
   const t = useTranslations("euShell.states");
+  const locale = useLocale();
   const pathname = usePathname();
+  // The sign-in page follows `next` for the unit's pages, so signing in brings her back here.
+  const signIn = { pathname: "/login", query: { next: `/${locale}${pathname}` } };
   if (error.code === "not_signed_in") {
-    return <StateScreen title={t("signIn.title")} body={t("signIn.body")} action={<ButtonLink href="/login">{t("signIn.action")}</ButtonLink>} />;
+    return <StateScreen title={t("signIn.title")} body={t("signIn.body")} action={<ButtonLink href={signIn}>{t("signIn.action")}</ButtonLink>} />;
+  }
+  if (error.code === GUEST_ACCOUNT) {
+    // Signed in with a guest account (the main site's "continue as guest"): the unit needs her own account.
+    return <StateScreen title={t("guest.title")} body={t("guest.body")} action={<ButtonLink href={signIn}>{t("guest.action")}</ButtonLink>} />;
   }
   if (error.code === "not_connected") {
     return (
