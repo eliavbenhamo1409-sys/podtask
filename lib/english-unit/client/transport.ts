@@ -12,6 +12,7 @@
  * screen never chooses.
  */
 import type { EuActionName, EuInput, EuOutput } from "@/lib/english-unit/types";
+import { euFunctionUrl } from "@/lib/english-unit/eu-endpoint";
 import { EuClientError } from "./errors";
 
 export type EuBackendKind = "dev" | "supabase" | "none";
@@ -84,7 +85,7 @@ function supabaseTransport(): EuTransport {
       const open = isPublicAction(action);
       const token = open ? null : await accessToken();
       if (!open && !token) throw new EuClientError("not_signed_in", 401);
-      const data = await postAction(`${base}/functions/v1/eu`, { apikey: anon, authorization: `Bearer ${token ?? anon}` }, action, input, options?.signal);
+      const data = await postAction(euFunctionUrl(base), { apikey: anon, authorization: `Bearer ${token ?? anon}` }, action, input, options?.signal);
       return data as never;
     },
   };
