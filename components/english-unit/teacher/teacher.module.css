@@ -1,0 +1,834 @@
+/* A teacher's screens. Tokens come from ui/tokens.module.css (the unit's root). */
+
+.page {
+  display: grid;
+  gap: clamp(20px, 3vw, 28px);
+}
+.head {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 44px;
+  color: var(--eu-ink-2);
+  font-weight: 600;
+  text-decoration: none;
+}
+.back:hover {
+  color: var(--eu-navy);
+}
+.title {
+  font-size: clamp(24px, 3.4vw, 34px);
+  font-weight: 800;
+  line-height: 1.2;
+}
+.lead {
+  max-inline-size: 64ch;
+  color: var(--eu-ink-2);
+  font-size: 17px;
+}
+.hint {
+  color: var(--eu-ink-2);
+  font-size: 14px;
+}
+.muted {
+  color: var(--eu-muted);
+}
+.pills {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.group {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+}
+.groupTitle {
+  font-size: 21px;
+  font-weight: 800;
+}
+.panel {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  padding: clamp(18px, 2.6vw, 26px);
+}
+.panelTitle {
+  font-size: 19px;
+  font-weight: 800;
+}
+.panelTitle:focus {
+  outline: none;
+}
+.panelTitle:focus-visible {
+  outline: 2px solid var(--eu-teal);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+.subTitle {
+  font-size: 16px;
+  font-weight: 800;
+}
+.twoCol {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  align-items: start;
+  gap: 16px;
+}
+/* A message the last change left: it takes focus when the thing it is about is gone. */
+.said:focus {
+  outline: none;
+}
+.said:focus-visible {
+  outline: 2px solid var(--eu-teal);
+  outline-offset: 2px;
+  border-radius: var(--eu-radius-md);
+}
+
+/* ------------------------------ home ------------------------------ */
+.homeLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
+}
+@media (max-width: 900px) {
+  .homeLayout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.classList {
+  display: grid;
+  gap: 12px;
+}
+.classLink {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 20px;
+  border: 1px solid var(--eu-line);
+  border-radius: var(--eu-radius-card);
+  background: var(--eu-white);
+  box-shadow: var(--eu-shadow-card);
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 0.15s var(--eu-ease);
+}
+.classLink:hover {
+  border-color: var(--eu-teal);
+}
+.classMain {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 4px;
+  min-inline-size: 0;
+}
+.className {
+  font-size: 18px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+.classMeta {
+  color: var(--eu-ink-2);
+  font-size: 14px;
+}
+.classCounts {
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+  color: var(--eu-ink-2);
+  font-size: 14px;
+  text-align: end;
+}
+.waiting {
+  color: var(--eu-sand-ink);
+  font-weight: 700;
+}
+.archived {
+  border: 1px solid var(--eu-line);
+  border-radius: var(--eu-radius-card);
+  background: var(--eu-white);
+}
+.archived > summary {
+  display: flex;
+  align-items: center;
+  min-block-size: 52px;
+  padding-inline: 18px;
+  cursor: pointer;
+  font-weight: 800;
+}
+.archived > ul {
+  padding: 0 12px 12px;
+}
+.form {
+  display: grid;
+  gap: 18px;
+}
+.choiceError {
+  color: var(--eu-danger);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* ------------------------------ the join code ------------------------------ */
+.codePanel {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  padding: clamp(18px, 2.6vw, 26px);
+  border: 2px solid var(--eu-teal);
+  border-radius: var(--eu-radius-card);
+  background: var(--eu-teal-wash);
+}
+.code {
+  color: var(--eu-navy);
+  font-family: var(--eu-font-mono);
+  font-size: clamp(30px, 6vw, 46px);
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  line-height: 1.1;
+  user-select: all;
+}
+.copyState {
+  min-block-size: 1.5em;
+  color: var(--eu-ink-2);
+  font-size: 14px;
+}
+
+/* ------------------------------ a class ------------------------------ */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 12px;
+}
+.stat {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  padding: 16px 18px;
+  border: 1px solid var(--eu-line);
+  border-radius: var(--eu-radius-md);
+  background: var(--eu-white);
+}
+.statValue {
+  color: var(--eu-navy);
+  font-size: 30px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+.statLabel {
+  color: var(--eu-ink-2);
+  font-size: 14px;
+  font-weight: 600;
+}
+.gaps {
+  display: grid;
+  gap: 6px;
+  padding-inline-start: 20px;
+  list-style: disc;
+}
+
+/* A table wider than the screen scrolls inside its own region, which the keyboard can reach. */
+.tableRegion {
+  max-inline-size: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--eu-line);
+  border-radius: var(--eu-radius-md);
+  background: var(--eu-white);
+}
+.tableRegion:focus-visible {
+  outline: 2px solid var(--eu-teal);
+  outline-offset: 2px;
+}
+.table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+.table caption {
+  padding: 12px 14px 4px;
+  color: var(--eu-ink-2);
+  font-size: 14px;
+  text-align: start;
+}
+.table th,
+.table td {
+  padding: 10px 14px;
+  border-block-start: 1px solid var(--eu-line);
+  text-align: start;
+  vertical-align: top;
+  /* Words break only when one is longer than its column: the unit's "anywhere" would let a narrow screen squeeze a column to one letter. */
+  overflow-wrap: break-word;
+}
+.table thead th {
+  border-block-start: 0;
+  color: var(--eu-ink-2);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.table tbody th {
+  font-weight: 700;
+}
+.num {
+  font-variant-numeric: tabular-nums;
+  text-align: center !important;
+}
+/* A date reads as one line; the table scrolls in its region when the screen is narrow. */
+.when {
+  white-space: nowrap;
+}
+.nameCell {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 9em;
+}
+.nameMeta {
+  color: var(--eu-muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+.cellList {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 8em;
+}
+/* One under the other, as wide as the widest: the column stays narrow and the buttons line up. */
+.rowActions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  inline-size: max-content;
+}
+.settingsBlock {
+  display: grid;
+  gap: 10px;
+  padding-block-start: 14px;
+  border-block-start: 1px solid var(--eu-line);
+}
+.inlineForm {
+  display: grid;
+  gap: 10px;
+}
+
+/* ------------------------------ dialogs ------------------------------ */
+.dialogForm {
+  display: grid;
+  gap: 16px;
+}
+.checks {
+  display: grid;
+  gap: 6px;
+  min-inline-size: 0;
+}
+.checksLegend {
+  margin-block-end: 4px;
+  font-weight: 700;
+}
+.check {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 10px;
+  min-block-size: 44px;
+  cursor: pointer;
+}
+/* 24px: the smallest target WCAG 2.2 AA allows, before the label's own area. */
+.check input {
+  inline-size: 24px;
+  block-size: 24px;
+  margin: 0;
+  accent-color: var(--eu-teal);
+}
+.checkItem {
+  display: grid;
+  gap: 0;
+}
+/* A check's explanation, under its words (not in its name: it is its description). */
+.checkHint {
+  margin-block-start: -6px;
+  padding-inline-start: 34px;
+  color: var(--eu-ink-2);
+  font-size: 14px;
+}
+.note {
+  color: var(--eu-muted);
+  font-size: 14px;
+}
+.studentChecks {
+  display: grid;
+  gap: 2px;
+  max-block-size: 40vh;
+  overflow-y: auto;
+  padding: 4px 8px;
+  border: 1px solid var(--eu-line);
+  border-radius: var(--eu-radius-md);
+}
+.percent {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-inline-size: 12em;
+}
+.percent input {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------ reviews ------------------------------ */
+.panelHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+/* The evidence, and beside it on a wide screen, what she decides. */
+.reviewLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
+}
+@media (max-width: 1000px) {
+  .reviewLayout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.reviewMain,
+.reviewSide {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  min-inline-size: 0;
+}
+.standingLabel {
+  font-size: 16px;
+}
+.standingScore {
+  color: var(--eu-navy);
+  font-size: 17px;
+  font-weight: 700;
+}
+.standingNumber {
+  font-size: 34px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+.quote {
+  margin: 0;
+  padding: 10px 14px;
+  border-inline-start: 4px solid var(--eu-sand);
+  border-radius: 4px;
+  background: var(--eu-sand-wash);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.recording {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+.audio {
+  inline-size: 100%;
+  min-block-size: 44px;
+}
+.plainList {
+  display: grid;
+  gap: 6px;
+  padding-inline-start: 20px;
+  list-style: disc;
+}
+.transcript {
+  display: grid;
+  gap: 8px;
+  max-block-size: 420px;
+  overflow-y: auto;
+  padding: 10px 12px;
+  border: 1px solid var(--eu-line);
+  border-radius: var(--eu-radius-md);
+  list-style: none;
+}
+.segment {
+  display: grid;
+  gap: 2px;
+}
+.segmentTime {
+  color: var(--eu-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.clip {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: var(--eu-radius-md);
+  background: var(--eu-bg);
+}
+.external {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  color: var(--eu-teal-hover);
+  font-weight: 700;
+}
+.questions {
+  display: grid;
+  gap: 12px;
+  list-style: none;
+}
+.questionLabel {
+  color: var(--eu-ink-2);
+  font-size: 14px;
+  font-weight: 700;
+}
+.keyQuestion {
+  display: grid;
+  gap: 6px;
+}
+/* A detail she opens when she needs it: a native disclosure, reachable and operable from the keyboard. */
+.more {
+  border: 1px solid var(--eu-line);
+  border-radius: var(--eu-radius-md);
+  background: var(--eu-white);
+}
+.more > summary {
+  display: flex;
+  align-items: center;
+  min-block-size: 44px;
+  padding-inline: 14px;
+  cursor: pointer;
+  font-weight: 700;
+}
+.more > summary:focus-visible {
+  outline: 2px solid var(--eu-teal);
+  outline-offset: 2px;
+  border-radius: var(--eu-radius-md);
+}
+.moreBody {
+  display: grid;
+  gap: 8px;
+  padding: 0 14px 14px;
+}
+.criteria {
+  display: grid;
+  gap: 12px;
+  list-style: none;
+}
+.criterion {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--eu-line);
+  border-radius: var(--eu-radius-md);
+}
+.criterionHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 16px;
+}
+.criterionName {
+  display: grid;
+  gap: 2px;
+}
+.criterionGrade {
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+  text-align: end;
+}
+.gradeNumber {
+  color: var(--eu-navy);
+  font-size: 24px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.evidence {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+}
+.evidence > li {
+  display: grid;
+  gap: 2px;
+  padding-inline-start: 10px;
+  border-inline-start: 3px solid var(--eu-line-strong);
+}
+.verified {
+  border-inline-start-color: var(--eu-teal) !important;
+}
+.unverified {
+  border-inline-start-color: var(--eu-danger) !important;
+}
+.evidenceMark {
+  color: var(--eu-ink-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+.unverified .evidenceMark {
+  color: var(--eu-danger);
+}
+.bands {
+  display: grid;
+  gap: 10px;
+  padding: 0 14px 14px;
+}
+.bands dt {
+  font-weight: 700;
+}
+.bands dd {
+  margin: 0;
+  color: var(--eu-ink-2);
+  font-size: 14px;
+}
+.reasonCell {
+  min-inline-size: 14em;
+  max-inline-size: 36em;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.gradeGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: 12px 16px;
+}
+.gradeInput {
+  max-inline-size: 8em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+/* "Answers wait for you": a way to the queue, where the count is said. */
+.waitingLink {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  color: var(--eu-sand-ink);
+  font-weight: 700;
+  text-underline-offset: 3px;
+}
+.waitingLink:hover {
+  color: var(--eu-navy);
+}
+
+/* ------------------------------ activity, a student, a session ------------------------------ */
+
+/* A name or a place in a table that opens its page: underlined, so it reads as a link without colour alone. */
+.inlineLink {
+  color: var(--eu-navy);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+}
+.inlineLink:hover {
+  color: var(--eu-teal-hover);
+}
+
+/* The activity list's filters: one row of links per filter, the current one filled. */
+.filters {
+  display: grid;
+  gap: 12px;
+}
+.filterGroup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.filterLabel {
+  min-inline-size: 4em;
+  color: var(--eu-ink-2);
+  font-weight: 700;
+}
+.filterList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.filterLink {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  padding-inline: 16px;
+  border: 1px solid var(--eu-line-strong);
+  border-radius: 999px;
+  background: var(--eu-white);
+  color: var(--eu-navy);
+  font-weight: 600;
+  text-decoration: none;
+}
+.filterLink:hover {
+  border-color: var(--eu-navy);
+}
+.filterLink[aria-current="true"] {
+  border-color: var(--eu-navy);
+  background: var(--eu-navy);
+  color: var(--eu-on-navy);
+}
+
+/* Two short fields side by side (a score and its scale), one under the other on a narrow screen. */
+.twoFields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 12px 16px;
+}
+/* The answer page's ways to its session and to the student. */
+.headLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+}
+.headLinks > a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+}
+
+/* ------------------------------ the printable report ------------------------------ */
+
+/* The bar above the report: back to her page, and print. It is not printed. */
+.reportBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+}
+.reportBarActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+/* The report reads as a sheet of paper on the screen, and is one on paper. */
+.report {
+  display: grid;
+  gap: 28px;
+  padding: clamp(20px, 4vw, 44px);
+  border: 1px solid var(--eu-line);
+  border-radius: var(--eu-radius-card);
+  background: var(--eu-white);
+}
+.reportHead {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  padding-block-end: 20px;
+  border-block-end: 2px solid var(--eu-navy);
+}
+.reportFacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+}
+.reportFacts dt {
+  color: var(--eu-ink-2);
+  font-size: 13px;
+  font-weight: 700;
+}
+.reportFacts dd {
+  font-weight: 700;
+}
+.reportNotice {
+  max-inline-size: 76ch;
+  padding: 10px 14px;
+  border-inline-start: 4px solid var(--eu-sand);
+  border-radius: 4px;
+  background: var(--eu-sand-wash);
+  font-size: 14px;
+}
+.reportSection {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+}
+.reportSession {
+  display: grid;
+  gap: 8px;
+  padding-block-start: 16px;
+  border-block-start: 1px solid var(--eu-line);
+}
+.reportTotal {
+  color: var(--eu-navy);
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
+.lineList {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.reportFoot {
+  display: grid;
+  gap: 6px;
+  padding-block-start: 16px;
+  border-block-start: 1px solid var(--eu-line);
+  color: var(--eu-ink-2);
+  font-size: 13px;
+}
+/* The reports panel of "assessments and reports": her classes side by side, each a list of names. */
+.reportIndex {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 16px 28px;
+}
+.reportLinks {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* On paper: the report alone, every table whole, a session never split between two pages when it fits on one. */
+@media print {
+  .reportBar {
+    display: none;
+  }
+  .page {
+    gap: 0;
+  }
+  .report {
+    gap: 18px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+  }
+  .reportSession,
+  .table tr {
+    break-inside: avoid;
+  }
+  .tableRegion {
+    overflow: visible;
+    border-color: var(--eu-line-strong);
+  }
+  .table {
+    font-size: 11pt;
+  }
+  .table th,
+  .table td {
+    padding: 6px 8px;
+  }
+}

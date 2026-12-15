@@ -1,0 +1,613 @@
+{
+  "eu": {
+    "home": {
+      "greeting": "Hi {name}",
+      "greetingNoName": "Hi",
+      "partsLabel": "The parts of the exam",
+      "minutes": "About {minutes} minutes",
+      "startFailed": "We could not open the practice. Nothing was lost, and you can try again.",
+      "onboard": {
+        "title": "Hi {name}, I'm Aria.",
+        "titleNoName": "Hi, I'm Aria.",
+        "line": "I'll practise the English oral Bagrut with you. Two short choices, and we start.",
+        "level": "How many points of English do you study?",
+        "level4": "4 points",
+        "level5": "5 points",
+        "grade": "Which grade are you in?",
+        "grade10": "10th",
+        "grade11": "11th",
+        "grade12": "12th",
+        "code": {
+          "toggle": "I have a class code from my teacher",
+          "label": "Class code",
+          "hint": "Optional. You can also join a class later."
+        },
+        "levelMissing": "Choose 4 or 5 points to continue.",
+        "failed": "We could not save that. Please try again.",
+        "submit": "Let's start",
+        "joined": "You joined the class {name}.",
+        "codeProblem": {
+          "not_found": "We could not find a class with this code. Check it with your teacher and join later.",
+          "other_school": "This code belongs to a class in another school, so you were not added to it."
+        }
+      },
+      "notice": {
+        "line": "Before your first recording: one minute on what is recorded and who can listen.",
+        "action": "Read and continue"
+      },
+      "resume": {
+        "line": "You stopped in the middle of a Part {part} practice. You can continue from exactly that point.",
+        "lineSimulation": "You have a simulation open, and its clock is still running.",
+        "action": "Continue where I stopped"
+      },
+      "practice": {
+        "line": {
+          "A": "Today: Part A. Two short questions about you and your life.",
+          "B": "Today: Part B. You present your project and answer questions about it.",
+          "C": "Today: Part C. A short clip and two sets of questions about it."
+        },
+        "goal": "Our goal today: {goal}",
+        "nothing": "There is no practice content at your level right now. It will appear here as soon as it is added.",
+        "action": "Start with Aria"
+      }
+    },
+    "parts": {
+      "points": "{points} points",
+      "A": {
+        "title": "Personal Response",
+        "desc": "Two questions about you and your life. You choose one set out of two."
+      },
+      "B": {
+        "title": "My Project",
+        "desc": "You present your project and answer questions about it, for one to two minutes."
+      },
+      "C": {
+        "title": "Listening & Speaking",
+        "desc": "You watch a short clip and answer two sets of questions about it."
+      },
+      "state": {
+        "none": "You have not practised this part yet",
+        "count": "{answers, plural, =1 {You have answered once in this part} other {You have answered # times in this part}}",
+        "noLevelYet": "A few more sessions and we can say where you stand"
+      },
+      "level": {
+        "building": "Building",
+        "steady": "Steady",
+        "strong": "Strong"
+      },
+      "action": "Practise",
+      "actionFor": "Practise Part {part}",
+      "unavailable": {
+        "no_published_sets": "There are no questions at your level right now.",
+        "no_published_clip": "There is no clip to practise with at your level right now.",
+        "other": "This part is not available right now."
+      }
+    },
+    "practice": {
+      "back": "Back to practice",
+      "level": "{level} points",
+      "minutes": "About {minutes} minutes",
+      "goal": "Goal:",
+      "resume": {
+        "title": "You have a practice open in this part",
+        "body": "You can continue from exactly where you stopped.",
+        "action": "Continue"
+      },
+      "start": {
+        "title": "How do you want to practise today?",
+        "action": "Start practice",
+        "new": "Start a new practice",
+        "failed": "We could not open the practice. Nothing was lost, and you can try again."
+      },
+      "mode": {
+        "legend": "Kind of practice",
+        "practice": "Practice",
+        "learning": "Learning",
+        "hint": {
+          "practice": "Questions in the exam format and a practice score by the exam rubric. You can ask for help, and it is noted next to the answer.",
+          "learning": "No score. You can ask for an explanation, ideas and useful words at any point."
+        }
+      },
+      "topic": {
+        "legend": "Topic",
+        "any": "Any topic"
+      },
+      "clip": {
+        "legend": "Clip",
+        "any": "Any clip"
+      },
+      "project": {
+        "has": "The questions will be about your project: {title}.",
+        "none": "You have not told us about your project yet, and that is fine: the questions are general and fit any project.",
+        "link": "Tell us about your project",
+        "edit": "Update your project"
+      },
+      "facts": {
+        "title": "What this part is in the exam",
+        "A": {
+          "sets": "You get two sets of questions and choose one of them.",
+          "both": "Each set has two questions, and you answer both in one recording.",
+          "length": "An answer shorter than 20 seconds is not scored."
+        },
+        "B": {
+          "project": "The questions are about the project you prepared.",
+          "time": "You speak for at least one minute, and up to two minutes.",
+          "both": "You answer both questions in one recording."
+        },
+        "C": {
+          "clip": "You watch a short clip. You may watch it again if there is time.",
+          "sets": "There are two sets of questions about the clip, and you answer both.",
+          "both": "Each set is recorded separately, and in each you answer both questions."
+        }
+      }
+    },
+    "results": {
+      "back": "Back to practice",
+      "backSimulation": "Back to the simulation",
+      "title": {
+        "part": "Part {part} practice",
+        "focus": "Focused practice",
+        "simulation": "Exam simulation",
+        "intro": "Meet Aria"
+      },
+      "kind": {
+        "practice": "Practice score",
+        "partial_simulation": "Partial assessment",
+        "full_simulation": "Simulation assessment",
+        "not_eligible": "No score for this session"
+      },
+      "standing": {
+        "practice_score": "An assessment of the answers in this session only, by the exam's rubric. It is not a Bagrut grade.",
+        "preliminary_assessment": "A preliminary assessment by the exam's rubric, before a teacher has checked it. This is not the official Bagrut exam.",
+        "teacher_reviewed": "A teacher checked this assessment. This is not the official Bagrut exam."
+      },
+      "waitingTitle": "Your answers are saved",
+      "outOf100": "out of 100",
+      "outOfPoints": "out of {points} points",
+      "hidden": {
+        "title": "Results come at the end",
+        "body": "Results aren't shown during a simulation. They'll appear here when it ends."
+      },
+      "learning": {
+        "title": "Learning session",
+        "body": "Learning sessions have no score. You can repeat any question and ask for help as often as you need."
+      },
+      "withheld": {
+        "part_c_not_answered": "Part C wasn't answered, so there is no total.",
+        "responses_without_a_score": "Some answers have no score yet, so there is no total.",
+        "content_not_approved": "Some questions haven't been checked by a teacher yet, so there is no total."
+      },
+      "practiceMaterial": "The questions in this session are practice material that a teacher hasn't checked yet.",
+      "answer": "Answer {response}",
+      "answerScore": "{display} out of 100 · {points} of {max} points",
+      "state": {
+        "pending": "Being assessed",
+        "scored": "Assessed",
+        "zero": "0 points",
+        "awaiting_teacher": "Waiting for your teacher",
+        "not_assessed": "Not assessed"
+      },
+      "line": {
+        "pending": "This answer is being assessed. It usually takes less than a minute.",
+        "awaiting_teacher": "A teacher will assess this answer. The score will appear here after that.",
+        "not_assessed": "This answer wasn't assessed because of a technical problem. It doesn't count against you.",
+        "zero": "By the exam's rules, this answer gets 0 points:"
+      },
+      "zero": {
+        "foul_language": "The answer contains offensive language.",
+        "empty_file": "The recording is empty.",
+        "unintelligible": "The speech in the recording couldn't be understood.",
+        "not_in_english": "The answer wasn't given in English.",
+        "under_minimum_length": "The answer is shorter than 20 seconds."
+      },
+      "deduction": {
+        "one_question_answered": "Only one of the two questions was answered, so {percent}% was taken off Topic Development, by the exam's rules.",
+        "part_b_length": "You spoke for {seconds} seconds in Part B, so {percent}% was taken off, by the exam's rules."
+      },
+      "criteriaTitle": "The four criteria",
+      "weight": "{weight}% of the score",
+      "criterionScore": "{score}",
+      "criterion": {
+        "topic_development": {
+          "name": "Topic Development",
+          "means": "How fully the answer addresses both questions and develops them with reasons and examples."
+        },
+        "delivery": {
+          "name": "Delivery",
+          "means": "Fluency, pace and clarity of speech. Accent is not assessed."
+        },
+        "vocabulary": {
+          "name": "Vocabulary",
+          "means": "The range of words and expressions, and how well they fit the topic."
+        },
+        "language": {
+          "name": "Language",
+          "means": "Accuracy of grammar and sentence structure."
+        }
+      },
+      "evidence": "From what you said:",
+      "descriptor": "What the rubric says at this level",
+      "assistance": {
+        "light": "You had a little help on this answer (simpler wording or ideas).",
+        "significant": "You had quite a lot of help on this answer, and your progress takes that into account."
+      },
+      "teacherDecided": "Your teacher set the score for this answer.",
+      "teacherApproved": "Your teacher checked this answer and confirmed the score.",
+      "transcript": "Transcript of the answer",
+      "transcriptNote": "The transcript is automatic and may contain mistakes.",
+      "feedback": {
+        "title": "Feedback",
+        "strengths": "What worked well",
+        "focuses": "What to work on",
+        "example": "Example",
+        "insteadOf": "Instead of: {text}",
+        "try": "Try: {text}",
+        "next": "Next step"
+      },
+      "review": {
+        "open": "Something doesn't look right?",
+        "label": "What should your teacher check?",
+        "hint": "Your teacher gets the request together with the recording.",
+        "send": "Send a review request",
+        "sent": "Your review request was sent to your teacher.",
+        "failed": "The request wasn't sent. You can try again.",
+        "network": "No connection right now. Try again in a moment."
+      },
+      "next": {
+        "title": "Next step",
+        "part": "More Part {part} practice.",
+        "any": "Another short session with Aria.",
+        "action": "Practice with Aria",
+        "failed": "The session didn't start. You can try again."
+      }
+    },
+    "simulation": {
+      "minutes": "{minutes} minutes",
+      "title": "Full simulation",
+      "lead": "The exam as it is: all three parts in one go, against the clock, with no help. Aria reads the questions, and you answer in English.",
+      "resume": {
+        "title": "You have a simulation in progress",
+        "body": "Its clock keeps running. You can go back to it now.",
+        "action": "Continue the simulation"
+      },
+      "start": {
+        "title": "Start a simulation",
+        "action": "Start the simulation",
+        "oneAtATime": "One simulation at a time. Once the open one ends, you can start a new one.",
+        "partial": "Some of the questions have not been checked by the content team yet. At the end you get an assessment of each answer, but no total score.",
+        "failed": "We could not open the simulation. Nothing was lost, and you can try again."
+      },
+      "blocked": {
+        "content": "There are not enough checked questions for a simulation at your level yet. Meanwhile you can practise each part on its own.",
+        "notice": "Before your first recording: one minute on what is recorded and who can hear it.",
+        "noticeAction": "Read and continue"
+      },
+      "facts": {
+        "title": "What the simulation is",
+        "parts": "Part A (25 points), Part B (25 points) and Part C (50 points), one after the other.",
+        "time": "{minutes} minutes for the whole simulation.",
+        "timeExtra": "{minutes} minutes for the whole simulation, including the {percent}% extra time your teacher set.",
+        "noHelp": "No help and no scores during the simulation, as in the exam.",
+        "results": "At the end you get an assessment by the exam's rubric, which a teacher can review.",
+        "notOfficial": "This is practice. It is not the official Bagrut exam."
+      },
+      "history": {
+        "title": "Simulations you took",
+        "none": "You have not taken a simulation yet.",
+        "interrupted": "Cut short",
+        "score": "{display} out of 100",
+        "noResult": "No result",
+        "waiting": "{count, plural, =1 {One answer waiting for an assessment} other {# answers waiting for an assessment}}",
+        "open": "Results",
+        "openFor": "Results of the simulation of {when}"
+      }
+    },
+    "settings": {
+      "back": "Home",
+      "title": "My settings",
+      "lead": "Your details, your class, what was approved, and what is kept about you. You can change all of it here.",
+      "cancel": "Cancel",
+      "details": {
+        "title": "My details",
+        "levelHint": "Your next practices will match this level. Earlier results stay as they are.",
+        "ui": "Interface language",
+        "feedback": "Language of written feedback",
+        "feedbackHint": "Written feedback on an answer, when there is any, is written in this language. English examples stay in English.",
+        "save": "Save",
+        "saved": "Your details were saved.",
+        "failed": "We could not save that. Please try again.",
+        "accommodations": {
+          "title": "Accommodations your teacher set",
+          "extra": "{percent}% extra time",
+          "questionText": "Questions stay written on screen in a simulation",
+          "captions": "A clip's own captions can be turned on in a simulation",
+          "note": "Only your teacher can change them."
+        }
+      },
+      "class": {
+        "title": "My class",
+        "in": "You are in the class {name}.",
+        "inBody": "Its teacher sees your practices, scores and feedback, and can listen to your recordings. Every listen is logged.",
+        "leave": "Leave the class…",
+        "leaveTitle": "Leave the class {name}?",
+        "leaveBody": "Your teacher will no longer see your practices or be able to listen to your recordings. Your practices and results stay yours, and you can join again with the class code.",
+        "leaveConfirm": "Leave the class",
+        "left": "You left the class {name}.",
+        "none": "You are not in a class. If your teacher gave you a class code, you can join here.",
+        "code": "Class code",
+        "codeHint": "The eight characters your teacher gave you, with or without the dash.",
+        "codeMissing": "Type the class code.",
+        "join": "Join the class",
+        "joined": "You joined the class {name}.",
+        "problem": {
+          "not_found": "We could not find a class with this code. Check it with your teacher.",
+          "other_school": "This code belongs to a class in another school, so you were not added to it."
+        },
+        "failed": "That did not work. Please try again."
+      },
+      "privacy": {
+        "title": "Privacy and consent",
+        "notice": {
+          "title": "What is kept, and who can listen",
+          "read": "You have read the current notice ({version}).",
+          "unread": "You have not read the current notice ({version}) yet. Read it before your next recording.",
+          "open": "Read the notice",
+          "reopen": "Read it again",
+          "acked": "Recorded: you have read the notice."
+        },
+        "ai": {
+          "title": "Use of AI",
+          "what": "With consent, your recordings may be sent to an AI service that transcribes them and suggests an assessment, and your project document may be sent for analysis. Without consent the unit works as usual, and your teacher assesses your answers.",
+          "state": {
+            "guardian": "Consent given: a parent approved.",
+            "school": "Consent given: your school approved.",
+            "staff": "Consent given: this is a staff account.",
+            "missing": "No consent yet. A parent can approve through a link you send them, and so can your school.",
+            "noByYou": "You said no to AI. Only a parent can change that, through a new link.",
+            "noByGuardian": "A parent did not approve the use of AI. If they want to change that, you can send them a new link.",
+            "noBySchool": "Your school withdrew consent. A parent can approve again through a link, and so can your school.",
+            "withdrawn": "There is no consent for AI. A parent can approve through a new link."
+          },
+          "withdraw": "Withdraw consent…",
+          "withdrawTitle": "Withdraw consent?",
+          "withdrawBody": "From now on nothing is sent to an AI service, and your teacher assesses your answers. Your school cannot consent for you after this: only a parent can give consent again, through a new link.",
+          "withdrawConfirm": "Withdraw consent",
+          "withdrawn": "Consent withdrawn. Nothing will be sent to an AI service.",
+          "refuse": "Say no to AI…",
+          "refuseTitle": "Say no to the use of AI?",
+          "refuseBody": "Nothing will be sent to an AI service, and your school will not be able to approve for you. If you change your mind, only a parent can approve, through a link.",
+          "refuseConfirm": "Say no",
+          "refused": "Noted: you said no. Nothing will be sent to an AI service.",
+          "failed": "We could not save that. Please try again."
+        },
+        "guardian": {
+          "title": "A link for a parent",
+          "body": "A parent can approve the use of AI, or say no, through a link you send them. The link works once and stays valid for {days} days.",
+          "make": "Make a link for a parent",
+          "open": "A link is open until {date}. If it got lost, make a new one, and the old one stops working.",
+          "remake": "Make a new link",
+          "ready": "The link is ready. It is shown only now, so copy it and send it to your parent right away.",
+          "label": "The link for your parent",
+          "until": "Works once, until {date}.",
+          "copy": "Copy the link",
+          "copied": "Link copied.",
+          "copyFailed": "We could not copy it. The link is selected now, so you can copy it with the keyboard (Ctrl+C, or ⌘+C on a Mac).",
+          "failed": "We could not make a link. Please try again."
+        }
+      },
+      "data": {
+        "title": "My data",
+        "lead": "You can delete your data at any time. Deleting is permanent.",
+        "recordings": {
+          "action": "Delete my recordings…",
+          "hint": "The audio itself is deleted. Transcripts, scores and feedback stay.",
+          "title": "Delete all your recordings?",
+          "body": "The recordings of all your answers will be deleted for good. Transcripts, scores and feedback stay, so you can keep seeing your progress. An answer that has no score yet cannot get one from your teacher, because your teacher will not be able to hear it. This cannot be undone.",
+          "confirm": "Delete my recordings",
+          "done": "{count, plural, =0 {There were no recordings to delete.} =1 {One recording was deleted.} other {# recordings were deleted.}}"
+        },
+        "everything": {
+          "action": "Delete all my data…",
+          "hint": "Everything the unit keeps about you. Your Podtask account stays.",
+          "title": "Delete all your data in the unit?",
+          "body": "Deleted for good: your recordings, transcripts, scores and feedback, practices and simulations, your project, what Aria remembers, your class membership and your consents. Your teacher's assessments and decisions on your answers are deleted too. Only a record that the deletion happened is kept, with no content. Your Podtask account stays, and you can start the unit again.",
+          "check": "I understand that everything will be deleted and that this cannot be undone",
+          "checkMissing": "Tick the box to confirm that you understand.",
+          "confirm": "Delete all my data"
+        },
+        "erased": {
+          "title": "All your data in the unit was deleted",
+          "body": "Only a record that the deletion happened is kept, with no content. Whenever you like, you can start again.",
+          "action": "Home"
+        },
+        "failed": "The deletion did not finish. Please try again."
+      }
+    },
+    "project": {
+      "title": "My project",
+      "lead": "In Part B you present your project and answer questions about it. Here you can describe it in your own words. It is optional, and the aim is to help ask you good questions, not to check whether you memorised it.",
+      "ready": {
+        "yes": "There is enough here to practise Part B on your project.",
+        "no": "To practise on your project, write its name or topic and at least one more detail. You can practise Part B without this too.",
+        "practise": "Practise Part B"
+      },
+      "words": {
+        "title": "In your words",
+        "hint": "Every field is optional. You can write in Hebrew or in English.",
+        "name": "Project name",
+        "fields": {
+          "topic": "Topic",
+          "why_chosen": "Why you chose this topic",
+          "research_question": "Research question",
+          "goals": "Goals",
+          "key_information": "Key information and examples",
+          "conclusions": "Conclusions",
+          "sources": "Sources",
+          "process": "How you worked on it",
+          "challenges": "Challenges and insights"
+        },
+        "save": "Save",
+        "saved": "Saved.",
+        "nothing": "There is nothing to save yet.",
+        "unsaved": "You have changes that are not saved yet.",
+        "failed": "We could not save. Try again in a moment."
+      },
+      "document": {
+        "title": "Your project document",
+        "reason": {
+          "analysis_not_configured": "Automatic reading of documents is not connected here yet, so there is no document upload.",
+          "no_ai_consent": "A document is read by an AI service, so you can upload one only if a parent or your school has approved the use of AI, and only once reading is connected.",
+          "notice_not_read": "Before you upload a document, read the privacy notice."
+        },
+        "enough": "What you write in your own words is enough.",
+        "idle": "Your document is saved, but it is not being read now.",
+        "openNotice": "Read the privacy notice",
+        "noticeRead": "You have read the privacy notice.",
+        "toSettings": "Privacy settings",
+        "current": "Document:",
+        "types": "PDF, Word or a text file, up to {mb} MB.",
+        "choose": "Choose a file",
+        "replace": "Replace the document",
+        "uploading": "Uploading the document…",
+        "uploaded": "The document was uploaded.",
+        "notRead": "The document has not been read yet.",
+        "stale": "The last reading of the document did not finish. You can try again.",
+        "analyze": "Read the document",
+        "analyzing": "Reading the document. This can take a few moments.",
+        "running": "The document is being read now.",
+        "check": "Check again",
+        "read": "The document was read. {count, plural, one {We found one detail in it} other {We found # details in it}}.",
+        "readNone": "The document was read, but we found no details in it that we can show you the source of.",
+        "readDone": "The document was read.",
+        "flagged": "We did not use what this document says, because part of its text reads like instructions to a computer system. This says nothing about you. You can upload another document, and what you wrote in your own words stays.",
+        "unreadable": "We could not read any text from the file, perhaps because it is scanned. You can upload another file, and what you wrote in your own words stays.",
+        "error": "Reading the document did not work. You can try again.",
+        "again": "To read a document again, upload a new one.",
+        "replaceTitle": "Replace the document?",
+        "replaceBody": "The current document will be replaced by the file you chose, and what we found in it will be removed. What you wrote in your own words and your corrections stay.",
+        "replaceFile": "The file you chose:",
+        "replaceConfirm": "Replace",
+        "retry": "Try again",
+        "problem": {
+          "type": "You can upload only a PDF, a Word file (docx) or a text file.",
+          "empty": "The file is empty.",
+          "too_large": "The file is larger than {mb} MB.",
+          "network": "The document did not arrive, probably because of the connection. Try again.",
+          "refused": "The document was not accepted. Try again, or try another file.",
+          "changed": "Your project changed in the meantime, and the page was updated. Try again.",
+          "failed": "Something went wrong. Try again in a moment."
+        }
+      },
+      "facts": {
+        "title": "What we found in the document",
+        "hint": "Next to each detail is the passage of the document it rests on. If we understood something wrongly, correct it: your correction takes the detail's place.",
+        "fields": {
+          "topic": "Topic",
+          "why_chosen": "Why this topic",
+          "research_question": "Research question",
+          "goals": "Goals",
+          "key_information": "Key information",
+          "conclusions": "Conclusions",
+          "sources": "Sources",
+          "process": "Process",
+          "challenges": "Challenges",
+          "example": "Example",
+          "insight": "Insight",
+          "general": "General"
+        },
+        "from": "From the document:",
+        "yours": "Your correction:",
+        "correct": "Correct this",
+        "change": "Change your correction",
+        "label": "What is right?",
+        "save": "Save the correction",
+        "cancel": "Cancel",
+        "saved": "The correction was saved.",
+        "short": "Write your correction.",
+        "other": "Your other corrections",
+        "mine": "Your corrections",
+        "add": "Add a correction",
+        "addLabel": "What else did we get wrong?",
+        "problem": {
+          "fact_not_found": "This detail no longer exists, because the document changed. The page was updated.",
+          "too_many_corrections": "You have reached the most corrections there can be ({max}).",
+          "changed": "Your project changed in the meantime, and the page was updated. Try again.",
+          "failed": "We could not save the correction. Try again."
+        }
+      },
+      "privacy": {
+        "title": "Who sees your project",
+        "who": "Only you. Your teacher does not see your project or its document.",
+        "ai": "If a parent or your school has approved the use of AI, Aria uses these details to ask about your project and to understand your answers. Without that approval they are not sent to any AI service.",
+        "delete": "Delete the project",
+        "deleteTitle": "Delete your project?",
+        "deleteBody": "The name, what you wrote, the document, what we found in it and your corrections will be deleted, and they cannot be restored. Your practices and the feedback you already got stay.",
+        "deleteConfirm": "Delete",
+        "deleted": "Your project was deleted.",
+        "failed": "We could not delete it. Try again in a moment."
+      }
+    },
+    "progress": {
+      "title": "My progress",
+      "lead": "Where you stand in each part and each skill, and the sessions you did. A level appears only when several sessions stand behind it, never after a single answer, so at first most of this is still empty.",
+      "goal": {
+        "title": "The goal of your next practice",
+        "skill": "Skill: {skill}",
+        "also": "And, if needed: {skills}",
+        "none": "There is no goal for your next practice yet. It is chosen from your assessed answers."
+      },
+      "parts": {
+        "title": "By exam part",
+        "answers": "{answers, plural, =1 {You answered once} other {You answered # times}} {sessions, plural, =1 {in one session} other {in # sessions}}",
+        "last": "Last answer: {date}",
+        "stand": "Where you stand:",
+        "notYet": "Not enough practice yet to say"
+      },
+      "skills": {
+        "title": "Skill by skill",
+        "words": "The words Building, Steady and Strong describe what your answers have shown so far. They are not a score, and they change as you practise.",
+        "none": "There is not enough practice yet to say where you stand in any skill. A level appears after several sessions in which the skill was assessed.",
+        "sessions": "{count, plural, =0 {Not assessed yet} =1 {Assessed in one session} other {Assessed in # sessions}}",
+        "notYet": "Not enough practice yet"
+      },
+      "history": {
+        "title": "Your latest sessions",
+        "none": "No sessions here yet. A session appears here once you have submitted an answer in it.",
+        "simulations": "{count, plural, =0 {You have not taken a full simulation yet.} =1 {You took one full simulation.} other {You took # full simulations.}}",
+        "toSimulation": "To the simulation",
+        "what": {
+          "part": "Part {part}",
+          "focus": "Focused practice",
+          "simulation": "Full simulation",
+          "intro": "Introduction",
+          "withMode": "{subject} · {mode}"
+        },
+        "mode": {
+          "learning": "learning",
+          "practice": "practice",
+          "exam": "exam"
+        },
+        "status": {
+          "created": "Not started",
+          "active": "Still open",
+          "abandoned": "Stopped midway",
+          "interrupted": "Cut off"
+        },
+        "result": {
+          "outOf100": "{score} out of 100",
+          "points": "{points} of {outOf} points",
+          "draft": "The system's assessment · draft",
+          "reviewed": "Checked by a teacher",
+          "learning": "Learning sessions have no score",
+          "intro": "The introduction has no score",
+          "none": "No result",
+          "notEligible": "No score for this session",
+          "notAssessed": "The answers were not assessed",
+          "waiting": "{count, plural, =1 {No score yet: one answer is waiting} other {No score yet: # answers are waiting}}"
+        },
+        "open": "Results",
+        "openFor": "Results of {what}, {when}"
+      }
+    }
+  }
+}

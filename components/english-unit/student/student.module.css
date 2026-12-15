@@ -1,0 +1,880 @@
+/* The student's screens: home, a part's practice page, results. One navy panel per screen (Aria), white cards, a lot of air. */
+
+.page {
+  display: grid;
+  gap: clamp(20px, 3vw, 32px);
+}
+
+/* ------------------------------ the hero ------------------------------ */
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(16px, 4vw, 48px);
+  /* The panel keeps its height from one state to the next, so nothing below it moves. */
+  min-block-size: clamp(280px, 34vw, 340px);
+  padding: clamp(24px, 4vw, 44px);
+  border-radius: var(--eu-radius-hero);
+  background: var(--eu-navy);
+  color: var(--eu-on-navy);
+  box-shadow: var(--eu-shadow-hero);
+}
+.heroText {
+  display: grid;
+  gap: 12px;
+  min-inline-size: 0;
+}
+.heroTitle {
+  font-size: clamp(28px, 4.4vw, 44px);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+.heroLine {
+  max-inline-size: 44ch;
+  color: var(--eu-on-navy-muted);
+  font-size: clamp(17px, 1.9vw, 20px);
+  line-height: 1.5;
+}
+.heroMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.heroAction {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-block-start: 8px;
+}
+.heroAria {
+  justify-self: end;
+}
+
+/* Onboarding inside the hero: two choices and one button. */
+.onboard {
+  display: grid;
+  gap: 16px;
+  margin-block-start: 4px;
+}
+.onboard legend {
+  color: var(--eu-on-navy);
+}
+.codeToggle summary {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  color: var(--eu-on-navy-muted);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  list-style: none;
+}
+.codeToggle summary::-webkit-details-marker {
+  display: none;
+}
+.codeField {
+  display: grid;
+  gap: 6px;
+  max-inline-size: 280px;
+  margin-block-start: 4px;
+}
+.codeField label {
+  font-size: 15px;
+  font-weight: 700;
+}
+.codeField p {
+  color: var(--eu-on-navy-muted);
+  font-size: 14px;
+}
+
+/* ------------------------------ the three parts ------------------------------ */
+.parts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.part {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto auto;
+  gap: 8px;
+  padding: 22px;
+}
+.partHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--eu-muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+.partTitle {
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+.partDesc {
+  color: var(--eu-ink-2);
+  font-size: 15px;
+}
+.partState {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  min-block-size: 28px;
+  color: var(--eu-muted);
+  font-size: 14px;
+}
+.partAction {
+  margin-block-start: 6px;
+}
+/* On the home a part that can be practised is one link whose area covers the card: the whole card opens the part. */
+.partOpen {
+  position: relative;
+  transition:
+    border-color 160ms var(--eu-ease),
+    box-shadow 160ms var(--eu-ease);
+}
+.partOpen:hover {
+  border-color: var(--eu-line-strong);
+  box-shadow:
+    0 1px 2px rgba(32, 59, 80, 0.06),
+    0 16px 32px -14px rgba(32, 59, 80, 0.22);
+}
+.partLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  min-block-size: 44px;
+  color: var(--eu-teal-hover);
+  font-weight: 700;
+  text-decoration: none;
+}
+.partLink::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--eu-radius-card);
+}
+.partOpen:hover .partLink {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+/* The ring goes round the whole card, since that is what the link covers. */
+.partLink:focus-visible {
+  outline: none;
+}
+.partLink:focus-visible::after {
+  outline: 2px solid var(--eu-teal);
+  outline-offset: 2px;
+}
+@media (forced-colors: active) {
+  .partLink:focus-visible::after {
+    outline-color: Highlight;
+  }
+}
+/* A part that cannot be practised now says why, where the way in would be. */
+.partUnavailable {
+  display: flex;
+  align-items: center;
+  min-block-size: 44px;
+  color: var(--eu-muted);
+  font-size: 14px;
+}
+
+/* ------------------------------ a part's practice page ------------------------------ */
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 44px;
+  color: var(--eu-ink-2);
+  font-weight: 600;
+  text-decoration: none;
+}
+.back:hover {
+  color: var(--eu-navy);
+}
+.pageHead {
+  display: grid;
+  gap: 8px;
+}
+.pageTitle {
+  font-size: clamp(26px, 4vw, 38px);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+.pageLead {
+  max-inline-size: 60ch;
+  color: var(--eu-ink-2);
+  font-size: 17px;
+}
+
+.twoCol {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+}
+.panel {
+  display: grid;
+  gap: 20px;
+  padding: clamp(20px, 3vw, 28px);
+}
+.panelTitle {
+  font-size: 18px;
+  font-weight: 800;
+}
+.facts {
+  display: grid;
+  gap: 10px;
+}
+.facts li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+  color: var(--eu-ink-2);
+  font-size: 15px;
+}
+.facts li::before {
+  content: "";
+  inline-size: 6px;
+  block-size: 6px;
+  margin-block-start: 0.6em;
+  border-radius: 50%;
+  background: var(--eu-teal);
+}
+.modeHint {
+  color: var(--eu-muted);
+  font-size: 14px;
+}
+/* A link inside a sentence: underlined, and as large as the words around it. */
+.inlineLink {
+  color: var(--eu-teal-hover);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.startRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.startMeta {
+  color: var(--eu-muted);
+  font-size: 14px;
+}
+
+/* ------------------------------ simulation ------------------------------ */
+.taken {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.takenRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding-block: 12px;
+  border-block-end: 1px solid var(--eu-line);
+}
+.takenRow:last-child {
+  border-block-end: 0;
+}
+.takenText {
+  display: grid;
+  gap: 2px;
+}
+.takenMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  color: var(--eu-ink-2);
+  font-size: 14px;
+}
+
+/* ------------------------------ results ------------------------------ */
+.result {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(16px, 4vw, 40px);
+  padding: clamp(24px, 4vw, 40px);
+  border-radius: var(--eu-radius-hero);
+  background: var(--eu-navy);
+  color: var(--eu-on-navy);
+  box-shadow: var(--eu-shadow-hero);
+}
+.resultText {
+  display: grid;
+  gap: 10px;
+  min-inline-size: 0;
+}
+.resultKind {
+  color: #f0dcc0;
+  font-size: 14px;
+  font-weight: 700;
+}
+.resultTitle {
+  font-size: clamp(24px, 3.6vw, 34px);
+  font-weight: 800;
+  line-height: 1.2;
+}
+.resultScore {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-family: var(--eu-font-en);
+  font-variant-numeric: tabular-nums;
+}
+.resultNumber {
+  font-size: clamp(48px, 8vw, 72px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+.resultOutOf {
+  color: var(--eu-on-navy-muted);
+  font-size: 18px;
+  font-weight: 600;
+}
+.resultNote {
+  max-inline-size: 56ch;
+  color: var(--eu-on-navy-muted);
+  font-size: 15px;
+}
+
+.answer {
+  display: grid;
+  gap: 18px;
+  padding: clamp(20px, 3vw, 28px);
+}
+.answerHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.answerTitle {
+  font-size: 20px;
+  font-weight: 800;
+}
+.answerPoints {
+  color: var(--eu-ink-2);
+  font-family: var(--eu-font-en);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+.questions {
+  display: grid;
+  gap: 4px;
+  padding: 14px 16px;
+  border-radius: var(--eu-radius-md);
+  background: var(--eu-bg);
+  font-size: 15px;
+}
+.questions p:first-child {
+  color: var(--eu-muted);
+}
+
+.criteria {
+  display: grid;
+  gap: 0;
+  border-block-start: 1px solid var(--eu-line);
+}
+.criterion {
+  display: grid;
+  gap: 6px;
+  padding-block: 14px;
+  border-block-end: 1px solid var(--eu-line);
+}
+.criterionHead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 12px;
+}
+.criterionName {
+  font-weight: 700;
+}
+.criterionWeight {
+  color: var(--eu-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.criterionScore {
+  font-family: var(--eu-font-en);
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+}
+/* A measure, not a judgement: one calm bar, the same colour at every score. */
+.meter {
+  block-size: 6px;
+  border-radius: 999px;
+  background: var(--eu-line);
+  overflow: hidden;
+}
+.meterFill {
+  display: block;
+  block-size: 100%;
+  border-radius: inherit;
+  background: var(--eu-teal);
+}
+.criterionWhy {
+  color: var(--eu-ink-2);
+  font-size: 15px;
+}
+.quote {
+  margin: 0;
+  padding-inline-start: 12px;
+  border-inline-start: 3px solid var(--eu-sand);
+  color: var(--eu-ink-2);
+  font-size: 15px;
+}
+.detail summary {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  color: var(--eu-teal-hover);
+  font-weight: 600;
+  cursor: pointer;
+}
+.detailBody {
+  display: grid;
+  gap: 6px;
+  padding-block-end: 8px;
+  color: var(--eu-ink-2);
+  font-size: 15px;
+}
+.detailBody ul {
+  display: grid;
+  gap: 4px;
+  padding-inline-start: 18px;
+  list-style: disc;
+}
+
+.feedback {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  border-radius: var(--eu-radius-md);
+  background: var(--eu-teal-wash);
+}
+.feedbackHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 800;
+}
+.feedbackGroup {
+  display: grid;
+  gap: 6px;
+}
+.feedbackGroup h4 {
+  margin: 0;
+  font-size: 14px;
+  color: var(--eu-teal-hover);
+}
+.answerActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
+.waiting {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--eu-ink-2);
+}
+
+.nextStep {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: clamp(20px, 3vw, 28px);
+}
+.nextText {
+  display: grid;
+  gap: 4px;
+}
+.nextTitle {
+  font-size: 18px;
+  font-weight: 800;
+}
+.nextLine {
+  color: var(--eu-ink-2);
+}
+
+/* ------------------------------ settings ------------------------------ */
+.settings {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+}
+.settingsCol {
+  display: grid;
+  gap: 16px;
+  min-inline-size: 0;
+}
+.settingsForm {
+  display: grid;
+  gap: 18px;
+}
+.group {
+  display: grid;
+  gap: 6px;
+}
+.block {
+  display: grid;
+  gap: 10px;
+}
+/* A second block in a card is set apart by a line. */
+.block + .block {
+  padding-block-start: 20px;
+  border-block-start: 1px solid var(--eu-line);
+}
+.subBlock {
+  display: grid;
+  gap: 10px;
+  margin-block-start: 6px;
+  padding: 16px;
+  border-radius: var(--eu-radius-md);
+  background: var(--eu-bg);
+}
+.blockTitle {
+  font-size: 16px;
+  font-weight: 800;
+}
+/* Headings and lines that take focus after a change took its control away: the ring shows for the keyboard only. */
+.blockTitle:focus,
+.panelTitle:focus,
+.strong:focus,
+.erased .pageTitle:focus {
+  outline: none;
+}
+.blockTitle:focus-visible,
+.panelTitle:focus-visible,
+.strong:focus-visible,
+.erased .pageTitle:focus-visible {
+  outline: 2px solid var(--eu-teal);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+.body {
+  color: var(--eu-ink-2);
+  font-size: 15px;
+}
+.strong {
+  font-weight: 700;
+}
+.hint {
+  color: var(--eu-muted);
+  font-size: 14px;
+}
+.stateLine {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--eu-ink-2);
+  font-size: 15px;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+.told {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--eu-teal-hover);
+  font-size: 15px;
+  font-weight: 600;
+}
+.accommodations {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  border-radius: var(--eu-radius-md);
+  background: var(--eu-bg);
+}
+.codeRow {
+  max-inline-size: 320px;
+}
+.linkPanel {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border: 1.5px solid var(--eu-teal);
+  border-radius: var(--eu-radius-md);
+  background: var(--eu-white);
+}
+.linkLabel {
+  font-size: 15px;
+  font-weight: 700;
+}
+.linkField {
+  font-family: var(--eu-font-mono);
+  font-size: 14px;
+}
+.deleteRow {
+  display: grid;
+  gap: 16px;
+}
+.deleteRow .group {
+  justify-items: start;
+}
+.dialogText {
+  display: grid;
+  gap: 10px;
+  color: var(--eu-ink-2);
+}
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-block-start: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.check input {
+  flex: none;
+  inline-size: 24px;
+  block-size: 24px;
+  margin: 0;
+  accent-color: var(--eu-teal);
+}
+.checkError {
+  margin-block-start: 6px;
+  color: var(--eu-danger);
+  font-size: 14px;
+}
+.erased {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  max-inline-size: 640px;
+  margin-inline: auto;
+  padding-block: clamp(32px, 8vw, 80px);
+}
+
+
+/* ------------------------------ her project ------------------------------ */
+.readyRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  padding: 14px 18px;
+  border: 1px solid var(--eu-line);
+  border-radius: var(--eu-radius-md);
+  background: var(--eu-white);
+}
+.readyRow .stateLine {
+  flex: 1 1 320px;
+}
+.projectGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+}
+.detailFields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 14px;
+}
+.detailWide {
+  grid-column: 1 / -1;
+}
+/* Two lines to start with; she can drag it taller. */
+.detailFields textarea.detailInput {
+  min-block-size: 76px;
+}
+.docName {
+  overflow-wrap: anywhere;
+  color: var(--eu-ink-2);
+  font-size: 15px;
+}
+.docState:empty {
+  display: none;
+}
+.fixForm {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border-radius: var(--eu-radius-md);
+  background: var(--eu-bg);
+}
+.findings {
+  display: grid;
+  gap: 12px;
+}
+.finding {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px solid var(--eu-line);
+  border-radius: var(--eu-radius-md);
+}
+.findingField {
+  color: var(--eu-muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+.findingText {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.passage {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding-inline-start: 12px;
+  border-inline-start: 3px solid var(--eu-line-strong);
+}
+.passageLabel {
+  color: var(--eu-muted);
+  font-size: 13px;
+}
+.passageText {
+  margin: 0;
+  color: var(--eu-ink-2);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+/* Her own words, set apart from what the document says. */
+.yours {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: var(--eu-radius-md);
+  background: var(--eu-teal-wash);
+}
+.yoursLabel {
+  color: var(--eu-teal-hover);
+  font-size: 13px;
+  font-weight: 700;
+}
+.yoursText {
+  color: var(--eu-navy);
+  overflow-wrap: anywhere;
+}
+.subTitle {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+/* ------------------------------ progress ------------------------------ */
+.goalLine {
+  color: var(--eu-navy);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.skillGroups {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.skillGroup {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding: 18px;
+  border: 1px solid var(--eu-line);
+  border-radius: var(--eu-radius-md);
+}
+.skillGroupWide {
+  grid-column: 1 / -1;
+}
+.skillList {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.skillListWide {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 28px;
+}
+.skillRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding-block: 10px;
+  border-block-end: 1px solid var(--eu-line);
+}
+.skillRow:last-child {
+  border-block-end: 0;
+}
+.skillText {
+  display: grid;
+  gap: 2px;
+  flex: 1 1 200px;
+}
+.skillName {
+  font-weight: 600;
+}
+.takenScore {
+  color: var(--eu-navy);
+}
+
+@media (max-width: 860px) {
+  .parts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .twoCol {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .settings {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .projectGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .skillGroups {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .hero,
+  .result {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .heroAria {
+    order: -1;
+    justify-self: start;
+  }
+  .nextStep {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .detailFields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .skillListWide {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

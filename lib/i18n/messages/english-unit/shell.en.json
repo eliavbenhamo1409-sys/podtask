@@ -1,0 +1,65 @@
+{
+  "euShell": {
+    "meta": {
+      "title": "English Unit",
+      "description": "Practice and assessment for the English oral Bagrut, with Aria."
+    },
+    "skip": "Skip to content",
+    "brand": "Podtask",
+    "unit": "English Unit",
+    "home": "English Unit home",
+    "nav": {
+      "label": "Main navigation",
+      "practice": "Practice",
+      "simulation": "Simulation",
+      "project": "My Project",
+      "progress": "My Progress"
+    },
+    "level": "{level} points",
+    "language": {
+      "label": "Interface language",
+      "switch": "עברית"
+    },
+    "settings": "Settings",
+    "accountLabel": "{name}, {level}. Settings",
+    "areas": {
+      "teacher": "Teacher area",
+      "content": "Content",
+      "student": "Practice area"
+    },
+    "states": {
+      "signIn": {
+        "title": "Sign in to continue",
+        "body": "Your practice is kept in your own account, and only there.",
+        "action": "Sign in"
+      },
+      "notConnected": {
+        "title": "The unit is not connected in this environment yet",
+        "body": "The screens are ready, but the unit's server has not been switched on here. Nothing was saved and nothing was lost.",
+        "action": "Try again"
+      },
+      "noAccess": {
+        "title": "This account has no access to this area",
+        "body": "If this is a mistake, talk to your teacher or the school's English coordinator.",
+        "action": "Go to home"
+      },
+      "error": {
+        "title": "Something did not load",
+        "body": "It happens sometimes. Nothing was lost, and you can try again.",
+        "action": "Try again"
+      },
+      "notFound": {
+        "title": "We could not find this page",
+        "body": "The link may be old, or the practice may belong to another account.",
+        "action": "Go to home"
+      },
+      "notOnboarded": {
+        "title": "One moment before we start",
+        "body": "Choose how many points you study. It takes two taps.",
+        "action": "Choose"
+      }
+    },
+    "notOfficial": "A practice environment. This is not the official Bagrut exam, and scores here are estimates only.",
+    "close": "Close"
+  }
+}

@@ -1,0 +1,118 @@
+{
+  "euLegal": {
+    "notice": {
+      "title": "What is kept, and who can listen",
+      "intro": "Before your first recording, here is exactly what happens with your voice.",
+      "items": {
+        "recorded": {
+          "title": "What is recorded",
+          "body": "When you answer a question, your voice is recorded and saved. There is no camera and no video."
+        },
+        "listen": {
+          "title": "Who can listen",
+          "body": "You, and if you joined a class, its teacher. No other student can hear you. Every time a teacher listens, it is logged."
+        },
+        "teacher": {
+          "title": "What your teacher sees",
+          "body": "If you joined a class, its teacher sees your practices and simulations: when you practised, your scores and feedback, what you said in each answer (when there is a transcript), which help you used, and your requests for a second look. Your teacher also sees the goal Aria chose for you and your skills overview, and can print a report about you. If you leave the class, your teacher no longer sees your information."
+        },
+        "ai": {
+          "title": "How AI is used",
+          "body": "Only if a parent or the school has approved it are AI services used: a recording of an answer may be sent to a service that transcribes it and suggests an assessment, and Aria may talk with you live (see the next item). Without that approval the unit works as usual, and nothing of yours is sent to an AI service: questions are read in the device's voice, or in a simulation from recordings made in advance (see the next item), and a teacher assesses your answer."
+        },
+        "voice": {
+          "title": "A live conversation with Aria, and the voice that reads",
+          "body": "In learning and practice, and only with approval for AI, Aria can talk with you live, and the questions are read in a natural voice. Both come from OpenAI's service: during the conversation your voice goes to it, and Aria's voice and words come from it. For the reading, only the question's text is sent. We do not keep the conversation itself, only technical timings (such as how long it took to connect). In practice Aria does not hear the answer you record; in learning she hears it so she can talk with you about it. You can turn the conversation off at any time. A simulation has no live conversation: its instructions and questions are played from recordings made in advance in the same computer-generated voice, the same for every student, with or without approval for AI. Those recordings were made from the text of the instructions and questions only, and nothing of yours is sent to the service while they are read. Where there is no recording, the device's voice reads."
+        },
+        "remember": {
+          "title": "What Aria remembers",
+          "body": "To choose your next practice, we keep what you practised and how each skill went. It is built only from your answers, and it is used only for your practice and by your teacher."
+        },
+        "project": {
+          "title": "Your project",
+          "body": "If you tell us about your project or upload its document, they are kept in your account. The document is sent to an AI service for analysis only if a parent or the school has approved it. What is known about your project is used for the Part B questions and by Aria in practice. Your teacher does not see the document, and you can delete your project at any time."
+        },
+        "never": {
+          "title": "What we never do",
+          "body": "We do not detect emotions, analyse personality or judge your accent. We do not use your recordings to train models."
+        },
+        "kept": {
+          "title": "How long it is kept",
+          "body": "Recordings are kept until you delete them. On the settings screen you can delete your recordings, or all of your data, at any time. Deleting your recordings removes the audio itself, while transcripts, scores and feedback stay. Deleting all of your data removes those too."
+        },
+        "practice": {
+          "title": "This is a practice environment",
+          "body": "It is not the official Bagrut exam. Scores here are estimates meant to help you prepare."
+        }
+      },
+      "version": "Notice version: {version}",
+      "ack": "I have read it, continue",
+      "later": "Not now",
+      "failed": "We could not save that. Please try again."
+    },
+    "guardian": {
+      "metaTitle": "Parent approval",
+      "theStudent": "the student",
+      "title": "A request for a parent's approval",
+      "lead": "This request comes from {name}, who practises for the English oral Bagrut in English Unit, a practice environment by Podtask. Using AI there needs a parent's approval.",
+      "what": {
+        "title": "What the approval allows",
+        "body": "With your approval, recordings of {name}'s answers may be sent to an AI service that transcribes them and suggests an assessment. A project document, if one is uploaded, may also be sent for analysis. In learning and practice, Aria may also talk with {name} live and read the questions in a natural voice, through OpenAI's service. Without approval the unit works as usual: questions are read in the device's voice, or in a simulation from recordings made in advance in a computer-generated voice, the same for every student; answers are recorded and measured by code, and a teacher assesses them. Nothing of {name}'s is sent to an AI service."
+      },
+      "facts": {
+        "title": "Good to know",
+        "who": "The recordings are heard only by {name} and, if there is a class, its teacher. Every time a teacher listens, it is logged.",
+        "never": "We do not detect emotions, analyse personality or judge accents. The recordings are not used to train models.",
+        "delete": "The recordings, or all of the data, can be deleted by {name} at any time.",
+        "practice": "This is a practice environment. It is not the official Bagrut exam.",
+        "withdraw": "The approval can be withdrawn at any time: by {name}, on the settings screen, or by the school. To withdraw it yourself, ask for a new link and choose not to approve."
+      },
+      "notice": {
+        "toggle": "The full notice the student reads",
+        "version": "Notice version: {version}"
+      },
+      "form": {
+        "title": "Your decision",
+        "decision": "Do you approve the use of AI?",
+        "grant": "Approve",
+        "decline": "Do not approve",
+        "name": "Your full name",
+        "relation": "Your relation to the student",
+        "parent": "Parent",
+        "legal_guardian": "Legal guardian",
+        "stored": "Your name and relation are kept as a record of the decision, with its date.",
+        "submit": "Save the decision",
+        "decisionMissing": "Choose whether to approve.",
+        "nameMissing": "Write your full name.",
+        "relationMissing": "Choose your relation to the student."
+      },
+      "confirm": {
+        "title": "Save the decision?",
+        "grant": "You approve the use of AI for {name}.",
+        "decline": "You do not approve the use of AI for {name}.",
+        "as": "The decision is recorded in the name of {guardian} ({relation}).",
+        "once": "The link works once: after saving, the decision cannot be changed here.",
+        "save": "Save",
+        "back": "Back to the form"
+      },
+      "done": {
+        "granted": "Your decision was saved: you approved the use of AI. Thank you.",
+        "declined": "Your decision was saved: you did not approve the use of AI. Thank you.",
+        "close": "You can close this page."
+      },
+      "already": {
+        "title": "This link was already used",
+        "granted": "The decision saved with it: the use of AI was approved.",
+        "declined": "The decision saved with it: the use of AI was not approved.",
+        "change": "To change it, ask for a new link, which {name} can make on the settings screen."
+      },
+      "invalid": {
+        "title": "This link is not valid",
+        "body": "It may be more than 14 days old, a new link may have replaced it, or it was not copied in full. Ask the student for a new link."
+      },
+      "failed": "We could not save that. Please try again.",
+      "loadFailed": "The page did not load. Please try again.",
+      "retry": "Try again"
+    }
+  }
+}

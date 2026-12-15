@@ -1,0 +1,435 @@
+/* The English Unit's primitives. Logical properties only, so Hebrew (RTL) and English (LTR) share every rule. */
+
+/* ------------------------------ buttons ------------------------------ */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-block-size: 48px;
+  padding-block: 10px;
+  padding-inline: 22px;
+  border: 1.5px solid transparent;
+  border-radius: 14px;
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 160ms var(--eu-ease),
+    border-color 160ms var(--eu-ease),
+    color 160ms var(--eu-ease),
+    box-shadow 160ms var(--eu-ease);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.button[aria-disabled="true"],
+.button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.primary {
+  background: var(--eu-teal);
+  color: #fff;
+  box-shadow: 0 8px 18px -10px rgba(24, 125, 131, 0.7);
+}
+.primary:hover:not(:disabled, [aria-disabled="true"]) {
+  background: var(--eu-teal-hover);
+}
+
+.secondary {
+  background: var(--eu-white);
+  border-color: var(--eu-teal);
+  color: var(--eu-teal-hover);
+}
+.secondary:hover:not(:disabled, [aria-disabled="true"]) {
+  background: var(--eu-teal-wash);
+}
+
+.quiet {
+  background: var(--eu-white);
+  border-color: var(--eu-line-strong);
+  color: var(--eu-navy);
+}
+.quiet:hover:not(:disabled, [aria-disabled="true"]) {
+  border-color: var(--eu-navy);
+}
+
+.onNavy {
+  background: var(--eu-on-navy);
+  color: var(--eu-navy);
+}
+.onNavy:hover:not(:disabled, [aria-disabled="true"]) {
+  background: #fff;
+}
+
+.ghostOnNavy {
+  background: transparent;
+  border-color: rgba(251, 250, 246, 0.45);
+  color: var(--eu-on-navy);
+}
+.ghostOnNavy:hover:not(:disabled, [aria-disabled="true"]) {
+  border-color: var(--eu-on-navy);
+}
+
+/* White on --eu-danger is 6.5:1, and 8.2:1 on the hover shade. */
+.danger {
+  background: var(--eu-danger);
+  color: #fff;
+}
+.danger:hover:not(:disabled, [aria-disabled="true"]) {
+  background: #8f2d23;
+}
+
+.text {
+  min-block-size: 44px;
+  padding-inline: 10px;
+  background: transparent;
+  color: var(--eu-teal-hover);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.large {
+  min-block-size: 56px;
+  padding-inline: 28px;
+  font-size: 18px;
+  border-radius: 16px;
+}
+
+.small {
+  min-block-size: 44px;
+  padding-inline: 16px;
+  font-size: 15px;
+}
+
+.block {
+  inline-size: 100%;
+}
+
+.spinner {
+  inline-size: 18px;
+  block-size: 18px;
+  flex: none;
+  border: 2px solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+  animation: eu-spin 700ms linear infinite;
+}
+
+@keyframes eu-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ------------------------------ text ------------------------------ */
+.en {
+  font-family: var(--eu-font-en);
+  unicode-bidi: isolate;
+}
+
+.srOnly {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* An arrow that means "forward" or "back" points the other way in a right-to-left page. */
+:global([dir="rtl"]) .flip {
+  transform: scaleX(-1);
+}
+
+.eyebrow {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--eu-muted);
+}
+
+/* ------------------------------ surfaces ------------------------------ */
+.card {
+  background: var(--eu-white);
+  border: 1px solid var(--eu-line);
+  border-radius: var(--eu-radius-card);
+  box-shadow: var(--eu-shadow-card);
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 28px;
+  padding-inline: 12px;
+  border: 1px solid var(--eu-line-strong);
+  border-radius: 999px;
+  background: var(--eu-white);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.pillTeal {
+  border-color: transparent;
+  background: var(--eu-teal-wash);
+  color: var(--eu-teal-hover);
+}
+.pillSand {
+  border-color: transparent;
+  background: var(--eu-sand-wash);
+  color: var(--eu-sand-ink);
+}
+.pillNavy {
+  border-color: rgba(240, 220, 192, 0.5);
+  background: transparent;
+  color: #f0dcc0;
+}
+
+/* ------------------------------ messages ------------------------------ */
+.notice {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 14px 16px;
+  border-radius: var(--eu-radius-md);
+  background: var(--eu-teal-wash);
+  color: var(--eu-navy);
+  font-size: 15px;
+}
+.noticeWarn {
+  background: var(--eu-sand-wash);
+}
+.noticeError {
+  background: var(--eu-danger-wash);
+}
+.noticeBody {
+  flex: 1;
+  min-inline-size: 0;
+}
+.noticeTitle {
+  font-weight: 700;
+}
+.noticeAction {
+  flex: none;
+}
+
+/* ------------------------------ loading ------------------------------ */
+.skeleton {
+  display: block;
+  border-radius: 10px;
+  background: linear-gradient(90deg, #ebe8e0 0%, #f3f1ea 50%, #ebe8e0 100%);
+  background-size: 200% 100%;
+  animation: eu-shimmer 1400ms ease-in-out infinite;
+}
+.skeletonNavy {
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.16) 50%, rgba(255, 255, 255, 0.08) 100%);
+  background-size: 200% 100%;
+}
+
+@keyframes eu-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* ------------------------------ forms ------------------------------ */
+.field {
+  display: grid;
+  gap: 6px;
+}
+.fieldLabel {
+  font-weight: 700;
+  font-size: 15px;
+}
+.fieldHint {
+  font-size: 14px;
+  color: var(--eu-muted);
+}
+.fieldError {
+  font-size: 14px;
+  color: var(--eu-danger);
+}
+
+.input {
+  inline-size: 100%;
+  min-block-size: 48px;
+  padding-inline: 14px;
+  border: 1.5px solid var(--eu-line-strong);
+  border-radius: var(--eu-radius-md);
+  background: var(--eu-white);
+  color: var(--eu-navy);
+}
+.input:hover {
+  border-color: var(--eu-ink-2);
+}
+.input::placeholder {
+  color: #7b8992;
+}
+textarea.input {
+  padding-block: 12px;
+  min-block-size: 96px;
+  resize: vertical;
+}
+
+/* A group of choices shown as large buttons (radio semantics). */
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-inline-size: 0;
+}
+.choicesLegend {
+  padding: 0;
+  margin-block-end: 8px;
+  font-weight: 700;
+  font-size: 15px;
+}
+.choice {
+  position: relative;
+  display: inline-flex;
+}
+.choice input {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.choiceFace {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 48px;
+  min-inline-size: 64px;
+  padding-inline: 18px;
+  border: 1.5px solid var(--eu-line-strong);
+  border-radius: 14px;
+  background: var(--eu-white);
+  font-weight: 600;
+  transition:
+    border-color 160ms var(--eu-ease),
+    background-color 160ms var(--eu-ease);
+}
+.choice input:hover + .choiceFace {
+  border-color: var(--eu-ink-2);
+}
+.choice input:checked + .choiceFace {
+  border-color: var(--eu-teal);
+  background: var(--eu-teal-wash);
+  color: var(--eu-teal-hover);
+  box-shadow: inset 0 0 0 1px var(--eu-teal);
+}
+.choice input:focus-visible + .choiceFace {
+  outline: 2px solid var(--eu-teal);
+  outline-offset: 2px;
+}
+[data-eu-navy] .choiceFace {
+  border-color: rgba(251, 250, 246, 0.4);
+  background: transparent;
+  color: var(--eu-on-navy);
+}
+[data-eu-navy] .choice input:hover + .choiceFace {
+  border-color: var(--eu-on-navy);
+}
+[data-eu-navy] .choice input:checked + .choiceFace {
+  border-color: var(--eu-on-navy);
+  background: var(--eu-on-navy);
+  color: var(--eu-navy);
+  box-shadow: none;
+}
+[data-eu-navy] .choice input:focus-visible + .choiceFace {
+  outline-color: var(--eu-on-navy);
+}
+
+/* ------------------------------ dialog ------------------------------ */
+.dialog {
+  inline-size: min(640px, calc(100vw - 32px));
+  max-block-size: min(86dvh, 760px);
+  padding: 0;
+  border: 0;
+  border-radius: var(--eu-radius-card);
+  background: var(--eu-white);
+  color: var(--eu-navy);
+  box-shadow: 0 30px 80px -30px rgba(28, 52, 71, 0.6);
+  font-family: inherit;
+}
+.dialog::backdrop {
+  background: rgba(28, 52, 71, 0.5);
+}
+.dialogInner {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  max-block-size: inherit;
+}
+.dialogHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 24px 12px;
+}
+.dialogTitle {
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+.dialogBody {
+  padding: 4px 24px 16px;
+  overflow: auto;
+}
+.dialogFoot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 24px 20px;
+  border-block-start: 1px solid var(--eu-line);
+}
+.iconButton {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.iconButton:hover {
+  background: rgba(32, 59, 80, 0.07);
+}
+
+/* The yellow check of a done step (DoneMark). */
+.doneMark {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  inline-size: 44px;
+  block-size: 44px;
+  border-radius: 50%;
+  background: var(--eu-sun);
+  color: var(--eu-navy);
+}
+.doneMarkSmall {
+  inline-size: 22px;
+  block-size: 22px;
+}

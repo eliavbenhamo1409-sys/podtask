@@ -1,0 +1,230 @@
+{
+  "euSession": {
+    "kind": {
+      "part": "Part {part} practice",
+      "focus": "Focused practice",
+      "simulation": "Exam simulation",
+      "intro": "Meet Aria"
+    },
+    "parts": {
+      "A": "Personal Response",
+      "B": "My Project",
+      "C": "Listening & Speaking"
+    },
+    "mode": {
+      "learning": "Learning",
+      "practice": "Practice",
+      "exam": "Exam mode"
+    },
+    "clock": "Time left:",
+    "progress": {
+      "label": "Progress in this session",
+      "upcoming": "not started",
+      "current": "now",
+      "done": "done"
+    },
+    "status": {
+      "completed": "The session is over.",
+      "offline": "No internet connection. We'll try again when it's back.",
+      "speaking": "Aria is reading the question.",
+      "listening": "Recording. Aria is listening.",
+      "saving": "Saving the recording…",
+      "working": "One moment…",
+      "watching": "The clip is playing.",
+      "clipTrouble": {
+        "retry": "Try loading the clip again.",
+        "retryOrSkip": "Try again, or go on without the clip.",
+        "skip": "You can go on without the clip."
+      },
+      "idle": {
+        "ready": "When everything is ready, start.",
+        "choose": "Choose one of the two sets.",
+        "chooseLive": "Tell Aria which set you'd like, or press one of them.",
+        "answer": "When you're ready, press the microphone and answer in English.",
+        "answerLive": "You can talk with Aria about the questions. When you're ready, press the microphone and record your answer.",
+        "answerLivePractice": "Aria asks the questions. When you're ready, press the microphone and record your answer.",
+        "clip": "Watch the clip, then press the microphone and answer in English.",
+        "clipLive": "Watch the clip and talk about it with Aria. When you're ready, press the microphone and record your answer.",
+        "clipLivePractice": "Watch the clip. When you're ready, press the microphone and record your answer."
+      },
+      "live": {
+        "speaking": "Aria is talking with you.",
+        "listening": "Aria is listening to you.",
+        "working": "Aria is thinking…"
+      }
+    },
+    "live": {
+      "switch": "Live conversation with Aria",
+      "hearing": "Aria can hear me",
+      "notice": "The notice about AI use was updated. To talk with Aria live, read it and confirm.",
+      "readNotice": "Read the notice",
+      "needsMic": "A live conversation needs the microphone on.",
+      "micOn": "Turn on the microphone",
+      "willJoin": "Aria will join the conversation when you begin.",
+      "connecting": "Connecting the live conversation…",
+      "reconnecting": "The connection dropped. Connecting again…",
+      "talk": "You can talk with Aria in English.",
+      "deaf": "Aria can't hear you now. To talk with her, press \"Aria can hear me\".",
+      "retry": "Try again",
+      "captionsLabel": "What Aria said",
+      "problem": {
+        "no_ai_consent": "A live conversation needs consent to AI use. Aria keeps reading the questions aloud.",
+        "notice_not_read": "The notice was updated. Read and confirm it to talk with Aria live.",
+        "not_configured": "Live conversation isn't available here yet. Aria keeps reading the questions aloud.",
+        "too_many_grants": "The live conversation is resting for a few minutes. Meanwhile Aria keeps reading the questions, and recordings are saved as usual.",
+        "voice_unavailable": "The live conversation isn't available right now. Aria keeps reading the questions, and recordings are saved as usual.",
+        "connection_failed": "The live conversation couldn't connect. Aria keeps reading the questions, and recordings are saved as usual.",
+        "not_supported": "This browser doesn't support a live conversation. Aria keeps reading the questions aloud."
+      }
+    },
+    "problem": {
+      "retry": "Try again",
+      "dismiss": "OK",
+      "signed_out": "You were signed out. Please sign in again.",
+      "changed": "Something changed in the meantime. The screen is up to date now.",
+      "time_expired": "Time is up. What you recorded is saved.",
+      "session_ended": "This session has already ended.",
+      "too_many_files": "An answer can have up to two recordings. You can delete them and record again.",
+      "too_many_attempts": "You've reached the most attempts for this answer.",
+      "content_withdrawn": "These questions were taken out of the bank. You can start a new session.",
+      "nothing_recorded": "This answer has no recording yet.",
+      "recording_empty": "The recording arrived empty. Check your microphone and record again.",
+      "recording_too_large": "The recording is too long and was not saved. Record again, a little shorter.",
+      "network": "No connection right now. Try again in a moment.",
+      "generic": "Something didn't work. You can try again.",
+      "upload_failed": "The recording wasn't sent. It is kept on this device, and you can send it again.",
+      "offline_kept": "No internet connection. The recording is kept on this device and will be sent when the connection is back.",
+      "mic_failed": "The microphone didn't record. Try again.",
+      "too_short": "That recording was too short and wasn't saved. Press the microphone and start speaking.",
+      "mic_lost": "The microphone disconnected. What was recorded until then is saved.",
+      "take_dropped": "The recording was cancelled. You can start again."
+    },
+    "finish": {
+      "open": "End session",
+      "title": "End this session?",
+      "stay": "Keep practising",
+      "confirm": "End",
+      "skip": "End and skip the rest",
+      "body": "An answer you recorded is kept. An answer with no recording is simply left out.",
+      "notBegun": "You haven't started yet. You can come back to practise any time.",
+      "exam": "There is still time left. End now?",
+      "examSkip": "Some questions are still unanswered. If you end now, they will count as not answered."
+    },
+    "ready": {
+      "title": "Before we start",
+      "lead": "Three short steps, and Aria begins.",
+      "leadTimed": "Three short steps. The time ({time}) starts only when you press “Start”.",
+      "begin": "Start",
+      "continue": "Continue",
+      "beginTitle": "Start",
+      "beginLine": "Aria reads the questions, and you answer in English.",
+      "beginLineLive": "Aria presents the questions and talks with you about them, and you answer in English.",
+      "beginLineLivePractice": "Aria asks the questions, and you answer in English.",
+      "instructions": "Instructions",
+      "needMic": "You need a working microphone to start.",
+      "again": {
+        "title": "Picking up where you left off",
+        "line": "The answers you saved are still here."
+      }
+    },
+    "choose": {
+      "title": "Choose a set of questions",
+      "lead": "Aria reads both sets. Choose one and answer both of its questions.",
+      "leadLive": "Aria tells you about both sets and asks which you'd like. Answer her in English, or press one of them.",
+      "option": "Set {n}",
+      "pick": "Choose set {n}",
+      "swap": "Show two other sets",
+      "listen": "Hear again",
+      "reading": "Aria is reading…",
+      "noVoice": "This device can't read English aloud, so the questions are shown in writing.",
+      "blocked": "Your browser is waiting for a tap before Aria can speak. Press “Hear again”."
+    },
+    "answer": {
+      "title": "The set you chose",
+      "listen": "Listen",
+      "play": "Play the question",
+      "noVoice": "This device can't read English aloud, so the questions are shown in writing.",
+      "takesLabel": "Recordings of this answer",
+      "take": "Recording {n}",
+      "saved": "saved",
+      "waiting": "waiting for a connection",
+      "unsent": "not sent",
+      "sendAgain": "Send again",
+      "discard": {
+        "action": "Delete recordings",
+        "title": "Delete the recordings?",
+        "body": "All recordings of this answer will be deleted, and you can record it again.",
+        "keep": "Keep them",
+        "confirm": "Delete"
+      },
+      "mic": {
+        "start": "Start recording",
+        "stop": "Stop recording",
+        "saving": "Saving…",
+        "idle": "Record"
+      },
+      "submit": "Finish answer",
+      "hint": {
+        "min": "An answer shorter than {seconds} seconds doesn't count.",
+        "target": "In this part you speak for {min} to {max} seconds.",
+        "recording": "Press the button again when you're done.",
+        "unsent": "A recording hasn't been sent yet.",
+        "full": "You have {max} recordings, the most for one answer. Finish the answer, or delete and record again.",
+        "more": "You can add another recording, or finish the answer.",
+        "start": "Answer both questions in one recording. An answer shorter than {seconds} seconds doesn't count.",
+        "startTarget": "In this part you speak for {min} to {max} seconds."
+      }
+    },
+    "clip": {
+      "label": "The clip",
+      "frameTitle": "Clip: {title}, by {creator}",
+      "play": "Watch the clip",
+      "pause": "Pause",
+      "resume": "Continue",
+      "again": "Watch again",
+      "fromStart": "From the start",
+      "time": "Time in the clip:",
+      "loading": "Loading the clip…",
+      "ended": "The clip has ended. You can watch it again, or answer now.",
+      "endedOnce": "The clip has ended. Now answer the questions.",
+      "locked": "The clip is paused while you record.",
+      "stuck": "If the clip doesn't start, tap it.",
+      "failed": {
+        "title": "The clip didn't load",
+        "blocked": "YouTube doesn't allow this clip to be shown here.",
+        "missing": "The clip is no longer available on YouTube.",
+        "unreachable": "YouTube can't be reached. The network may be blocking it.",
+        "failed": "Something went wrong showing the clip.",
+        "retry": "Try again",
+        "skip": "Go on without the clip"
+      },
+      "skip": {
+        "title": "Go on without the clip?",
+        "body": "The questions about the clip will be closed without an answer. This doesn't count as a zero: they're marked as content that wasn't available.",
+        "stay": "Stay",
+        "confirm": "Go on without the clip"
+      }
+    },
+    "help": {
+      "label": "Help",
+      "supportLabel": "The help you asked for",
+      "simpler": "The questions, in simpler words",
+      "ideas": "Ideas for your answer",
+      "language": "Words and phrases that can help",
+      "recorded": "Help is noted next to the answer.",
+      "action": {
+        "repeat_question": "Can I hear the question again?",
+        "explain_question": "I didn't understand the question",
+        "help": "Can I get some help?",
+        "retry": "Can I try again?"
+      }
+    },
+    "finished": {
+      "title": "The session is over",
+      "ready": "Your results are waiting.",
+      "pending": "Your answers are saved. The results will appear when the assessment is done.",
+      "results": "See results",
+      "retry": "Answer the question again"
+    }
+  }
+}

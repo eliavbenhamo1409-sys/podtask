@@ -1,0 +1,785 @@
+/*
+ * The conversation screen. No dashboard: Aria on the one navy panel, the
+ * current question under her, the controls at the bottom. Every region has a
+ * fixed place and a minimum height, so nothing jumps while a student speaks.
+ */
+
+.room {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 16px;
+  inline-size: 100%;
+  max-inline-size: 880px;
+  min-block-size: 100dvh;
+  margin-inline: auto;
+  padding: clamp(12px, 2.4vw, 24px) var(--eu-gutter) 0;
+}
+
+/* ------------------------------ Aria's panel ------------------------------ */
+.stage {
+  /* Aria's size: large on a tall screen, smaller on a short one, so the question stays in view. */
+  --room-aria: clamp(112px, 20vw, 168px);
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 16px clamp(16px, 3vw, 28px) 20px;
+  border-radius: var(--eu-radius-hero);
+  background: var(--eu-navy);
+  color: var(--eu-on-navy);
+  box-shadow: var(--eu-shadow-hero);
+}
+@media (max-height: 820px) {
+  .stage {
+    --room-aria: clamp(76px, 12vh, 120px);
+    gap: 2px;
+    padding-block: 10px 12px;
+  }
+  .top {
+    min-block-size: 36px;
+  }
+}
+.top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  inline-size: 100%;
+  min-block-size: 44px;
+}
+.title {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-inline-end: auto;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+.titlePart {
+  color: var(--eu-on-navy-muted);
+  font-size: 15px;
+  font-weight: 600;
+}
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.modePill {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 32px;
+  padding-inline: 12px;
+  border-radius: 999px;
+  background: rgba(251, 250, 246, 0.1);
+  font-size: 14px;
+  font-weight: 700;
+}
+.clock {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 32px;
+  padding-inline: 12px;
+  border-radius: 999px;
+  background: rgba(251, 250, 246, 0.1);
+  font-family: var(--eu-font-en);
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.status {
+  min-block-size: 1.6em;
+  max-inline-size: 46ch;
+  color: var(--eu-on-navy-muted);
+  font-size: 15px;
+  text-align: center;
+}
+/* Aria and her words: in the panel, one above the other. */
+.presence {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+/* In Part C: under the clip, smaller, beside her words. */
+.presence[data-compact="true"] {
+  --room-aria-small: 48px;
+  display: flex;
+  flex: 1 1 260px;
+  align-items: center;
+  gap: 10px;
+  min-inline-size: 0;
+  max-inline-size: max-content;
+  padding-block: 6px;
+  padding-inline: 6px 18px;
+  border-radius: 32px;
+  background: var(--eu-navy);
+  color: var(--eu-on-navy);
+}
+.presence[data-compact="true"] .status {
+  min-inline-size: 0;
+  max-inline-size: none;
+  font-size: 14px;
+  line-height: 1.35;
+  text-align: start;
+}
+/* Read by a screen reader, not shown: the room's words while her live voice's state is shown in their place. */
+.visuallyHidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ------------------------------ Aria's live voice ------------------------------ */
+/* Under her words on the navy panel: the switch, whether she hears, one line, and her words. */
+.live {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  inline-size: 100%;
+  max-inline-size: 56ch;
+}
+.liveControls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.liveSwitch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 40px;
+  padding-inline: 14px;
+  border: 1px solid rgba(251, 250, 246, 0.4);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--eu-on-navy);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.liveSwitch:hover,
+.liveSwitch[aria-pressed="true"] {
+  border-color: var(--eu-on-navy);
+}
+.liveSwitch[aria-pressed="true"] {
+  background: rgba(251, 250, 246, 0.14);
+}
+/* On: a filled dot. Off: an empty ring. The pressed state is also said by the button itself. */
+.liveDot {
+  inline-size: 10px;
+  block-size: 10px;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+}
+.liveSwitch[aria-pressed="true"] .liveDot {
+  border-color: var(--eu-sun);
+  background: var(--eu-sun);
+}
+.liveLine {
+  min-block-size: 1.5em;
+  color: var(--eu-on-navy-muted);
+  font-size: 14px;
+  text-align: center;
+}
+/* Her words as she says them: two lines at most, their place kept while she talks. */
+.caption {
+  display: -webkit-box;
+  min-block-size: 2.8em;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--eu-on-navy);
+  font-size: 15px;
+  line-height: 1.4;
+  text-align: center;
+}
+@media (max-height: 820px) {
+  .caption {
+    min-block-size: 1.4em;
+    -webkit-line-clamp: 1;
+  }
+}
+/* Part C: on the page, on a line of its own under Aria and the clip's buttons. */
+.live[data-compact="true"] {
+  order: 1;
+  flex: 1 0 100%;
+  justify-items: start;
+  max-inline-size: none;
+}
+.live[data-compact="true"] .liveControls {
+  justify-content: flex-start;
+}
+.live[data-compact="true"] .liveSwitch {
+  border-color: var(--eu-line-strong);
+  background: var(--eu-white);
+  color: var(--eu-navy);
+}
+.live[data-compact="true"] .liveSwitch:hover,
+.live[data-compact="true"] .liveSwitch[aria-pressed="true"] {
+  border-color: var(--eu-navy);
+}
+.live[data-compact="true"] .liveSwitch[aria-pressed="true"] {
+  background: var(--eu-teal-wash);
+}
+.live[data-compact="true"] .liveSwitch[aria-pressed="true"] .liveDot {
+  border-color: var(--eu-teal);
+  background: var(--eu-teal);
+}
+.live[data-compact="true"] .liveLine {
+  color: var(--eu-muted);
+  text-align: start;
+}
+.live[data-compact="true"] .caption {
+  color: var(--eu-navy);
+  text-align: start;
+}
+
+/* Part C: the panel keeps only the title, the mode, the clock and the progress; Aria is under the clip. */
+.stage[data-slim="true"] {
+  padding-block: 10px 12px;
+}
+.progress {
+  display: flex;
+  gap: 6px;
+  margin-block-start: 4px;
+}
+.progressDot {
+  display: grid;
+  place-items: center;
+  min-inline-size: 34px;
+  block-size: 24px;
+  padding-inline: 8px;
+  border: 1px solid rgba(251, 250, 246, 0.3);
+  border-radius: 999px;
+  color: var(--eu-on-navy-muted);
+  font-family: var(--eu-font-en);
+  font-size: 12px;
+  font-weight: 700;
+}
+.progressDot[data-state="current"] {
+  border-color: var(--eu-on-navy);
+  color: var(--eu-on-navy);
+}
+.progressDot[data-state="done"] {
+  border-color: transparent;
+  background: var(--eu-sun);
+  color: var(--eu-navy);
+}
+
+/* ------------------------------ the clip (Part C) ------------------------------ */
+.room[data-layout="clip"] {
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+}
+.clipArea {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+}
+.clip {
+  /*
+   * The player's width: 16:9, as large as the window allows while the questions and the bar stay in view,
+   * never under YouTube's minimum viewport of 200px either way.
+   */
+  --clip-w: clamp(min(100%, 356px), calc((100dvh - 560px) * 16 / 9), 100%);
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  inline-size: 100%;
+}
+/* Square corners and nothing over it: no part of YouTube's player is hidden. */
+.clipBox {
+  position: relative;
+  inline-size: var(--clip-w);
+  aspect-ratio: 16 / 9;
+  min-block-size: 200px;
+  background: #000;
+}
+.clipBox[data-unavailable="true"] {
+  display: none;
+}
+.clipBox iframe {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  border: 0;
+}
+.clipBar {
+  inline-size: var(--clip-w);
+  block-size: 6px;
+  border-radius: 999px;
+  background: var(--eu-line);
+  overflow: hidden;
+}
+.clipBarFill {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  border-radius: inherit;
+  background: var(--eu-teal);
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+/* Under the player: Aria and her words at its start, the clip's buttons at its end. */
+.clipRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  inline-size: var(--clip-w);
+  max-inline-size: 100%;
+}
+.clipControls {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  min-block-size: 48px;
+  margin-inline-start: auto;
+}
+.clipProblem {
+  inline-size: var(--clip-w);
+  max-inline-size: 100%;
+}
+.clipTime {
+  color: var(--eu-ink-2);
+  font-family: var(--eu-font-en);
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.clipActions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+/* One line under the row: what the student needs to know now, or else whose clip it is. */
+.clipLine {
+  display: grid;
+  min-block-size: 1.5em;
+  inline-size: var(--clip-w);
+  max-inline-size: 100%;
+  text-align: center;
+}
+.clipLine > * {
+  grid-area: 1 / 1;
+}
+.clipCredit {
+  color: var(--eu-muted);
+  font-size: 13px;
+}
+.clipCredit[hidden] {
+  display: block;
+  visibility: hidden;
+}
+.clipNote {
+  color: var(--eu-ink-2);
+  font-size: 14px;
+}
+
+/* ------------------------------ the step ------------------------------ */
+.body {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  min-block-size: 220px;
+}
+.stepTitle {
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+.stepTitle:focus {
+  outline: none;
+}
+.lead {
+  color: var(--eu-ink-2);
+}
+
+.card {
+  display: grid;
+  gap: 12px;
+  padding: clamp(16px, 2.6vw, 24px);
+}
+.cardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+.cardLabel {
+  color: var(--eu-muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+.cardLabel:focus {
+  outline: none;
+}
+.cardTools {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.intro {
+  color: var(--eu-ink-2);
+  font-size: 16px;
+}
+.questions {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.question {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px;
+  font-size: clamp(17px, 2vw, 20px);
+  font-weight: 600;
+  line-height: 1.45;
+}
+.questionNo {
+  display: grid;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 28px;
+  margin-block-start: 1px;
+  border-radius: 50%;
+  background: var(--eu-teal-wash);
+  color: var(--eu-teal-hover);
+  font-family: var(--eu-font-en);
+  font-size: 14px;
+  font-weight: 800;
+}
+/* The line Aria is reading now. */
+.reading {
+  color: var(--eu-teal-hover);
+}
+.keywords {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.note {
+  color: var(--eu-muted);
+  font-size: 14px;
+}
+
+.options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.option {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 12px;
+  padding: clamp(16px, 2.4vw, 22px);
+}
+.option[data-reading="true"] {
+  border-color: var(--eu-teal);
+  box-shadow: 0 0 0 3px var(--eu-teal-wash);
+}
+.optionText {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+}
+
+.support {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: var(--eu-radius-md);
+  background: var(--eu-teal-wash);
+  font-size: 15px;
+}
+.support h3 {
+  margin: 0;
+  color: var(--eu-teal-hover);
+  font-size: 14px;
+}
+.support ul,
+.support ol {
+  display: grid;
+  gap: 4px;
+  padding-inline-start: 18px;
+  list-style: disc;
+}
+.support ol {
+  list-style: decimal;
+}
+
+.help {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 44px;
+  padding-inline: 14px;
+  border: 1px solid var(--eu-line-strong);
+  border-radius: 999px;
+  background: var(--eu-white);
+  color: var(--eu-navy);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.chip:hover:not([aria-disabled="true"]) {
+  border-color: var(--eu-navy);
+}
+.chip[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* ------------------------------ the equipment check ------------------------------ */
+.checks {
+  display: grid;
+  gap: 10px;
+}
+.check {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  min-block-size: 72px;
+  padding: 12px 16px;
+  border: 1.5px solid var(--eu-line);
+  border-radius: var(--eu-radius-card);
+  background: var(--eu-white);
+}
+.check[data-state="current"] {
+  border-color: var(--eu-teal);
+  box-shadow: 0 0 0 3px var(--eu-teal-wash);
+}
+.checkNo {
+  display: grid;
+  place-items: center;
+  inline-size: 32px;
+  block-size: 32px;
+  border-radius: 50%;
+  background: var(--eu-bg);
+  font-family: var(--eu-font-en);
+  font-weight: 800;
+}
+.checkText {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 0;
+}
+.checkTitle {
+  font-weight: 700;
+}
+.checkLine {
+  color: var(--eu-ink-2);
+  font-size: 14px;
+}
+.checkAction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-inline-size: 120px;
+}
+.script {
+  display: grid;
+  gap: 6px;
+  padding-inline-start: 20px;
+  color: var(--eu-ink-2);
+  font-size: 15px;
+  list-style: decimal;
+}
+
+/* ------------------------------ recordings ------------------------------ */
+.takes {
+  display: grid;
+  gap: 4px;
+}
+.takeList {
+  display: grid;
+  gap: 8px;
+}
+.take {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  min-block-size: 52px;
+  padding-block: 4px;
+  padding-inline: 14px 6px;
+  border-radius: var(--eu-radius-md);
+  background: var(--eu-white);
+  border: 1px solid var(--eu-line);
+  font-weight: 600;
+}
+.take[data-state="unsent"] {
+  border-style: dashed;
+  border-color: var(--eu-line-strong);
+}
+.takeTime {
+  margin-inline-end: auto;
+  color: var(--eu-ink-2);
+  font-family: var(--eu-font-en);
+  font-variant-numeric: tabular-nums;
+}
+
+.meter {
+  inline-size: 120px;
+  block-size: 8px;
+  border-radius: 999px;
+  background: var(--eu-line);
+  overflow: hidden;
+}
+.meterFill {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  border-radius: inherit;
+  background: var(--eu-teal);
+  transform: scaleX(0);
+  /* Follows the voice directly; no easing that would lag behind it. */
+  transition: none;
+}
+:global([dir="rtl"]) .meterFill {
+  transform-origin: right center;
+}
+:global([dir="ltr"]) .meterFill {
+  transform-origin: left center;
+}
+
+/* ------------------------------ the bottom bar ------------------------------ */
+.bar {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 10;
+  display: grid;
+  gap: 8px;
+  margin-inline: calc(var(--eu-gutter) * -1);
+  padding: 12px var(--eu-gutter) max(14px, env(safe-area-inset-bottom));
+  border-block-start: 1px solid var(--eu-line);
+  background: var(--eu-bg);
+}
+.barRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-block-size: 76px;
+}
+.barStart {
+  justify-self: start;
+}
+.barEnd {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-self: end;
+}
+.barCentre {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+.barHint {
+  min-block-size: 1.5em;
+  color: var(--eu-muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+.mic {
+  display: grid;
+  place-items: center;
+  inline-size: 72px;
+  block-size: 72px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--eu-teal);
+  color: #fff;
+  box-shadow: 0 10px 22px -10px rgba(24, 125, 131, 0.8);
+  cursor: pointer;
+  transition:
+    background-color 160ms var(--eu-ease),
+    box-shadow 160ms var(--eu-ease);
+  touch-action: manipulation;
+}
+.mic:hover:not([aria-disabled="true"]) {
+  background: var(--eu-teal-hover);
+}
+.mic[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: default;
+}
+/* Recording: the button becomes "stop", navy with a ring. The state is also said in words next to it. */
+.mic[data-recording="true"] {
+  background: var(--eu-navy);
+  box-shadow:
+    0 0 0 4px var(--eu-bg),
+    0 0 0 6px var(--eu-navy);
+}
+.recording {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-block-size: 22px;
+  color: var(--eu-navy);
+  font-size: 14px;
+  font-weight: 700;
+}
+.recording .meter {
+  inline-size: 72px;
+}
+.recordingTime {
+  font-family: var(--eu-font-en);
+  font-variant-numeric: tabular-nums;
+}
+
+.finished {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding-block: 12px;
+  text-align: center;
+}
+
+@media (max-width: 640px) {
+  .options {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .barRow {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 8px;
+  }
+  .mic {
+    inline-size: 64px;
+    block-size: 64px;
+  }
+  .check {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .check > :last-child {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+}

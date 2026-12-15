@@ -53,6 +53,7 @@ its own copy of the shared files). Never redeploy for comment-only changes.
 | grading-worker | v3 (2026-10-15) | yes — lanes keep claiming for 120 s; `verify_jwt = false` (auth in the function) |
 | create-guest-session | v2 (2026-10-14) | yes — rate limit |
 | live-session | v4 (2026-11-28) | yes (verify with `node scripts/live-selfcheck.mjs`) — new function (GPT-Live engine); nothing else was redeployed for it |
+| eu | v1 (2026-12-15) | yes — the English Unit's API (podtask.org/englishunit), deployed from podtask2 (branch `test`, 18ab3f1) with the owner's approval after its migration (`english_unit`); `verify_jwt` on. Code and docs: `supabase/functions/eu`, `_shared/english-unit`, `docs/english-unit/`. Aria's voice stays off until the function's own secret `EU_OPENAI_API_KEY` is set |
 
 **Realtime model rollback (no redeploy):** set the function secret
 `realtime_model=gpt-realtime` (Supabase dashboard → Edge Functions →
