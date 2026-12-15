@@ -36,6 +36,7 @@ everything below:
 | A live conversation with Aria | **Not kept.** No audio and no words of it are stored, by the unit or, as far as a request can ask it, by the provider (`store: false`). The audit log records that a connection was granted (`voice.grant`, with the engine), never the grant | | |
 | Live voice timings (connect, first audio, response start, reconnects) | `eu_voice_metrics` (append-only, at most 500 per session) | Nobody on a screen | Delete everything. **None exist yet**: the voice has not run anywhere. |
 | What was done, by whom, when | `eu_audit_log` (append-only) | Nobody on a screen | Stays (section 10) |
+| Which area the unit's address opens, practice or a teacher's (the tab of her last sign-in, or the last link between the areas she followed) | **This browser only**: localStorage `pt_eu_area`, the value "student" or "teacher"; it is never sent to the server and grants nothing (`lib/english-unit/area-choice.ts`) | Nobody | The login page clears it when it opens; clearing the browser's site data |
 
 What the unit never collects: video or a camera image (the recorder asks
 the browser for audio only, `video: false`), location, contacts, and any
