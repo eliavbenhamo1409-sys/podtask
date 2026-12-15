@@ -2,14 +2,14 @@
 
 | | |
 | --- | --- |
-| Status | The state of the unit on 2026-12-08, at commit d7e2059, which added this file. The commits after it changed only this file, until one reorganised the bars and the student's home (`STUDENT-DASHBOARD.md`, sections 1 and 3; `DESIGN-SYSTEM.md`, section 4), and 1442ff1 connected Aria's live voice and a natural reading voice in code (section 3); c6c0733, ff835ea and 8b51c63 then made her open the conversation before anything is read and took a meeting no screen can hold out of the home's next step; 2ba91ff fixed five defects of the room that a browser run against a local stand-in for the voice provider showed (section 6); c8e8d90 and dadac96 made a simulation play recordings made in advance in Aria's voice, by the owner's decision (sections 2, 3 and 7); 148beda connected a real transcription and assessment in the development world only, with the developer's own key (sections 2, 3, 6, 7 and 8); 1082b7f made Aria lead learning and practice in conversation, by the owner's decision, and fixed what her first conversations with the provider showed, in the development world (sections 2, 6, 7 and 8); 348264a has the screen read a step that Aria's voice left unpresented when it failed for good, and tells a connection that opens after a clip that the clip was watched (sections 6 and 8). **Deployed on 2026-12-15** (section 5): `test` pushed at 18ab3f1, the migration applied to the production project, the `eu` function deployed (v1), and the owner's account made the first unit administrator. The same day, by the owner's decision (a page of the existing site, not a new address), the unit alone went to production: **podtask.org/englishunit** (`main` f02886c: the unit's own folders, the new `_shared/pedagogy` / `_shared/grounding` / `grading/pedagogy.ts` files its imports need, two optional fields in `grading/types.ts`, and `allowImportingTsExtensions`; nothing else of `test`). Not done yet: the built-in bank is not installed and `EU_OPENAI_API_KEY` is not set (no live voice). test.podtask.org is not attached to a deployment (Vercel answers `DEPLOYMENT_NOT_FOUND`) and is not needed for the unit. |
+| Status | The state of the unit on 2026-12-08, at commit d7e2059, which added this file. The commits after it changed only this file, until one reorganised the bars and the student's home (`STUDENT-DASHBOARD.md`, sections 1 and 3; `DESIGN-SYSTEM.md`, section 4), and 1442ff1 connected Aria's live voice and a natural reading voice in code (section 3); c6c0733, ff835ea and 8b51c63 then made her open the conversation before anything is read and took a meeting no screen can hold out of the home's next step; 2ba91ff fixed five defects of the room that a browser run against a local stand-in for the voice provider showed (section 6); c8e8d90 and dadac96 made a simulation play recordings made in advance in Aria's voice, by the owner's decision (sections 2, 3 and 7); 148beda connected a real transcription and assessment in the development world only, with the developer's own key (sections 2, 3, 6, 7 and 8); 1082b7f made Aria lead learning and practice in conversation, by the owner's decision, and fixed what her first conversations with the provider showed, in the development world (sections 2, 6, 7 and 8); 348264a has the screen read a step that Aria's voice left unpresented when it failed for good, and tells a connection that opens after a clip that the clip was watched (sections 6 and 8). **Deployed on 2026-12-15** (section 5): `test` pushed at 18ab3f1, the migration applied to the production project, the `eu` function deployed (v1), and the owner's account made the first unit administrator. The same day, by the owner's decision (a page of the existing site, not a new address), the unit alone went to production: **podtask.org/englishunit** (`main` f02886c: the unit's own folders, the new `_shared/pedagogy` / `_shared/grounding` / `grading/pedagogy.ts` files its imports need, two optional fields in `grading/types.ts`, and `allowImportingTsExtensions`; nothing else of `test`). The built-in bank was installed the same day, at the owner's request, by a script proved equal to the installer (section 5). Not done yet: `EU_OPENAI_API_KEY` is not set (no live voice), and no person has played, published or approved the Part C clips. test.podtask.org is not attached to a deployment (Vercel answers `DEPLOYMENT_NOT_FOUND`) and is not needed for the unit. |
 | Verified against | The code, the test runs and the hand checks named in each section, and the other documents of this folder (section 9) |
 | Code described | Everything the unit adds: `supabase/functions/_shared/english-unit/`, `supabase/functions/eu/`, `supabase/migrations/20261207000001_english_unit.sql`, `app/[locale]/englishunit/`, `app/api/eu-dev/`, `components/english-unit/`, `lib/english-unit/`, `lib/i18n/messages/english-unit/`, `public/english-unit/`, `tests/english-unit/` |
 | Open items | Sections 3 to 7 |
 
 ## 1. What a visitor sees
 
-**Today (2026-12-15):** the unit is at podtask.org/englishunit (production, `main` f02886c) on the live backend (section 5); its development page and API answer 404 there. A browser signed in to an account the unit gives no role (a guest) sees "this account has no access to this area". Before that, on a local server on the real project (`podtask2-live`, port 3500), a signed-in student got her real first screen from the `eu` function; the first call after the function sleeps took about 5 seconds (longer than the 3.5 second server prefetch), so the browser fetched the view itself. Until the bank is installed every part says there is nothing to practise at her level.
+**Today (2026-12-15):** the unit is at podtask.org/englishunit (production, `main` f02886c) on the live backend (section 5); its development page and API answer 404 there. A browser signed in to an account the unit gives no role (a guest) sees "this account has no access to this area": both browsers that showed it on 2026-12-15 (the owner's and the agent's pane) held guest sessions (`…@guest.podtask.app`), and no real account lacks the profile e-mail the role rule reads. On a local server on the real project (`podtask2-live`, port 3500), a signed-in student got her real first screen from the `eu` function; the first call after the function sleeps took about 5 seconds (longer than the 3.5 second server prefetch), so the browser fetched the view itself. Since the bank was installed, her home offers Part A and Part B ("you have not practised this part yet", with a way in; a practice page first asks her units, as for anyone not yet onboarded) and Part C says no clip is available at her level: its clips wait for an editor. Nobody has been seen signed in on podtask.org itself.
 
 **A production build of this code** (`next build`), deployed as it is,
 serves every route under `/englishunit`. With no unit backend, every page
@@ -122,10 +122,23 @@ index, privilege, the function and the buckets matched a PGlite run of the
 same file on the chain without the platform migration (production has
 neither the platform migration nor its tables). The platform migration was
 not applied. Step 4 used the CLI (`--use-api`); `EU_ALLOWED_ORIGINS` is not
-set, so the defaults apply. Left: installing the bank (step 6, the
-administrator's button in the content library), the voice secret, a
-visitor's address (test.podtask.org has to be attached to the `test` branch
-in Vercel), and steps 7 and 8.
+set, so the defaults apply. A visitor's address is podtask.org/englishunit
+(section 1), not test.podtask.org.
+
+Step 6's install was done the same day, at the owner's request, while no
+administrator's browser was signed in. Instead of the button, one SQL
+script: the rows `content.install_builtin` writes, taken from a PGlite run
+of the real installer over the production chain and inserted in the same
+order with `jsonb_populate_recordset`, after a guard that refuses to run
+over existing content; run with the CLI (`supabase db query --linked -f`).
+A fingerprint of both tables (counts, and the md5 of every column but
+`seq` in insertion order) matched the PGlite run: 3 clips (`f3131cc8…`)
+and 81 sets (`dbc98a04…`), so the content page shows them installed, not
+outdated. Its audit row names the actor `system`, not a person. Practice
+now has 41 Part A sets for four units and 40 for five, and 14 Part B sets
+for each; the Part C clips and their sets are installed unpublished. Left:
+an editor playing, publishing and approving the Part C clips (which also
+opens simulations), the voice secret, and steps 7 and 8.
 
 Each step needs the owner's explicit approval, because the only Supabase
 project is the production one (`DATABASE-CONTRACTS.md`, section 8):
