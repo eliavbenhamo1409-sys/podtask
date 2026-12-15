@@ -119,8 +119,10 @@ export function LoginClient({
   // Windows machines; any browser without an earlier session is affected).
   function enterStudio(destination: Mode) {
     const area = destination === "lecturer" ? "lecturer" : "student";
-    // Back to the page the middleware intercepted, when it is in this area.
-    const target = next && next.split("/")[2] === area ? next : `/${locale}/${area}`;
+    // Back to the page the middleware intercepted, when it is in this area;
+    // the English Unit takes students and lecturers alike (it decides by role itself).
+    const nextArea = next?.split("/")[2];
+    const target = next && (nextArea === area || nextArea === "englishunit") ? next : `/${locale}/${area}`;
     window.location.assign(target);
   }
 

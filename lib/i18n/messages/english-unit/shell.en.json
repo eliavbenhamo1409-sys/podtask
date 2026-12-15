@@ -33,6 +33,11 @@
         "body": "Your practice is kept in your own account, and only there.",
         "action": "Sign in"
       },
+      "guest": {
+        "title": "You're signed in with a guest account",
+        "body": "The English Unit is open only to a student's or a teacher's own account. Sign in with yours and you'll come straight back here.",
+        "action": "Sign in with my account"
+      },
       "notConnected": {
         "title": "The unit is not connected in this environment yet",
         "body": "The screens are ready, but the unit's server has not been switched on here. Nothing was saved and nothing was lost.",

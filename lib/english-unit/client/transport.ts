@@ -13,6 +13,7 @@
  */
 import type { EuActionName, EuInput, EuOutput } from "@/lib/english-unit/types";
 import { euFunctionUrl } from "@/lib/english-unit/eu-endpoint";
+import { refusalCode } from "@/lib/english-unit/guest";
 import { EuClientError } from "./errors";
 
 export type EuBackendKind = "dev" | "supabase" | "none";
@@ -68,14 +69,15 @@ function isPublicAction(action: string): boolean {
 function supabaseTransport(): EuTransport {
   const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  type Client = { auth: { getSession(): Promise<{ data: { session: { access_token: string } | null } }> } };
+  type Client = { auth: { getSession(): Promise<{ data: { session: { access_token: string; user?: { email?: string | null } | null } | null } }> } };
   let client: Promise<Client> | null = null;
 
-  async function accessToken(): Promise<string | null> {
+  /** The signed-in visitor's token, and her address (read only to tell a guest account why the unit refuses it). */
+  async function signedIn(): Promise<{ token: string; email: string | null } | null> {
     // Loaded on the first call, so that the Supabase client is not part of a screen's first paint.
     client ??= import("@/lib/supabase/client").then((module) => module.createClient() as unknown as Client);
     const { data } = await (await client).auth.getSession();
-    return data.session?.access_token ?? null;
+    return data.session ? { token: data.session.access_token, email: data.session.user?.email ?? null } : null;
   }
 
   return {
@@ -83,10 +85,19 @@ function supabaseTransport(): EuTransport {
     async call(action, input, options) {
       if (!base || !anon) throw new EuClientError("not_connected", 503);
       const open = isPublicAction(action);
-      const token = open ? null : await accessToken();
-      if (!open && !token) throw new EuClientError("not_signed_in", 401);
-      const data = await postAction(euFunctionUrl(base), { apikey: anon, authorization: `Bearer ${token ?? anon}` }, action, input, options?.signal);
-      return data as never;
+      const visitor = open ? null : await signedIn();
+      if (!open && !visitor) throw new EuClientError("not_signed_in", 401);
+      try {
+        const data = await postAction(euFunctionUrl(base), { apikey: anon, authorization: `Bearer ${visitor?.token ?? anon}` }, action, input, options?.signal);
+        return data as never;
+      } catch (error) {
+        // A guest account has no role in the unit: the screen says so and offers a real sign-in (`guest.ts`).
+        if (visitor && error instanceof EuClientError) {
+          const code = refusalCode(error.code, error.status, visitor.email);
+          if (code !== error.code) throw new EuClientError(code, error.status);
+        }
+        throw error;
+      }
     },
   };
 }
