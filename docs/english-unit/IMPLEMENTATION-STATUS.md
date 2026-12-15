@@ -2,14 +2,14 @@
 
 | | |
 | --- | --- |
-| Status | The state of the unit on 2026-12-08, at commit d7e2059, which added this file. The commits after it changed only this file, until one reorganised the bars and the student's home (`STUDENT-DASHBOARD.md`, sections 1 and 3; `DESIGN-SYSTEM.md`, section 4), and 1442ff1 connected Aria's live voice and a natural reading voice in code (section 3); c6c0733, ff835ea and 8b51c63 then made her open the conversation before anything is read and took a meeting no screen can hold out of the home's next step; 2ba91ff fixed five defects of the room that a browser run against a local stand-in for the voice provider showed (section 6); c8e8d90 and dadac96 made a simulation play recordings made in advance in Aria's voice, by the owner's decision (sections 2, 3 and 7); 148beda connected a real transcription and assessment in the development world only, with the developer's own key (sections 2, 3, 6, 7 and 8); 1082b7f made Aria lead learning and practice in conversation, by the owner's decision, and fixed what her first conversations with the provider showed, in the development world (sections 2, 6, 7 and 8); 348264a has the screen read a step that Aria's voice left unpresented when it failed for good, and tells a connection that opens after a clip that the clip was watched (sections 6 and 8). **Deployed on 2026-12-15** (section 5): `test` pushed at 18ab3f1, the migration applied to the production project, the `eu` function deployed (v1), and the owner's account made the first unit administrator. The same day, by the owner's decision (a page of the existing site, not a new address), the unit alone went to production: **podtask.org/englishunit** (`main` f02886c: the unit's own folders, the new `_shared/pedagogy` / `_shared/grounding` / `grading/pedagogy.ts` files its imports need, two optional fields in `grading/types.ts`, and `allowImportingTsExtensions`; nothing else of `test`). The built-in bank was installed the same day, at the owner's request, by a script proved equal to the installer (section 5). Not done yet: `EU_OPENAI_API_KEY` is not set (no live voice), and no person has played, published or approved the Part C clips. test.podtask.org is not attached to a deployment (Vercel answers `DEPLOYMENT_NOT_FOUND`) and is not needed for the unit. |
+| Status | The state of the unit on 2026-12-08, at commit d7e2059, which added this file. The commits after it changed only this file, until one reorganised the bars and the student's home (`STUDENT-DASHBOARD.md`, sections 1 and 3; `DESIGN-SYSTEM.md`, section 4), and 1442ff1 connected Aria's live voice and a natural reading voice in code (section 3); c6c0733, ff835ea and 8b51c63 then made her open the conversation before anything is read and took a meeting no screen can hold out of the home's next step; 2ba91ff fixed five defects of the room that a browser run against a local stand-in for the voice provider showed (section 6); c8e8d90 and dadac96 made a simulation play recordings made in advance in Aria's voice, by the owner's decision (sections 2, 3 and 7); 148beda connected a real transcription and assessment in the development world only, with the developer's own key (sections 2, 3, 6, 7 and 8); 1082b7f made Aria lead learning and practice in conversation, by the owner's decision, and fixed what her first conversations with the provider showed, in the development world (sections 2, 6, 7 and 8); 348264a has the screen read a step that Aria's voice left unpresented when it failed for good, and tells a connection that opens after a clip that the clip was watched (sections 6 and 8). **Deployed on 2026-12-15** (section 5): `test` pushed at 18ab3f1, the migration applied to the production project, the `eu` function deployed (v1), and the owner's account made the first unit administrator. The same day, by the owner's decision (a page of the existing site, not a new address), the unit alone went to production: **podtask.org/englishunit** (`main` f02886c: the unit's own folders, the new `_shared/pedagogy` / `_shared/grounding` / `grading/pedagogy.ts` files its imports need, two optional fields in `grading/types.ts`, and `allowImportingTsExtensions`; nothing else of `test`). The built-in bank was installed the same day, at the owner's request, by a script proved equal to the installer (section 5). Later that day, by the owner's decision ("use podtask's API in the meantime"), `eu` v2 (0fade21) gives Aria's voice the main product's GPT-Live key `openai_realtime` while `EU_OPENAI_API_KEY` is unset (section 7, item 13), and the unit's pages call the function in the database's own region (8e6cbc3, on `main` as d9c7760): actions that took 3 to 20 seconds take 0.4 to 1.6 (section 6). Not done yet: nobody has heard the voice in production (the one account that practised there, a test student, has no AI consent, so the device read to her; section 7, item 17), and no person has played, published or approved the Part C clips. test.podtask.org is not attached to a deployment (Vercel answers `DEPLOYMENT_NOT_FOUND`) and is not needed for the unit. |
 | Verified against | The code, the test runs and the hand checks named in each section, and the other documents of this folder (section 9) |
 | Code described | Everything the unit adds: `supabase/functions/_shared/english-unit/`, `supabase/functions/eu/`, `supabase/migrations/20261207000001_english_unit.sql`, `app/[locale]/englishunit/`, `app/api/eu-dev/`, `components/english-unit/`, `lib/english-unit/`, `lib/i18n/messages/english-unit/`, `public/english-unit/`, `tests/english-unit/` |
 | Open items | Sections 3 to 7 |
 
 ## 1. What a visitor sees
 
-**Today (2026-12-15):** the unit is at podtask.org/englishunit (production, `main` f02886c) on the live backend (section 5); its development page and API answer 404 there. A browser signed in to an account the unit gives no role (a guest) sees "this account has no access to this area": both browsers that showed it on 2026-12-15 (the owner's and the agent's pane) held guest sessions (`…@guest.podtask.app`), and no real account lacks the profile e-mail the role rule reads. On a local server on the real project (`podtask2-live`, port 3500), a signed-in student got her real first screen from the `eu` function; the first call after the function sleeps took about 5 seconds (longer than the 3.5 second server prefetch), so the browser fetched the view itself. Since the bank was installed, her home offers Part A and Part B ("you have not practised this part yet", with a way in; a practice page first asks her units, as for anyone not yet onboarded) and Part C says no clip is available at her level: its clips wait for an editor. Nobody has been seen signed in on podtask.org itself.
+**Today (2026-12-15):** the unit is at podtask.org/englishunit (production, `main` f02886c) on the live backend (section 5); its development page and API answer 404 there. A browser signed in to an account the unit gives no role (a guest) sees "this account has no access to this area": both browsers that showed it on 2026-12-15 (the owner's and the agent's pane) held guest sessions (`…@guest.podtask.app`), and no real account lacks the profile e-mail the role rule reads. On a local server on the real project (`podtask2-live`, port 3500), a signed-in student got her real first screen from the `eu` function; the first call after the function sleeps took about 5 seconds (longer than the 3.5 second server prefetch), so the browser fetched the view itself. Since the bank was installed, her home offers Part A and Part B ("you have not practised this part yet", with a way in; a practice page first asks her units, as for anyone not yet onboarded) and Part C says no clip is available at her level: its clips wait for an editor. Later that day the same test student went through a whole practice there against the live function (`eu` v2): she onboarded (5 units, grade 12), read the notice, opened Part A practice, was offered two real sets of the bank, chose one, and recorded a 43-second answer from a stand-in microphone (an operating system voice played into the track the room takes); the recording was uploaded to `eu-recordings` (1.39 MB WAV) and the answer submitted ("the answers were saved; results will appear when the assessment is done": no automatic assessment is wired and she is in no class, so it waits). With no AI consent on record she had no live voice (`voice_engine` none) and the device read the sets; a guardian link was made and opened, but no consent was recorded (the agent's own safety check refused to record a parent's approval; section 7, item 17). Nobody has been seen signed in on podtask.org itself with a real account; a guest there sees "no access", now answered from Tokyo.
 
 **A production build of this code** (`next build`), deployed as it is,
 serves every route under `/englishunit`. With no unit backend, every page
@@ -37,8 +37,10 @@ can be practised with them (AI drafts nobody has reviewed); Part C and
 simulations stay closed until people review and publish content
 (`QUESTION-BANK.md`, section 3); a project is described by hand.
 
-**With the unit's own voice secret set as well** (`EU_OPENAI_API_KEY` on the
-`eu` function), a student with AI consent who read the current notice gets,
+**With a voice key on the `eu` function as well** (its own
+`EU_OPENAI_API_KEY` or, while that is unset, the main product's
+`openai_realtime`: the production state since `eu` v2 on 2026-12-15), a
+student with AI consent who read the current notice gets,
 in learning and practice only, Aria's live voice, which leads the session
 in conversation (she offers the sets, asks the questions and talks about
 them: section 7, item 14), and the questions read in a natural voice when
@@ -79,13 +81,15 @@ synthetic tone stood in for the microphone.
 ## 3. Built, but no provider connected or never run
 
 In `supabase/functions/eu/index.ts` every AI service is null except Aria's
-voice, which is wired only when the function's own secret
-`EU_OPENAI_API_KEY` is set. The contracts, the checks around them and their
-tests exist; for the others the services do not.
+voice, wired with the function's own secret `EU_OPENAI_API_KEY` when it is
+set and, until then, with the main product's `openai_realtime` (since `eu`
+v2 on 2026-12-15, by the owner's decision: section 7, item 13). The
+contracts, the checks around them and their tests exist; for the others
+the services do not.
 
 | Service | Built in | What is missing | What the user meets meanwhile |
 | --- | --- | --- | --- |
-| Live voice (Aria speaks and listens) and the natural reading of fixed lines | dadf3c8, a6e1a4c, 1442ff1, c6c0733, 1082b7f, 348264a | The secret, after the provider's terms and agreement; before that, a run with a real microphone and a person (on 2026-12-09 both ran against the provider in the development world, the conversation with recorded sentences for a microphone, and nobody listened to either: section 6) | The device's voice reads fixed lines; help is written |
+| Live voice (Aria speaks and listens) and the natural reading of fixed lines | dadf3c8, a6e1a4c, 1442ff1, c6c0733, 1082b7f, 348264a | Wired in production since `eu` v2 (2026-12-15) with the main product's key (section 7, item 13), and never heard there: no student in production has AI consent. Still missing: a run with a real microphone and a person (on 2026-12-09 both ran against the provider in the development world, the conversation with recorded sentences for a microphone, and nobody listened to either: section 6), and the provider's terms and agreement | Without AI consent: the device's voice reads fixed lines; help is written |
 | The recorded voice of a simulation | c8e8d90, dadac96 | The same secret, and then an administrator's recording, which sends the provider the wording of the approved sets, the confidential bank's included: its own approval (section 5, step 6). No recording has been made anywhere | The device's voice reads every simulation |
 | Transcription and assessment | 90b49db, 317c761, 148beda | Wiring in the `eu` function, the owner's decision (section 7, item 16); before it, runs on real students' voices and a calibration against teachers' grades. The adapters and their instructions exist, and only the development world uses them | Answers measured by code; a teacher assesses |
 | Written feedback | 8cb0939 | A feedback writer (what it writes is already checked by code before she sees it) | No written feedback |
@@ -156,9 +160,14 @@ project is the production one (`DATABASE-CONTRACTS.md`, section 8):
    `EU_OPENAI_API_KEY` is set on the function: a separate step, only after
    a run in the development world with a real microphone and after the
    provider's terms and agreement (step 8). It is the unit's own key; the
-   main product's are never read, but the same provider account's limits
-   may be shared with it. The recorded voice of a simulation needs the
-   same secret, and one more step (6).
+   same provider account's limits may be shared with it. The recorded
+   voice of a simulation needs the same secret, and one more step (6).
+   On 2026-12-15, by the owner's decision (section 7, item 13), `eu` v2
+   (0fade21) reads the main product's `openai_realtime` while
+   `EU_OPENAI_API_KEY` is unset, so the voice is on in production before
+   the development-world run with a real microphone and before step 8.
+   The unit's pages call the function with
+   `?forceFunctionRegion=ap-northeast-1` (`lib/english-unit/eu-endpoint.ts`).
 5. Granting the first unit administrator: a row in `eu_staff` with the role
    `eu_admin`, which only the service role can write. No screen does it.
 6. That administrator installs the built-in bank (`QUESTION-BANK.md`,
@@ -258,18 +267,29 @@ project is the production one (`DATABASE-CONTRACTS.md`, section 8):
   was due the room showed the lines in writing. That fallback was seen;
   the device's reading was not heard.
 - The voice targets (`VOICE-PERFORMANCE.md`): nothing is measured.
-- Speed on a production build; every timing so far was on the development
-  server.
+- Speed on a production build of the pages. The live function's own times
+  were read from its logs on 2026-12-15: run in the region nearest the
+  caller (eu-central-2, from Israel), a view took 3 to 5.1 seconds, reading
+  the notice 9.3, the settings view 17.6 and onboarding 20.7, because each
+  of an action's queries crossed to the database in Tokyo. Since the pages
+  name the database's region (8e6cbc3), the same kinds of action took 0.4
+  to 1.6 seconds, and the student's home reached a local browser in about
+  1 second; the first call after the function sleeps there took 2.4 to 2.8.
 - A real microphone: no answer has been recorded through one, or in a real
   voice. In the browser checks a synthetic tone replaced the microphone; in
   the tests and the development seed, recordings are generated WAV files.
+  On 2026-12-15 one answer went through the room's recorder to production
+  storage, from a stand-in microphone playing an operating system voice
+  (section 1).
 - A real phone or tablet; a screen reader; an accessibility audit.
 - Recording while a clip is on screen; the YouTube player's behaviour on
   phones; how long the undocumented way of hiding captions keeps working.
 - The Postgres driver against a real server, and concurrent use.
-- The `eu` function's entry file under Deno: never type-checked or run
-  (the unit's modules it imports are tested on Node; the two libraries it
-  loads by address, the Postgres driver and the Supabase client, are not).
+- The `eu` function's entry file under Deno's own checker. On 2026-12-15 it
+  type-checked with `tsc` (a scratch configuration with
+  `allowImportingTsExtensions`), and v1 and v2 booted and answered in
+  production; the two libraries it loads by address, the Postgres driver
+  and the Supabase client, are not type-checked.
 - A real print of the teacher's report (only print styles at A4 width).
 - Any calibration, pilot or human rating (`PILOT-AND-VALIDATION.md`).
 
@@ -323,9 +343,13 @@ project is the production one (`DATABASE-CONTRACTS.md`, section 8):
     every set approved or changed after it is read by the device until
     all the lines are recorded again under a new recorded voice
     (`AUDIO-VISUAL-CONTRACTS.md`, section 8, item 3).
-13. Before the voice secret is set anywhere: the provider's terms and a
-    written agreement (`PRIVACY-AND-SECURITY.md`, section 13, item 2), and
-    whether the unit's key shares rate limits with the main product's.
+13. The voice's key. **Decided by the owner on 2026-12-15: the main
+    product's key in the meantime** ("use podtask's API in the meantime"):
+    `eu` v2 reads `openai_realtime` while `EU_OPENAI_API_KEY` is unset, so
+    the unit shares the live interviews' OpenAI account, limits and bill.
+    Still open, and still needed before real students: the provider's
+    terms and a written agreement (`PRIVACY-AND-SECURITY.md`, section 13,
+    item 2).
 14. Who presents the questions in learning and practice. **Decided by the
     owner on 2026-12-09: Aria does, in conversation**, in all three parts.
     With her live voice in the room she offers the two sets and asks which
@@ -355,6 +379,17 @@ project is the production one (`DATABASE-CONTRACTS.md`, section 8):
     are not calibrated. Before that, the nine decisions in the evaluators'
     instructions need confirmation (`EVALUATION-ARCHITECTURE.md`,
     section 16).
+17. The natural reading for a student without AI consent. It is held to
+    the live voice's gate (`readingBlocker` in `student-voice.ts`), so
+    without consent the device's voice reads, although only the line is
+    sent to the provider; the notice keeps the promise simple ("no model
+    hears anything without that consent"). On 2026-12-15 the owner heard
+    the device's voice in the test run and asked why it was not the API's;
+    the agent asked whether to open the reading to every student (which
+    needs the notice's "voice" item reworded and its version raised, so
+    every student reads it again) and whether to record a test guardian's
+    approval on the test account, which its own safety check would not
+    do on its own. Not answered yet.
 
 ## 8. Gates and running it locally
 

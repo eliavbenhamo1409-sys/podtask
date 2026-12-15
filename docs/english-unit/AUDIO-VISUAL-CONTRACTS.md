@@ -194,8 +194,10 @@ connection), `room-voice.ts` (the whole visit) and `use-live-voice.ts` with
 `live-panel.tsx` (the screen).
 
 **Where it is wired.** The `eu` edge function wires the voice and the
-natural reading only when its own secret `EU_OPENAI_API_KEY` is set
-(`eu/index.ts`); the main product's OpenAI secrets are never read. The
+natural reading with its own secret `EU_OPENAI_API_KEY` when it is set
+and, until then, by the owner's decision of 2026-12-15, with the main
+product's `openai_realtime`, the key of `live-session` (`eu/index.ts`); no
+other secret of the main product is read. The
 local development world wires the same adapters with a key of the
 developer's own, `EU_DEV_OPENAI_API_KEY` in `.env.local`
 (`lib/english-unit/server/dev-voice.ts`), read on each call; a production

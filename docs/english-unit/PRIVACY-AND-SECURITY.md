@@ -235,17 +235,23 @@ was erased, never what it contained.
 
 ## 6. Model training and AI providers
 
-Only Aria's voice can be connected. When the `eu` function's own secret
-`EU_OPENAI_API_KEY` is set, the live voice (OpenAI's GPT-Live, with a
-reasoning model behind it) and the natural reading of fixed lines (an
-OpenAI speech synthesis) are wired (`supabase/functions/eu/index.ts`),
-and with the same reading service an administrator can record a
-simulation's lines in advance (below);
+Only Aria's voice can be connected. The live voice (OpenAI's GPT-Live,
+with a reasoning model behind it) and the natural reading of fixed lines
+(an OpenAI speech synthesis) are wired (`supabase/functions/eu/index.ts`)
+with the `eu` function's own secret `EU_OPENAI_API_KEY` when it is set
+and, until then, by the owner's decision of 2026-12-15, with the main
+product's `openai_realtime` (the key of its own live interviews: the same
+OpenAI account, limits and bill). With the same reading service an
+administrator can record a simulation's lines in advance (below).
 `speech`, `assessor`, `feedback`, `projectAnalysis` and `videoAnalysis`
-stay null in every build, and the main product's OpenAI secrets are never
-read. The function is not deployed and the secret is not set, so today
-nothing of a student's, and nothing of the question bank, leaves the
-unit's own database and storage. In the
+stay null in every build, and no other secret of the main product is
+read. Since `eu` v2 (2026-12-15) the voice is on in production: for a
+student with AI consent, in learning and practice, her voice goes to
+GPT-Live and the lines read to her are synthesised by OpenAI. No student
+in production has that consent yet, no simulation line has been recorded,
+and nothing else of a student's, or of the question bank, leaves the
+unit's own database and storage. The provider's terms and agreement
+(section 13, item 2) were not settled first. In the
 local development world a developer's own key does the same
 (`EU_DEV_OPENAI_API_KEY`, never in a production build).
 
@@ -441,8 +447,10 @@ connected.
    retention and data location, and a written agreement. The notice's
    promise that recordings are not used to train models depends on it.
    For the voice this is OpenAI, which the notice names since 2026.12.3:
-   its terms and an agreement are needed before `EU_OPENAI_API_KEY` is set
-   in production. Recording a simulation's lines sends the same provider
+   its terms and an agreement were to come before the voice was on in
+   production. On 2026-12-15 the owner turned it on first, with the main
+   product's key (section 6); they are still needed before real students
+   use it. Recording a simulation's lines sends the same provider
    the wording of approved sets of the confidential bank (section 6).
    Whether a bank that is meant to stay unseen may be sent to it, and
    under which terms, is a decision for the owner before anything is

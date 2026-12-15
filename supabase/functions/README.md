@@ -54,7 +54,7 @@ its own copy of the shared files). Never redeploy for comment-only changes.
 | grading-worker | v3 (2026-10-15) | yes — lanes keep claiming for 120 s; `verify_jwt = false` (auth in the function) |
 | create-guest-session | v2 (2026-10-14) | yes — rate limit |
 | live-session | v4 (2026-11-28) | yes (verify with `node scripts/live-selfcheck.mjs`) — new function (GPT-Live engine); nothing else was redeployed for it |
-| eu | v1 (2026-12-15) | yes — from podtask2 at 18ab3f1, with the owner's approval, after its migration; `supabase functions deploy eu --use-api` (99 files with its imports, too many to send through MCP); `verify_jwt` on. Its voice stays off until `EU_OPENAI_API_KEY` is set, a separate approval (`docs/english-unit/IMPLEMENTATION-STATUS.md`, section 5) |
+| eu | v2 (2026-12-15) | yes — from podtask2 at 0fade21, with the owner's approval (v1 the same day, at 18ab3f1, after its migration); `supabase functions deploy eu --use-api` (99 files with its imports, too many to send through MCP); `verify_jwt` on. Aria's voice uses `EU_OPENAI_API_KEY` when it is set and, until then, the main product's `openai_realtime`, by the owner's decision (`docs/english-unit/IMPLEMENTATION-STATUS.md`, section 7, item 13). The unit's pages call it with `?forceFunctionRegion=ap-northeast-1`, next to the database |
 
 **Realtime model rollback (no redeploy):** set the function secret
 `realtime_model=gpt-realtime` (Supabase dashboard → Edge Functions →
