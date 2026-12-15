@@ -28,7 +28,8 @@ import type { EuRole, ExamPart, HomeView, OnboardResult, PartCardView, UiLocale,
 import { ArrowIcon } from "@/components/podtask/icons";
 import { AriaStage } from "@/components/english-unit/aria/aria-stage";
 import { NoticeDialog } from "@/components/english-unit/legal/notice-dialog";
-import { areaFor, useWhoAmIPromise } from "@/components/english-unit/shell/shell-parts";
+import { opensTeacherArea } from "@/lib/english-unit/area-choice";
+import { areaFor, useChosenArea, useWhoAmIPromise } from "@/components/english-unit/shell/shell-parts";
 import { ProblemState } from "@/components/english-unit/shell/states";
 import { Button, ButtonLink, Card, Choices, En, Notice, Pill, Spinner, TextInput, flipInRtl } from "@/components/english-unit/ui/ui";
 import { unavailableKey } from "./part-words";
@@ -329,7 +330,10 @@ function Home({ view, onView }: { view: HomeView; onView(view: HomeView): void }
  * The unit's address is the student's home. A teacher or an editor who opens
  * it is taken to her own area, not refused. A teacher's account also holds
  * the student role, so the account is read first: the answer the layout
- * already started reading, never a second request.
+ * already started reading, never a second request. A teacher who chose to
+ * practise (the login page's student tab, or the link in her bar) stays:
+ * this browser's choice is read after hydration, and until then a teacher
+ * sees the skeleton, never a flash of the wrong area.
  *
  * The account and the home are read in two components, one prefetched view
  * each: a component that reads two could change the order of its `use()`
@@ -341,11 +345,13 @@ export function HomeScreen({ initial }: { initial: Promise<EuPrefetched<"student
   const whoami = useWhoAmIPromise();
   const who = useEuQuery("account.whoami", {}, { initial: whoami ?? undefined, staleMs: 5 * 60_000 });
   const roles = who.data?.roles ?? [];
-  const teacher = roles.includes("teacher") ? areaFor(roles) : null;
+  const chosen = useChosenArea();
+  const deciding = roles.includes("teacher") && chosen === undefined;
+  const teacher = !deciding && opensTeacherArea(roles, chosen ?? null) ? areaFor(roles) : null;
   useEffect(() => {
     if (teacher) router.replace(teacher);
   }, [teacher, router]);
-  if (teacher || who.loading) return <HomeSkeleton />;
+  if (teacher || deciding || who.loading) return <HomeSkeleton />;
   return <StudentHome initial={initial} roles={roles} />;
 }
 

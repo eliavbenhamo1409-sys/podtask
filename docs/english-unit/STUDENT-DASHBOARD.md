@@ -30,6 +30,23 @@ places that never mix:
   Settings"). Before she has chosen a level it shows her name only and is
   not a link. Then the language switch (Hebrew and English).
 
+**A teacher who practises.** A teacher's account also holds the student
+role, so one username and password can teach or practise. The unit's
+address (`/englishunit`) opens the area she chose: the login page's tab
+records it at every sign-in (the lecturer tab, her teacher's area; the
+student tab, practice), and the link to the other area records the area it
+leads to: "Teacher area" in this bar, before the language switch, and
+"Practice area" in hers. With nothing recorded the address opens her
+teacher's area, as it did before 2026-12-16. The choice is kept in the
+browser only (`lib/english-unit/area-choice.ts`, localStorage key
+`pt_eu_area`; the login page clears it when it opens) and grants nothing:
+the `eu` function still decides by role. Until the browser's choice is read
+after hydration a teacher sees the home's skeleton, never a flash of the
+wrong area. A student's bar has no such link; an editor who is not a
+teacher gets one to the content library. On a phone, a bar with both her
+level and that link, or a teacher's bar with links to practice and to the
+content library, takes a third row.
+
 Below 1080 px the tabs take a row of their own under the brand and the
 account, shared evenly. On a phone the account shows her initial and her
 level, and the language switch its globe; both keep their full accessible

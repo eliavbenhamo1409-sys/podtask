@@ -17,7 +17,7 @@ import { Link, usePathname } from "@/lib/i18n/navigation";
 import { useEuQuery, type EuPrefetched } from "@/lib/english-unit/client/provider";
 import { euRoutes } from "@/lib/english-unit/client/routes";
 import { En, Skeleton } from "@/components/english-unit/ui/ui";
-import { LanguageSwitch, TabLabel, WhoAmIProvider } from "./shell-parts";
+import { AreaLinks, LanguageSwitch, TabLabel, WhoAmIProvider } from "./shell-parts";
 import styles from "./shell.module.css";
 
 type WhoAmI = Promise<EuPrefetched<"account.whoami">>;
@@ -116,6 +116,7 @@ export function StudentShell({ children, whoami }: { children: ReactNode; whoami
           <div className={styles.end}>
             <Suspense fallback={<AccountSkeleton />}>
               <Account whoami={whoami} />
+              <AreaLinks current="student" whoami={whoami} />
             </Suspense>
             <LanguageSwitch />
           </div>
